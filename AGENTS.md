@@ -35,7 +35,15 @@ src/
   service-worker/           Service worker (own tsconfig, WebWorker lib)
   hooks.server.ts           Reads the session cookie, loads locals.household / locals.member
   lib/
-    components/             UI components (TaskCard, TaskForm, ProgressBar, Celebration…)
+    brand/                  Visual identity
+      brand.css             Design tokens: one theme per `data-mascot`, dark mode with `data-mode="dark"`
+      roster.ts             Mascot names, stories and lines per mood
+      Wordmark.svelte       Logo
+      AppIcon.svelte        App icon (`bleed` for the full-square export)
+      mascots/              Mascot.svelte (name + mood), one component per character, shared Face/Volume/Joint
+      icons/                ObjectIcon (illustrated objects), Glyph (interface icons)
+    ui/                     UI kit components, styled only with the brand tokens
+    components/             MVP UI components, to be replaced by lib/ui
     constants.ts            Rooms, emojis, member colors, task suggestions
     dates.ts                Timezone-aware date helpers on YYYY-MM-DD strings
     recurrence.ts           Recurrence rules (next due date, labels), shared client/server
@@ -48,6 +56,7 @@ src/
       tasks.ts              Task form parsing, completion and undo
       rewards.ts            Rewards, redemption, quest progress
   routes/
+    ui-kit/                 Brand board and living UI kit, no session needed
     welcome/                Onboarding: create or join a household
     welcome/profile/        Pick the active member profile
     (app)/                  Authenticated app shell (header + bottom nav)
@@ -95,6 +104,8 @@ Conventions:
 - Mutations are SvelteKit form actions enhanced with `{@attach enhance(...)}`; validation errors throw `FormError` inside `handleForm()`.
 - Use declaration tags (`{const x = $derived(...)}`) instead of `{@const}`.
 - All DB access goes through `src/lib/server/db`. Schema changes: edit `schema.ts`, then `pnpm db:generate`, never hand-edit generated migrations.
+- UI kit: interactive elements have a thick bottom edge, read-only ones are flat. Text on `--hero-500` uses `--on-hero` and stays above WCAG AA (4.5:1).
+- Use `ObjectIcon` and `Glyph` instead of emojis in new UI.
 - Svelte 5 runes only (`$state`, `$derived`, `$props`, `$effect`), no legacy stores or `export let`.
 - Mobile-first UI, designed for standalone PWA mode (safe areas, touch targets).
 
