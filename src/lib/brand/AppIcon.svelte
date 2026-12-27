@@ -1,14 +1,16 @@
 <script lang="ts">
-	import { characters, portraits } from './mascots/characters.ts';
+	import { characters } from './mascots/characters.ts';
 	import type { MascotMood, MascotName } from './mascots/types.ts';
+	import { portraits } from './portraits.ts';
 
 	let {
 		name,
 		size = 120,
 		mood = 'happy',
 		bleed = false,
+		zoom = 1,
 		class: className
-	}: { name: MascotName; size?: number; mood?: MascotMood; bleed?: boolean; class?: string } = $props();
+	}: { name: MascotName; size?: number; mood?: MascotMood; bleed?: boolean; zoom?: number; class?: string } = $props();
 
 	const uid = $props.id();
 	const squircle =
@@ -34,7 +36,7 @@
 	</defs>
 	<g clip-path="url(#{uid}-clip)">
 		<rect width="512" height="512" fill="url(#{uid}-bg)" />
-		<svg viewBox={portrait.frame} width="512" height="512"><Character {mood} gaze={{ x: 0.35, y: 0.1 }} /></svg>
+		<svg viewBox={portrait.frame} x={256 - 256 * zoom} y={512 - 512 * zoom} width={512 * zoom} height={512 * zoom} overflow="visible"><Character {mood} gaze={{ x: 0.35, y: 0.1 }} /></svg>
 	</g>
 	{#if !bleed}
 		<path d={squircle} fill="none" stroke="url(#{uid}-edge)" stroke-width="5" transform="translate(2.5 2.5) scale(0.99)" />

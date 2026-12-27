@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { characters, portraits } from '../brand/mascots/characters.ts';
+	import { characters } from '../brand/mascots/characters.ts';
 	import type { MascotName } from '../brand/mascots/types.ts';
+	import { portraits } from '../brand/portraits.ts';
 
 	let { name, size = 44, label }: { name: MascotName; size?: number; label?: string } = $props();
 

@@ -92,3 +92,7 @@ export const roster: RosterEntry[] = [
 		}
 	}
 ];
+
+export function findMascot(name: MascotName): RosterEntry {
+	return roster.find((entry) => entry.name === name) ?? roster[0];
+}

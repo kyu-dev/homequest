@@ -206,6 +206,41 @@ const drawings = {
 			flat(heart(32, 38.5, 4.5), '#FF5C7A')
 		]
 	},
+	gamepad: {
+		layers: [
+			solid('M18 16H46C56 16 62 29 62 42C62 50.5 56.5 54.5 51 52C46.5 50 45.5 44 41 44H23C18.5 44 17.5 50 13 52C7.5 54.5 2 50.5 2 42C2 29 8 16 18 16Z', '#7C63F8', '#5237D0', 0.8),
+			flat(box(17, 22, 6, 16, 3), '#FFFFFF'),
+			flat(box(12, 27, 16, 6, 3), '#FFFFFF'),
+			flat(circle(42, 34, 4), '#FFC92E'),
+			flat(circle(49, 26, 4), '#FF7F97')
+		]
+	},
+	coffee: {
+		layers: [
+			line('M21 13C18 9.5 24 7.5 21 4M35 13C32 9.5 38 7.5 35 4', '#BCCBEF', 4.5),
+			line('M46 28H50C58 28 58 43 49 43H45', '#DD3560', 5.5),
+			solid('M9 20H48V41C48 52 41 60 32 60H25C16 60 9 52 9 41Z', '#FF7F97', '#DD3560', 0.8),
+			flat(heart(28, 39, 9), '#FFE3E9')
+		]
+	},
+	cake: {
+		layers: [
+			solid(box(8, 26, 48, 33, 8), '#F6CE93', '#D39A5E', 0),
+			flat(box(8, 45, 48, 5, 0), '#FF7F97'),
+			solid('M8 33C8 23 17 18 32 18C47 18 56 23 56 33V37C56 41.5 49.5 41.5 48 37.5C46.5 44.5 38 44.5 36.5 38.5C35 42 29 42 27.5 38.5C26 45 17.5 45 16 37.5C14.5 41.5 8 41.5 8 37Z', '#FFFFFF', '#D5DFF8', 0),
+			line('M33 10C33 6 36 4 39 4', '#2F9E48', 3.5),
+			solid(circle(32, 15, 7.5), '#FF6464', '#D93A4C', 0.9)
+		]
+	},
+	paw: {
+		layers: [
+			solid(ellipse(10.5, 29, 7, 8.5), '#E2A06C', '#B26F3F'),
+			solid(ellipse(53.5, 29, 7, 8.5), '#E2A06C', '#B26F3F'),
+			solid(ellipse(23.5, 14.5, 7.5, 9.5), '#E2A06C', '#B26F3F'),
+			solid(ellipse(40.5, 14.5, 7.5, 9.5), '#E2A06C', '#B26F3F'),
+			solid('M32 30C42.5 30 52.5 42 50.5 51.5C48.5 61 40 57 32 57C24 57 15.5 61 13.5 51.5C11.5 42 21.5 30 32 30Z', '#E2A06C', '#B26F3F')
+		]
+	},
 	moon: {
 		layers: [
 			solid('M36 5C20 5 7 17 7 33C7 49 19 60 34 60C45 60 54 54 58 45C40 49 26 36 36 5Z', '#FFD044', '#F39C0C', 0.95),
@@ -226,3 +261,34 @@ export type ObjectName = keyof typeof drawings;
 
 export const objects: Record<ObjectName, ObjectDrawing> = drawings;
 export const objectNames = Object.keys(drawings) as ObjectName[];
+
+export type ItemIconName = ObjectName | (string & {});
+
+const emojiObjects: Record<string, ObjectName> = {
+	'🍽️': 'dishes',
+	'🚽': 'toilet',
+	'🛏️': 'bed',
+	'🧹': 'broom',
+	'🧺': 'laundry',
+	'🗑️': 'trash',
+	'🪴': 'plant',
+	'🧽': 'spray',
+	'🛁': 'bath',
+	'🍳': 'pot',
+	'🐾': 'paw',
+	'🍕': 'pizza',
+	'🎬': 'popcorn',
+	'💆': 'heart',
+	'🎮': 'gamepad',
+	'🍰': 'cake',
+	'🏖️': 'suitcase',
+	'🛍️': 'groceries',
+	'☕': 'coffee',
+	'🎁': 'gift',
+	'🏆': 'trophy',
+	'🌟': 'spark'
+};
+
+export function toObjectName(icon: ItemIconName): ObjectName | null {
+	return (objectNames as string[]).includes(icon) ? (icon as ObjectName) : (emojiObjects[icon] ?? null);
+}
