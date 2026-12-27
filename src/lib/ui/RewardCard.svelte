@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { ObjectName } from '../brand/icons/objects.ts';
-	import ObjectIcon from '../brand/icons/ObjectIcon.svelte';
+	import type { Snippet } from 'svelte';
+	import type { ItemIconName } from '../brand/icons/objects.ts';
+	import ItemIcon from '../brand/icons/ItemIcon.svelte';
 	import Glyph from '../brand/icons/Glyph.svelte';
 	import Button from './Button.svelte';
 	import Progress from './Progress.svelte';
@@ -11,19 +12,38 @@
 		cost,
 		balance,
 		pinned = false,
+		detail,
+		href,
+		corner,
+		action,
 		onredeem
-	}: { title: string; object: ObjectName; cost: number; balance: number; pinned?: boolean; onredeem?: () => void } = $props();
+	}: {
+		title: string;
+		object: ItemIconName;
+		cost: number;
+		balance: number;
+		pinned?: boolean;
+		detail?: string;
+		href?: string;
+		corner?: Snippet;
+		action?: Snippet;
+		onredeem?: () => void;
+	} = $props();
 
 	const ready = $derived(balance >= cost);
 </script>
 
 <article class={['reward', ready && 'ready']}>
-	<div class="stub"><ObjectIcon name={object} size={62} /></div>
+	<div class="stub"><ItemIcon icon={object} size={62} /></div>
 	<div class="body">
-		<h3>{title}</h3>
+		<div class="head">
+			<h3>{#if href}<a {href}>{title}</a>{:else}{title}{/if}</h3>
+			{@render corner?.()}
+		</div>
+		{#if detail}<p class="detail">{detail}</p>{/if}
 		{#if pinned}<p class="pin"><Glyph name="pin" size={16} weight={2.8} tinted />Objectif commun</p>{/if}
 		{#if ready}
-			<Button variant="spark" size="s" block onclick={onredeem}>Débloquer pour {cost}</Button>
+			{#if action}{@render action()}{:else}<Button variant="spark" size="s" block onclick={onredeem}>Débloquer pour {cost}</Button>{/if}
 		{:else}
 			<Progress value={balance} max={cost} tone="spark" label="Progression vers {title}" />
 			<p class="count"><b>{balance}</b> / {cost}<span>encore {cost - balance}</span></p>
@@ -70,12 +90,35 @@
 		margin: 0;
 		color: var(--ink);
 		font: 700 1.1875rem/1.2 var(--type-display);
+		overflow-wrap: anywhere;
 	}
 
 	p {
 		margin: 0;
 		color: var(--ink-soft);
 		font: 600 0.875rem/1.2 var(--type-body);
+	}
+
+	.head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	a:focus-visible {
+		border-radius: 6px;
+		outline: 3px solid var(--hero-line);
+	}
+
+	.detail {
+		margin-top: -6px;
+		line-height: 1.35;
 	}
 
 	.pin {

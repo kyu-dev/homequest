@@ -6,14 +6,30 @@
 		glyph,
 		label,
 		tone = 'neutral',
+		type = 'button',
+		href,
+		pressed,
 		disabled = false,
 		onclick
-	}: { glyph: GlyphName; label: string; tone?: 'neutral' | 'hero'; disabled?: boolean; onclick?: () => void } = $props();
+	}: {
+		glyph: GlyphName;
+		label: string;
+		tone?: 'neutral' | 'hero' | 'quiet';
+		type?: 'button' | 'submit';
+		href?: string;
+		pressed?: boolean;
+		disabled?: boolean;
+		onclick?: () => void;
+	} = $props();
 </script>
 
-<button type="button" class={['icon-button', tone]} aria-label={label} {disabled} {onclick}>
-	<Glyph name={glyph} size={22} weight={3} />
-</button>
+{#if href}
+	<a {href} class={['icon-button', tone]} aria-label={label}><Glyph name={glyph} size={22} weight={3} /></a>
+{:else}
+	<button {type} class={['icon-button', tone, pressed && 'pressed']} aria-label={label} aria-pressed={pressed} {disabled} {onclick}>
+		<Glyph name={glyph} size={22} weight={tone === 'quiet' ? 2.5 : 3} tinted={pressed} />
+	</button>
+{/if}
 
 <style>
 	.icon-button {
@@ -46,9 +62,25 @@
 		color: var(--on-hero);
 	}
 
+	.quiet {
+		margin: -10px -12px -6px 0;
+		background: none;
+		box-shadow: none;
+		color: var(--ink-soft);
+	}
+
+	.pressed {
+		color: var(--hero-text);
+	}
+
 	.icon-button:active:not(:disabled) {
 		transform: translateY(var(--edge));
 		box-shadow: inset 0 0 0 2px var(--line-strong);
+	}
+
+	.quiet:active:not(:disabled) {
+		transform: scale(0.88);
+		box-shadow: none;
 	}
 
 	.icon-button:focus-visible {

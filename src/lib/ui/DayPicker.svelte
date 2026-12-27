@@ -1,5 +1,5 @@
 <script lang="ts">
-	let { value = $bindable([]) }: { value?: number[] } = $props();
+	let { value = $bindable([]), name }: { value?: number[]; name?: string } = $props();
 
 	const days = [
 		{ id: 1, short: 'L', long: 'Lundi' },
@@ -22,6 +22,7 @@
 			{day.short}
 		</button>
 	{/each}
+	{#if name}{#each value as day (day)}<input type="hidden" {name} value={day} />{/each}{/if}
 </div>
 
 <style>

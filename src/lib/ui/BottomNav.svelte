@@ -6,27 +6,34 @@
 		items,
 		current,
 		onselect
-	}: { items: { id: string; label: string; glyph: GlyphName }[]; current: string; onselect?: (id: string) => void } = $props();
+	}: { items: { id: string; label: string; glyph: GlyphName; href?: string }[]; current: string; onselect?: (id: string) => void } = $props();
 </script>
+
+{#snippet content(item: { label: string; glyph: GlyphName }, active: boolean)}
+	<span><Glyph name={item.glyph} size={26} tinted={active} weight={active ? 2.8 : 2.4} /></span>
+	{item.label}
+{/snippet}
 
 <nav aria-label="Navigation principale">
 	{#each items as item (item.id)}
-		<button type="button" class={[item.id === current && 'active']} aria-current={item.id === current ? 'page' : undefined} onclick={() => onselect?.(item.id)}>
-			<span><Glyph name={item.glyph} size={26} tinted={item.id === current} weight={item.id === current ? 2.8 : 2.4} /></span>
-			{item.label}
-		</button>
+		{const active = $derived(item.id === current)}
+		{#if item.href}
+			<a href={item.href} class={['item', active && 'active']} aria-current={active ? 'page' : undefined}>{@render content(item, active)}</a>
+		{:else}
+			<button type="button" class={['item', active && 'active']} aria-current={active ? 'page' : undefined} onclick={() => onselect?.(item.id)}>{@render content(item, active)}</button>
+		{/if}
 	{/each}
 </nav>
 
 <style>
 	nav {
 		display: flex;
-		padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+		padding: 8px max(8px, calc(50% - 232px)) calc(8px + env(safe-area-inset-bottom));
 		border-top: 2px solid var(--line);
 		background: var(--surface);
 	}
 
-	button {
+	.item {
 		display: grid;
 		flex: 1;
 		justify-items: center;
@@ -37,6 +44,7 @@
 		background: none;
 		color: var(--ink-soft);
 		font: 700 0.75rem/1.2 var(--type-display);
+		text-decoration: none;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}
@@ -61,7 +69,7 @@
 		transform: translateY(-1px);
 	}
 
-	button:focus-visible {
+	.item:focus-visible {
 		border-radius: 14px;
 		outline: 3px solid var(--hero-line);
 	}

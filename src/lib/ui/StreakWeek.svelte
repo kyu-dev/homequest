@@ -9,7 +9,7 @@
 <section class="streak">
 	<header>
 		<ObjectIcon name="flame" size={58} />
-		<p><b>{count}</b> jours de série</p>
+		<p><b>{count}</b> {count > 1 ? 'jours' : 'jour'} de série</p>
 	</header>
 	<ol>
 		{#each days as day, index (index)}

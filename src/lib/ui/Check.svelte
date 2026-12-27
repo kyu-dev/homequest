@@ -1,10 +1,16 @@
 <script lang="ts">
 	import Glyph from '../brand/icons/Glyph.svelte';
 
-	let { checked, label, onchange }: { checked: boolean; label: string; onchange?: (checked: boolean) => void } = $props();
+	let {
+		checked,
+		label,
+		type = 'button',
+		disabled = false,
+		onchange
+	}: { checked: boolean; label: string; type?: 'button' | 'submit'; disabled?: boolean; onchange?: (checked: boolean) => void } = $props();
 </script>
 
-<button type="button" class={['check', checked && 'checked']} role="checkbox" aria-checked={checked} aria-label={label} onclick={() => onchange?.(!checked)}>
+<button {type} class={['check', checked && 'checked']} role="checkbox" aria-checked={checked} aria-label={label} {disabled} onclick={() => onchange?.(!checked)}>
 	<span class="mark"><Glyph name="check" size={26} weight={3.6} /></span>
 	{#if checked}
 		<svg class="burst" viewBox="0 0 100 100" aria-hidden="true">

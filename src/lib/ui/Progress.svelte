@@ -23,7 +23,7 @@
 	{#if segmented}
 		{#each steps as done, index (index)}<span class={['step', done && 'done']}></span>{/each}
 	{:else}
-		<span class="fill" style:width="{ratio * 100}%"></span>
+		<span class="fill" style:width="{ratio * 100}%" style:min-width={ratio === 0 ? '0' : undefined}></span>
 	{/if}
 </div>
 

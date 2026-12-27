@@ -2,10 +2,11 @@
 	let {
 		options,
 		value = $bindable(),
-		label
-	}: { options: { value: string; label: string }[]; value: string; label: string } = $props();
+		label,
+		name
+	}: { options: { value: string; label: string }[]; value: string; label: string; name?: string } = $props();
 
-	const name = $props.id();
+	const uid = $props.id();
 	const index = $derived(Math.max(0, options.findIndex((option) => option.value === value)));
 </script>
 
@@ -13,7 +14,7 @@
 	<span class="thumb"></span>
 	{#each options as option (option.value)}
 		<label class={[option.value === value && 'active']}>
-			<input type="radio" {name} value={option.value} bind:group={value} />
+			<input type="radio" name={name ?? uid} value={option.value} bind:group={value} />
 			{option.label}
 		</label>
 	{/each}

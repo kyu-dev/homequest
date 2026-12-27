@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { ObjectName } from '../brand/icons/objects.ts';
+	import type { Snippet } from 'svelte';
+	import type { ItemIconName } from '../brand/icons/objects.ts';
 	import Check from './Check.svelte';
 	import Pill from './Pill.svelte';
 	import Tile from './Tile.svelte';
@@ -11,14 +12,16 @@
 		points,
 		late,
 		done = false,
+		control,
 		onchange
 	}: {
 		title: string;
 		detail: string;
-		object: ObjectName;
+		object: ItemIconName;
 		points: number;
 		late?: string;
 		done?: boolean;
+		control?: Snippet;
 		onchange?: (done: boolean) => void;
 	} = $props();
 </script>
@@ -32,7 +35,7 @@
 			{#if late && !done}<span class="late">{late}</span>{:else}<span>{detail}</span>{/if}
 		</div>
 	</div>
-	<Check checked={done} label="Marquer « {title} » comme faite" {onchange} />
+	{#if control}{@render control()}{:else}<Check checked={done} label="Marquer « {title} » comme faite" {onchange} />{/if}
 </article>
 
 <style>

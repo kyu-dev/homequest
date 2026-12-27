@@ -30,7 +30,7 @@
 		<h2>Nouvelle tâche</h2>
 	</header>
 
-	<Field label="Quoi ?" bind:value={title} />
+	<Field label="Quoi ?" bind:value={title} />
 
 	<section>
 		<h3>Où ?</h3>

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { ObjectName } from '../brand/icons/objects.ts';
+	import type { Snippet } from 'svelte';
+	import type { ItemIconName } from '../brand/icons/objects.ts';
 	import Button from './Button.svelte';
 	import Pill from './Pill.svelte';
 	import Progress from './Progress.svelte';
@@ -11,8 +12,21 @@
 		current,
 		target,
 		bonus,
+		detail,
+		corner,
+		action,
 		onadvance
-	}: { title: string; object: ObjectName; current: number; target: number; bonus: number; onadvance?: () => void } = $props();
+	}: {
+		title: string;
+		object: ItemIconName;
+		current: number;
+		target: number;
+		bonus: number;
+		detail?: string;
+		corner?: Snippet;
+		action?: Snippet;
+		onadvance?: () => void;
+	} = $props();
 
 	const complete = $derived(current >= target);
 </script>
@@ -24,11 +38,17 @@
 			<h3>{title}</h3>
 			<p>{complete ? 'Quête accomplie, ensemble.' : `${current} sur ${target}`}</p>
 		</div>
-		<Pill tone="spark" object="spark">+{bonus}</Pill>
+		<span class="side">
+			<Pill tone="spark" object="spark">+{bonus}</Pill>
+			{@render corner?.()}
+		</span>
 	</header>
+	{#if detail}<p>{detail}</p>{/if}
 	<footer>
 		<Progress value={current} max={target} label="Avancement de la quête {title}" segmented={target <= 10} />
-		{#if complete}
+		{#if action}
+			{@render action()}
+		{:else if complete}
 			<Button size="s" variant="spark" onclick={onadvance}>Encaisser</Button>
 		{:else}
 			<Button size="s" glyph="plus" onclick={onadvance}>1</Button>
@@ -58,7 +78,15 @@
 		min-width: 0;
 	}
 
+	.side {
+		display: grid;
+		justify-items: end;
+		align-self: flex-start;
+		gap: 4px;
+	}
+
 	h3 {
+		overflow-wrap: anywhere;
 		margin: 0 0 4px;
 		color: var(--ink);
 		font: 700 1.1875rem/1.2 var(--type-display);

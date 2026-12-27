@@ -8,7 +8,7 @@
 		error,
 		value = $bindable(''),
 		...rest
-	}: { label: string; hint?: string; error?: string; value?: string } & Omit<HTMLInputAttributes, 'value'> = $props();
+	}: { label: string; hint?: string; error?: string; value?: string | number } & Omit<HTMLInputAttributes, 'value'> = $props();
 
 	const id = $props.id();
 </script>
@@ -36,7 +36,9 @@
 
 	input {
 		width: 100%;
+		min-width: 0;
 		min-height: 54px;
+		appearance: none;
 		padding: 0 18px;
 		border: 2px solid var(--line);
 		border-radius: var(--radius-m);
