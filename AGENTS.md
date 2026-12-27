@@ -158,8 +158,8 @@ Conventions:
 
 | Branch    | Environment | Worker              | D1                     | URL                                         |
 | --------- | ----------- | ------------------- | ---------------------- | ------------------------------------------- |
-| `main`    | production  | `homequest`         | `homequest-db`         | https://homequest.corporate-as-a-service.workers.dev |
-| `staging` | staging     | `homequest-staging` | `homequest-db-staging` | https://homequest-staging.corporate-as-a-service.workers.dev |
+| `main`    | production  | `homequest`         | `homequest-db`         | https://homequest.kyufondation.workers.dev |
+| `staging` | staging     | `homequest-staging` | `homequest-db-staging` | https://homequest-staging.kyufondation.workers.dev |
 
 - `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `vite build --mode staging`, then `cf deploy --prebuilt` deploys the recorded build (`cf deploy --mode` cannot pass the mode to `vite build`).
 - Work on `staging`, check the staging URL, then merge into `main` to ship to production.
