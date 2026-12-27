@@ -10,6 +10,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
+		"build:staging": "vite build --mode staging",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker",
@@ -17,7 +18,9 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:local": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71 --local",
 		"db:migrate:remote": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71",
-		"deploy": "cf deploy"
+		"db:migrate:staging": "cf d1 migrations apply 30834f6f-97bd-492c-8261-fe23b9ee6b94",
+		"deploy": "vite build && cf deploy --prebuilt",
+		"deploy:staging": "vite build --mode staging && cf deploy --prebuilt"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261223.1",
