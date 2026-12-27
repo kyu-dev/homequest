@@ -20,6 +20,7 @@ HomeQuest is a gamified, shared task manager for the home, built for a couple. I
 | PWA        | Native SvelteKit service worker + web manifest (no plugin)     |
 | Runtime    | Cloudflare Workers via `@sveltejs/adapter-cloudflare`          |
 | Database   | Cloudflare D1 (SQLite) with Drizzle ORM / drizzle-kit          |
+| Sign-in    | Passkeys with SimpleWebAuthn (`@simplewebauthn/server`, `/browser`) |
 | Tooling    | pnpm, `cf` CLI (Cloudflare), wrangler                          |
 
 ## Architecture
@@ -33,7 +34,7 @@ static/icons/               App icons per mascot: `<mascot>-any|maskable|apple-<
 src/
   app.html                  HTML shell with PWA and iOS meta tags
   service-worker/           Service worker (own tsconfig, WebWorker lib)
-  hooks.server.ts           Reads the session cookie, loads locals.household / locals.member / locals.mascot, sets `data-mascot`
+  hooks.server.ts           Resolves the session into locals.household / member / passkeyId / mascot, sets `data-mascot`
   lib/
     brand/                  Visual identity
       brand.css             Design tokens: one theme per `data-mascot`, dark mode with `data-mode="dark"`
@@ -45,10 +46,16 @@ src/
     ui/                     UI kit components, styled only with the brand tokens
     components/             App-specific blocks built with lib/ui (forms, header, icon choice)
     constants.ts            Rooms and their icons, icon choices, member colors, task suggestions
+    passkey.ts              Browser side of a passkey request (options, prompt, messages)
+    unlock.ts               Wording per platform (Face ID, fingerprint, device)
     dates.ts                Timezone-aware date helpers on YYYY-MM-DD strings
     recurrence.ts           Recurrence rules (next due date, labels), shared client/server
     server/
-      auth.ts               PBKDF2 passphrase hashing, HMAC-signed session cookie
+      auth.ts               HMAC-signed tokens and session cookie, PBKDF2 check of legacy passphrases
+      identity.ts           Session → household and member, or nothing if its passkey is gone
+      passkeys.ts           Passkey registration, sign-in and review of new devices
+      invites.ts            Single-use links that let a member in
+      onboarding.ts         Household form parsing
       db/schema.ts          Drizzle schema
       db/index.ts           getDb(): Drizzle client bound to env.DB
       forms.ts              FormData readers, FormError, handleForm()
@@ -61,14 +68,17 @@ src/
     ui-kit/                 Brand board and living UI kit, no session needed
     install/                Public page to pick the icon and install the PWA (`?mascot=`)
     manifest.webmanifest/   Web manifest, icons follow the mascot of the device
-    welcome/                Onboarding: create or join a household
-    welcome/profile/        Pick the active member profile
+    welcome/                Create a household or sign in
+    welcome/profile/        Legacy households: pick a profile not protected yet
+    join/[token]/           Invite link: first entry of a member, or a new device
+    passkey/options/        Starts a passkey request (`purpose`: create, join, protect, enter)
     (app)/                  Authenticated app shell (header + bottom nav)
       +page                 Today: overdue / today / soon, one-tap completion, undo, pinned reward
       tasks/                Task list with room filters, new/, [id]/ (edit, archive, delete)
       rewards/              Rewards and quests, new/, [id]/, quests/new/
       history/              Activity feed and weekly recap per member
-      members/              Own profile, household members, log out, mascot/ (own mascot and app icon)
+      members/              Own profile, household members, log out, mascot/ (own mascot and app icon),
+                            access/ (own passkey and devices), [id]/ (invite, new link, remove)
 ```
 
 ## Data model
@@ -77,8 +87,10 @@ All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar
 
 | Table                | Purpose                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------- |
-| `households`         | Name (+ unique `name_key`), `passphrase_hash`, `timezone`, `points_balance`, `streak_count`, `last_activity_date` |
+| `households`         | Name, unique `name_key` (household id, normalized name for legacy ones), `passphrase_hash` (empty without passphrase), `timezone`, `points_balance`, `streak_count`, `last_activity_date` |
 | `members`            | Profiles of a household: name, `mascot`, `color`. `avatar_emoji` is unused since the mascots    |
+| `passkeys`           | Credential id and public key of a member, who linked it, `needs_review` until a trusted device confirms it |
+| `invites`            | SHA-256 of a single-use token for one member, deleted when used                                |
 | `tasks`              | Title, room, emoji, points, `recurrence_type` (`once` \| `every_n_days` \| `weekly_days` \| `monthly`), `recurrence_interval`, `recurrence_days_json` (0 = Sunday … 6 = Saturday), `next_due_on`, `active` |
 | `task_completions`   | Who did what and when; `completed_on` (local day) and `previous_due_on` (for undo)             |
 | `quests`             | Cooperative goals: `target_count`, `current_count`, `bonus_points`, `status` (`active` \| `completed`) |
@@ -103,9 +115,13 @@ Business rules:
 
 ## Auth
 
-- No accounts: a household has a shared passphrase. Join with household name + passphrase, then pick a member profile. The profile stays bound to the device until logout: there is no switch. The creator of a household is logged in as its first member.
-- Passphrases are hashed with PBKDF2-SHA256 (100 000 iterations, Web Crypto only, the Workers maximum).
-- Session: `hq_session` HttpOnly cookie `{ householdId, memberId }` signed with HMAC-SHA256 using `SESSION_SECRET`.
+- One account per member, opened with a passkey (Face ID, fingerprint, device code). No password, no email.
+- Creating a household registers the creator's passkey. Every other member enters through an invite link sent from Foyer: 7 days for a first entry, 1 hour for a new device, single use. Only the SHA-256 of the token is stored.
+- A device added by link to an account that already has a passkey is flagged `needs_review`. The member sees it on their trusted devices and can disconnect it. A flagged device cannot review devices for 7 days.
+- Passkey request: `/passkey/options` validates the form and sets the signed `hq_passkey` cookie (challenge, purpose, member, 5 minutes), the browser prompts, then the form action verifies the `credential` field. Keep a single `fetch` before the prompt: Safari ties it to the tap.
+- Session: `hq_session` HttpOnly cookie `{ householdId, memberId, passkeyId }` signed with HMAC-SHA256 using `SESSION_SECRET`. It is valid as long as its passkey exists: deleting a passkey signs its devices out.
+- Passkeys are bound to the hostname. Before moving to another domain, serve `/.well-known/webauthn` on the old one (Related Origin Requests) and keep the old hostname as `rpID`, or every member has to be invited again.
+- Legacy households keep their shared passphrase (PBKDF2-SHA256, 100 000 iterations) until every member has a passkey, then `passphrase_hash` is emptied. A protected member can no longer be picked with the passphrase.
 - `SESSION_SECRET` is a Cloudflare secret binding. Local dev reads `.dev.vars` (copy `.dev.vars.example`) and falls back to a dev-only constant if missing. Deployed Workers throw if it is not set (see Environments and deployment).
 
 Conventions:
