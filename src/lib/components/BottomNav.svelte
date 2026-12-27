@@ -13,18 +13,21 @@
 	}
 </script>
 
-<nav class="fixed inset-x-0 bottom-0 z-30 border-t-2 border-cream-200 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-	<ul class="mx-auto grid max-w-md grid-cols-4">
+<nav class="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+	<ul class="pointer-events-auto mx-auto grid max-w-md grid-cols-4 gap-1 rounded-[1.75rem] border border-cream-200/80 bg-white/95 p-1.5 shadow-(--shadow-float) backdrop-blur-xl">
 		{#each tabs as tab (tab.href)}
 			{const active = $derived(isActive(tab.href))}
 			<li>
 				<a
 					href={tab.href}
-					class={['flex flex-col items-center gap-0.5 py-2 text-[11px] font-extrabold', active ? 'text-sage-600' : 'text-charcoal-soft']}
+					class={[
+						'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] text-[11px] font-extrabold transition-colors active:scale-95',
+						active ? 'bg-lavender-100 text-lavender-600' : 'text-charcoal-soft'
+					]}
 					aria-current={active ? 'page' : undefined}
 				>
-					<span class={['grid h-8 w-12 place-items-center rounded-xl text-xl transition-colors', active && 'bg-sage-100']}>{tab.icon}</span>
-					{tab.label}
+					<span class={['text-[1.35rem] leading-none transition-transform duration-300', active && '-translate-y-0.5 scale-110']}>{tab.icon}</span>
+					<span class="max-w-full truncate px-1">{tab.label}</span>
 				</a>
 			</li>
 		{/each}

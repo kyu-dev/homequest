@@ -23,11 +23,31 @@
 	--color-honey-400: #f4b942;
 	--color-honey-600: #c98f1c;
 
+	--color-lavender-50: #f6f4fe;
+	--color-lavender-100: #eeebfd;
+	--color-lavender-200: #dcd7fb;
+	--color-lavender-400: #a79ff0;
+	--color-lavender-500: #8e85e6;
+	--color-lavender-600: #6f64d1;
+
 	--color-charcoal: #2d312e;
 	--color-charcoal-soft: #6b706c;
 
 	--animate-pop: pop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 	--animate-wiggle: wiggle 0.45s ease-in-out;
+	--animate-shimmer: shimmer 1.6s linear infinite;
+
+	--shadow-soft: 0 1px 0 rgb(236 228 212 / 0.9), 0 12px 32px -18px rgb(45 49 46 / 0.22);
+	--shadow-float: 0 -1px 0 rgb(236 228 212 / 0.8), 0 18px 40px -14px rgb(45 49 46 / 0.28);
+
+	@keyframes shimmer {
+		from {
+			background-position: 0 0;
+		}
+		to {
+			background-position: 32px 0;
+		}
+	}
 
 	@keyframes pop {
 		0% {
@@ -61,6 +81,8 @@
 @layer base {
 	html {
 		background-color: var(--color-cream-50);
+		background-image: radial-gradient(120% 60% at 50% -10%, var(--color-lavender-100) 0%, transparent 60%);
+		background-repeat: no-repeat;
 		color: var(--color-charcoal);
 		-webkit-tap-highlight-color: transparent;
 		-webkit-text-size-adjust: 100%;
@@ -80,7 +102,8 @@
 
 @layer components {
 	.btn {
-		@apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-b-4 px-5 py-2.5 font-extrabold tracking-wide select-none;
+		@apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-b-4 px-5 py-2.5 font-extrabold tracking-wide whitespace-nowrap select-none;
+		box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.28);
 		transition:
 			transform 80ms ease,
 			border-bottom-width 80ms ease,
@@ -109,6 +132,11 @@
 
 	.btn-soft {
 		@apply border-cream-300 bg-white text-charcoal;
+		box-shadow: inset 0 0 0 1.5px var(--color-cream-200);
+	}
+
+	.btn-lavender {
+		@apply border-lavender-600 bg-lavender-500 text-white;
 	}
 
 	.btn-danger {
@@ -120,7 +148,13 @@
 	}
 
 	.card {
-		@apply rounded-3xl border-2 border-b-4 border-cream-200 bg-white p-4;
+		@apply rounded-[1.75rem] border border-cream-200/80 bg-white p-4;
+		box-shadow: var(--shadow-soft);
+	}
+
+	.tile {
+		@apply grid shrink-0 place-items-center rounded-2xl;
+		box-shadow: inset 0 -3px 0 rgb(45 49 46 / 0.06), inset 0 2px 0 rgb(255 255 255 / 0.7);
 	}
 
 	.label {
@@ -128,7 +162,7 @@
 	}
 
 	.input {
-		@apply w-full rounded-2xl border-2 border-cream-200 bg-white px-4 py-3 font-semibold text-charcoal outline-none placeholder:text-charcoal-soft/60 focus:border-sage-500;
+		@apply w-full rounded-2xl border-2 border-cream-200 bg-white px-4 py-3 font-semibold text-charcoal transition-colors outline-none placeholder:text-charcoal-soft/60 focus:border-lavender-400 focus:ring-4 focus:ring-lavender-100;
 	}
 
 	.chip {
@@ -136,10 +170,19 @@
 	}
 
 	.chip-active {
-		@apply border-sage-500 bg-sage-100 text-sage-700;
+		@apply border-lavender-400 bg-lavender-100 text-lavender-600;
 	}
 
 	.section-title {
-		@apply mb-2 px-1 text-sm font-extrabold tracking-wider text-charcoal-soft uppercase;
+		@apply mb-2.5 flex items-center gap-2 px-1 text-xs font-black tracking-[0.12em] text-charcoal-soft uppercase;
+	}
+
+	.page-title {
+		@apply text-[1.75rem] leading-tight font-black tracking-tight;
+	}
+
+	.back-link {
+		@apply mb-3 inline-flex min-h-10 items-center gap-1 rounded-full bg-white px-3 text-sm font-extrabold text-charcoal-soft;
+		box-shadow: var(--shadow-soft);
 	}
 }
