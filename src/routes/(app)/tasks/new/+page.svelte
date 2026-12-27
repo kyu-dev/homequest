@@ -21,8 +21,8 @@
 	<title>Nouvelle tâche · HomeQuest</title>
 </svelte:head>
 
-<a href="/tasks" class="mb-2 inline-block font-bold text-charcoal-soft">← Tâches</a>
-<h1 class="mb-4 text-2xl font-black">Nouvelle tâche</h1>
+<a href="/tasks" class="back-link">← Tâches</a>
+<h1 class="page-title mb-5">Nouvelle tâche</h1>
 
 <form method="POST" class="flex flex-col gap-5" {@attach submit}>
 	<TaskForm

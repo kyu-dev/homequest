@@ -37,7 +37,7 @@
 	</fieldset>
 {/snippet}
 
-<h1 class="mb-1 text-2xl font-black">Le foyer</h1>
+<h1 class="page-title mb-1">Le foyer</h1>
 <p class="mb-5 font-semibold text-charcoal-soft">Touche un profil pour devenir ce membre.</p>
 
 <div class="mb-4"><FormMessage error={form?.error} /></div>
@@ -48,7 +48,7 @@
 <ul class="flex flex-col gap-3">
 	{#each data.members as member (member.id)}
 		{const isActive = $derived(member.id === data.member.id)}
-		<li class={['card', isActive && 'border-sage-500']}>
+		<li class={['card', isActive && 'ring-4 ring-lavender-200']}>
 			<div class="flex items-center gap-3">
 				<form method="POST" action="?/switch" class="flex min-w-0 flex-1" {@attach enhance()}>
 					<input type="hidden" name="memberId" value={member.id} />

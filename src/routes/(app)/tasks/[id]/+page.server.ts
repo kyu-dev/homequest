@@ -51,7 +51,7 @@ export const actions = {
 				.update(tasks)
 				.set(task.active ? { active: false } : { active: true, nextDueOn: task.nextDueOn < today ? today : task.nextDueOn })
 				.where(eq(tasks.id, task.id));
-			return { success: task.active ? 'Tâche archivée.' : 'Tâche réactivée !' };
+			return { success: task.active ? 'Tâche archivée.' : 'Tâche réactivée !' };
 		}),
 
 	delete: async ({ locals, params }) =>

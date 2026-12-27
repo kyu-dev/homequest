@@ -12,8 +12,8 @@
 	<title>{data.reward.title} · HomeQuest</title>
 </svelte:head>
 
-<a href="/rewards" class="mb-2 inline-block font-bold text-charcoal-soft">← Récompenses</a>
-<h1 class="mb-4 text-2xl font-black">{data.reward.iconEmoji} {data.reward.title}</h1>
+<a href="/rewards" class="back-link">← Récompenses</a>
+<h1 class="page-title mb-5">{data.reward.iconEmoji} {data.reward.title}</h1>
 
 <SubmitForm action="?/update" error={form?.error} label="Enregistrer">
 	{#key data.reward}

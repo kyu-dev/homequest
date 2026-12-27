@@ -46,7 +46,7 @@ export const actions = {
 				avatarEmoji: readEmoji(form, 'avatarEmoji', '🦊'),
 				color: readColor(form)
 			});
-			return { success: 'Membre ajouté !' };
+			return { success: 'Membre ajouté !' };
 		}),
 
 	update: async ({ request, locals }) =>

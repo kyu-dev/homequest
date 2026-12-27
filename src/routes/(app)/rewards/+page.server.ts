@@ -31,7 +31,7 @@ export const actions = {
 		handleForm(async () => {
 			const { household, member } = requireMember(locals);
 			const redeemed = await redeemReward(household, member, readId(await request.formData(), 'rewardId'));
-			return { celebration: { emoji: redeemed.iconEmoji, title: 'Récompense débloquée !', subtitle: redeemed.title } };
+			return { celebration: { emoji: redeemed.iconEmoji, title: 'Récompense débloquée !', subtitle: redeemed.title } };
 		}),
 
 	togglePin: async ({ request, locals }) =>
@@ -45,7 +45,7 @@ export const actions = {
 			const { household } = requireMember(locals);
 			const { completed } = await advanceQuest(household.id, readId(await request.formData(), 'questId'));
 			if (!completed) return {};
-			return { celebration: { emoji: '🏆', title: 'Quête réussie !', subtitle: `${completed.title} · +${completed.bonusPoints} ✨` } };
+			return { celebration: { emoji: '🏆', title: 'Quête réussie !', subtitle: `${completed.title} · +${completed.bonusPoints} ✨` } };
 		}),
 
 	deleteQuest: async ({ request, locals }) =>

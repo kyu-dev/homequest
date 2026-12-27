@@ -21,8 +21,8 @@
 	<title>{data.task.title} · HomeQuest</title>
 </svelte:head>
 
-<a href="/tasks" class="mb-2 inline-block font-bold text-charcoal-soft">← Tâches</a>
-<h1 class="mb-4 text-2xl font-black">{data.task.iconEmoji} {data.task.title}</h1>
+<a href="/tasks" class="back-link">← Tâches</a>
+<h1 class="page-title mb-5">{data.task.iconEmoji} {data.task.title}</h1>
 
 {#if form?.success}
 	<p class="mb-4 rounded-2xl bg-sage-100 px-4 py-3 text-sm font-bold text-sage-700">{form.success}</p>
