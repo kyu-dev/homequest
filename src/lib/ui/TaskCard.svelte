@@ -1,0 +1,116 @@
+<script lang="ts">
+	import type { ObjectName } from '../brand/icons/objects.ts';
+	import Check from './Check.svelte';
+	import Pill from './Pill.svelte';
+	import Tile from './Tile.svelte';
+
+	let {
+		title,
+		detail,
+		object,
+		points,
+		late,
+		done = false,
+		onchange
+	}: {
+		title: string;
+		detail: string;
+		object: ObjectName;
+		points: number;
+		late?: string;
+		done?: boolean;
+		onchange?: (done: boolean) => void;
+	} = $props();
+</script>
+
+<article class={['task', done && 'done']}>
+	<Tile {object} size={54} tone={done ? 'plain' : late ? 'flame' : 'neutral'} />
+	<div class="body">
+		<h3>{title}</h3>
+		<div class="meta">
+			<Pill size="s" tone="spark" object="spark">{points}</Pill>
+			{#if late && !done}<span class="late">{late}</span>{:else}<span>{detail}</span>{/if}
+		</div>
+	</div>
+	<Check checked={done} label="Marquer « {title} » comme faite" {onchange} />
+</article>
+
+<style>
+	.task {
+		display: flex;
+		align-items: center;
+		gap: 13px;
+		padding: 12px 14px 12px 12px;
+		border: 2px solid var(--line);
+		border-radius: var(--radius-l);
+		background: var(--surface);
+		transition:
+			background 220ms ease-out,
+			border-color 220ms ease-out;
+	}
+
+	.body {
+		flex: 1;
+		min-width: 0;
+	}
+
+	h3 {
+		position: relative;
+		width: fit-content;
+		max-width: 100%;
+		margin: 0 0 7px;
+		overflow: hidden;
+		color: var(--ink);
+		font: 700 1.125rem/1.2 var(--type-display);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	h3::after {
+		content: '';
+		position: absolute;
+		top: 52%;
+		left: 0;
+		width: 100%;
+		height: 3px;
+		border-radius: 3px;
+		background: var(--hero-500);
+		opacity: 0.55;
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform 320ms var(--settle);
+	}
+
+	.meta {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		color: var(--ink-soft);
+		font: 600 0.875rem/1.2 var(--type-body);
+	}
+
+	.meta > span:last-child {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.late {
+		color: var(--flame-text);
+		font-weight: 700;
+	}
+
+	.done {
+		border-color: transparent;
+		background: var(--hero-soft);
+	}
+
+	.done h3 {
+		color: var(--ink-soft);
+	}
+
+	.done h3::after {
+		transform: scaleX(1);
+	}
+</style>
