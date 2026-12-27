@@ -9,14 +9,14 @@ HomeQuest is a gamified, shared task manager for the home, built for a couple. I
 - **Shared pot**: every completed task credits a common points balance ✨ and keeps the household streak 🔥 alive.
 - **Quests**: cooperative bonus quests (e.g. "5 loads of laundry") advanced with `+1`, crediting bonus points when done.
 - **Rewards**: custom rewards that the couple creates together, pins as a goal and unlocks with the shared pot.
-- **Look & feel**: cute, cozy Duolingo-like style, pastel palette (cream, sage, peach, honey), Nunito, 3D tap buttons, playful micro-animations.
+- **Look & feel**: cute, cozy Duolingo-like style led by five animated mascots. Each member picks one: it is their avatar, and it sets the app colours and the installed icon. Light and dark modes, 3D tap buttons, playful micro-animations.
 
 ## Stack
 
 | Layer      | Choice                                                         |
 | ---------- | -------------------------------------------------------------- |
 | Framework  | SvelteKit 3 + Svelte 5 (runes), TypeScript                     |
-| Styling    | Tailwind CSS 4 (theme tokens in `src/routes/layout.css`), Nunito |
+| Styling    | Tailwind CSS 4, brand tokens in `src/lib/brand/brand.css`, Gabarito (display) and Figtree (body) |
 | PWA        | Native SvelteKit service worker + web manifest (no plugin)     |
 | Runtime    | Cloudflare Workers via `@sveltejs/adapter-cloudflare`          |
 | Database   | Cloudflare D1 (SQLite) with Drizzle ORM / drizzle-kit          |
@@ -29,11 +29,11 @@ cloudflare.config.ts        Worker config and bindings (D1 `DB` → homequest-db
 vite.config.ts              SvelteKit config (adapter, compiler options)
 drizzle.config.ts           drizzle-kit config, migrations output in migrations/
 migrations/                 Generated SQL migrations (committed)
-static/                     manifest.webmanifest, icons
+static/icons/               App icons per mascot: `<mascot>-any|maskable|apple-<size>.png`, exported from AppIcon.svelte
 src/
   app.html                  HTML shell with PWA and iOS meta tags
   service-worker/           Service worker (own tsconfig, WebWorker lib)
-  hooks.server.ts           Reads the session cookie, loads locals.household / locals.member
+  hooks.server.ts           Reads the session cookie, loads locals.household / locals.member / locals.mascot, sets `data-mascot`
   lib/
     brand/                  Visual identity
       brand.css             Design tokens: one theme per `data-mascot`, dark mode with `data-mode="dark"`
@@ -43,8 +43,8 @@ src/
       mascots/              Mascot.svelte (name + mood), one component per character, shared Face/Volume/Joint
       icons/                ObjectIcon (illustrated objects), Glyph (interface icons)
     ui/                     UI kit components, styled only with the brand tokens
-    components/             MVP UI components, to be replaced by lib/ui
-    constants.ts            Rooms, emojis, member colors, task suggestions
+    components/             App-specific blocks built with lib/ui (forms, header, icon choice)
+    constants.ts            Rooms and their icons, icon choices, member colors, task suggestions
     dates.ts                Timezone-aware date helpers on YYYY-MM-DD strings
     recurrence.ts           Recurrence rules (next due date, labels), shared client/server
     server/
@@ -52,11 +52,14 @@ src/
       db/schema.ts          Drizzle schema
       db/index.ts           getDb(): Drizzle client bound to env.DB
       forms.ts              FormData readers, FormError, handleForm()
+      look.ts               `hq_mascot` cookie (look of this device), platform detection
       household.ts          Guards, shared pot, streak computation
       tasks.ts              Task form parsing, completion and undo
       rewards.ts            Rewards, redemption, quest progress
   routes/
     ui-kit/                 Brand board and living UI kit, no session needed
+    install/                Public page to pick the icon and install the PWA (`?mascot=`)
+    manifest.webmanifest/   Web manifest, icons follow the mascot of the device
     welcome/                Onboarding: create or join a household
     welcome/profile/        Pick the active member profile
     (app)/                  Authenticated app shell (header + bottom nav)
@@ -64,7 +67,7 @@ src/
       tasks/                Task list with room filters, new/, [id]/ (edit, archive, delete)
       rewards/              Rewards and quests, new/, [id]/, quests/new/
       history/              Activity feed and weekly recap per member
-      members/              Switch profile, manage members, log out
+      members/              Switch profile, manage members, log out, mascot/ (mascot and app icon)
 ```
 
 ## Data model
@@ -74,12 +77,14 @@ All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar
 | Table                | Purpose                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------- |
 | `households`         | Name (+ unique `name_key`), `passphrase_hash`, `timezone`, `points_balance`, `streak_count`, `last_activity_date` |
-| `members`            | Profiles of a household: name, `avatar_emoji`, `color`                                         |
+| `members`            | Profiles of a household: name, `mascot`, `color`. `avatar_emoji` is unused since the mascots    |
 | `tasks`              | Title, room, emoji, points, `recurrence_type` (`once` \| `every_n_days` \| `weekly_days` \| `monthly`), `recurrence_interval`, `recurrence_days_json` (0 = Sunday … 6 = Saturday), `next_due_on`, `active` |
 | `task_completions`   | Who did what and when; `completed_on` (local day) and `previous_due_on` (for undo)             |
 | `quests`             | Cooperative goals: `target_count`, `current_count`, `bonus_points`, `status` (`active` \| `completed`) |
 | `rewards`            | Custom rewards with `cost_points`; at most one `pinned`                                        |
 | `reward_redemptions` | Unlocked rewards and points spent                                                              |
+
+`icon_emoji` (tasks, quests, rewards) holds an object name from `brand/icons/objects.ts`. Rows from the MVP hold an emoji: `toObjectName()` maps the known ones, `ItemIcon` renders the others as is.
 
 Business rules:
 
@@ -87,6 +92,12 @@ Business rules:
 - Undo is allowed for the latest completion of a task within 24 h: it restores `previous_due_on`, reactivates the task and removes the points.
 - The streak is recomputed from distinct `completed_on` days; it is displayed as 0 once a full day is missed.
 - Redeeming a reward debits the pot with a conditional update (`points_balance >= cost_points`), so the balance never goes negative.
+
+## Mascot and app icon
+
+- `members.mascot` is the choice of a member. The `hq_mascot` cookie is the look of the device: it wins over the member for the theme, the manifest and the icons.
+- The manifest keeps a single URL and is linked with `crossorigin="use-credentials"` so the cookie is sent. Icon files have one URL per mascot, because Chrome ignores a changed file behind the same URL.
+- An installed icon never changes silently: Chrome offers the update, iOS keeps the icon picked at install time, so the user reinstalls from `/install?mascot=<name>`.
 
 ## Auth
 
@@ -105,7 +116,7 @@ Conventions:
 - Use declaration tags (`{const x = $derived(...)}`) instead of `{@const}`.
 - All DB access goes through `src/lib/server/db`. Schema changes: edit `schema.ts`, then `pnpm db:generate`, never hand-edit generated migrations.
 - UI kit: interactive elements have a thick bottom edge, read-only ones are flat. Text on `--hero-500` uses `--on-hero` and stays above WCAG AA (4.5:1).
-- Use `ObjectIcon` and `Glyph` instead of emojis in new UI.
+- Use `ItemIcon` for stored icons, `ObjectIcon` and `Glyph` elsewhere, no emojis in the UI.
 - Svelte 5 runes only (`$state`, `$derived`, `$props`, `$effect`), no legacy stores or `export let`.
 - Mobile-first UI, designed for standalone PWA mode (safe areas, touch targets).
 
