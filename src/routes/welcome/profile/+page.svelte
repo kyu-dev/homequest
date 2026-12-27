@@ -22,12 +22,12 @@
 	<div class="body">
 		<header>
 			<h1 class="page-title">Qui es-tu ?</h1>
-			<p class="soft-text mt-1">{data.householdName}</p>
+			<p class="soft-text mt-1">Cet appareil sera lié à ton profil dans « {data.householdName} ».</p>
 		</header>
 
 		<form method="POST" action="?/select" class="profiles" {@attach enhance()}>
 			{#each data.members as member (member.id)}
-				<button name="memberId" value={member.id} class={['profile', member.id === data.activeMemberId && 'active']}>
+				<button name="memberId" value={member.id} class="profile">
 					<Avatar name={member.mascot} size={88} />
 					<span>{member.name}</span>
 				</button>
@@ -95,12 +95,6 @@
 	.profile:focus-visible {
 		outline: 3px solid var(--hero-line);
 		outline-offset: 4px;
-	}
-
-	.active {
-		box-shadow:
-			inset 0 0 0 3px var(--hero-500),
-			0 var(--edge) 0 var(--hero-600);
 	}
 
 	.profile span:last-child {

@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
-	import { mascotNames, type MascotName } from '#lib/brand/mascots/types.ts';
+	import type { MascotName } from '#lib/brand/mascots/types.ts';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import Wordmark from '#lib/brand/Wordmark.svelte';
 	import { MAX_MEMBERS } from '#lib/constants.ts';
-	import Avatar from '#lib/ui/Avatar.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import MascotPicker from '#lib/ui/MascotPicker.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import type { PageProps } from './$types';
 
@@ -17,13 +17,11 @@
 
 	let mode = $state<'create' | 'join' | null>(null);
 	let submitting = $state(false);
-	let newMembers = $state<{ key: number; name: string; mascot: MascotName }[]>([
-		{ key: 0, name: '', mascot: 'mousse' },
-		{ key: 1, name: '', mascot: 'piou' }
-	]);
+	let others = $state([{ key: 0, name: '' }]);
+	let myMascot = $derived<MascotName>(data.mascot);
 	let timezone = $state('UTC');
 
-	const mascot = $derived(findMascot(data.mascot));
+	const mascot = $derived(findMascot(myMascot));
 
 	$effect(() => {
 		timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -32,15 +30,6 @@
 	$effect(() => {
 		if (form?.mode === 'join') mode = 'join';
 	});
-
-	function addMember() {
-		const mascotName = mascotNames.find((name) => !newMembers.some((member) => member.mascot === name)) ?? 'mousse';
-		newMembers.push({ key: Date.now(), name: '', mascot: mascotName });
-	}
-
-	function nextMascot(name: MascotName) {
-		return mascotNames[(mascotNames.indexOf(name) + 1) % mascotNames.length];
-	}
 
 	const submit = enhance(() => {
 		submitting = true;
@@ -71,7 +60,7 @@
 		</div>
 	</main>
 {:else}
-	<main class="app-screen form">
+	<main class="app-screen form" data-mascot={myMascot}>
 		<header>
 			<IconButton glyph="back" label="Retour" onclick={() => (mode = null)} />
 			<h1 class="page-title">{mode === 'create' ? 'Notre foyer' : 'Te revoilà'}</h1>
@@ -84,26 +73,28 @@
 		{#if mode === 'create'}
 			<form method="POST" action="?/create" {@attach submit}>
 				<input type="hidden" name="timezone" value={timezone} />
-				<Field label="Nom du foyer" name="householdName" maxlength={40} required placeholder="La cabane" autocomplete="off" />
-				<Field label="Mot de passe partagé" name="passphrase" type="password" minlength={8} maxlength={128} required autocomplete="new-password" hint="8 caractères au moins. Vous l’utiliserez tous les deux." />
+				<Field label="Ton prénom" name="myName" maxlength={30} required autocomplete="given-name" />
+				<section class="stack">
+					<h2 class="field-title">Ta mascotte</h2>
+					<MascotPicker label="Ta mascotte" bind:value={myMascot} />
+				</section>
 
 				<section class="stack">
-					<h2 class="field-title">Qui vit ici ?</h2>
-					{#each newMembers as member, index (member.key)}
-						<div class="newcomer">
-							<button type="button" class="swap" aria-label="Changer la mascotte, {findMascot(member.mascot).label}" onclick={() => (member.mascot = nextMascot(member.mascot))}>
-								<Avatar name={member.mascot} size={50} />
-							</button>
-							<input type="hidden" name="memberMascot" value={member.mascot} />
-							<input class="name" name="memberName" bind:value={member.name} maxlength="30" placeholder={index === 0 ? 'Ton prénom' : 'Son prénom'} aria-label="Prénom {index + 1}" required={index === 0} autocomplete="off" />
-							{#if newMembers.length > 1}<IconButton tone="quiet" glyph="close" label="Retirer" onclick={() => newMembers.splice(index, 1)} />{/if}
+					<h2 class="field-title">Avec qui ?</h2>
+					{#each others as other, index (other.key)}
+						<div class="other">
+							<input name="memberName" bind:value={other.name} maxlength="30" placeholder="Son prénom" aria-label="Prénom {index + 2}" autocomplete="off" />
+							<IconButton tone="quiet" glyph="close" label="Retirer" onclick={() => others.splice(index, 1)} />
 						</div>
 					{/each}
-					<p class="soft-text">Touche une mascotte pour en changer.</p>
-					{#if newMembers.length < MAX_MEMBERS}
-						<div><Button size="s" variant="secondary" glyph="plus" onclick={addMember}>Quelqu’un d’autre</Button></div>
+					{#if others.length < MAX_MEMBERS - 1}
+						<div><Button size="s" variant="secondary" glyph="plus" onclick={() => others.push({ key: Date.now(), name: '' })}>Quelqu’un d’autre</Button></div>
 					{/if}
+					<p class="soft-text">Chacun choisira sa mascotte sur son propre appareil.</p>
 				</section>
+
+				<Field label="Nom du foyer" name="householdName" maxlength={40} required placeholder="La cabane" autocomplete="off" />
+				<Field label="Mot de passe partagé" name="passphrase" type="password" minlength={8} maxlength={128} required autocomplete="new-password" hint="8 caractères au moins. Il sert à rejoindre le foyer." />
 
 				{#if form?.error}<Notice>{form.error}</Notice>{/if}
 				<Button type="submit" size="l" block loading={submitting}>Ouvrir la maison</Button>
@@ -172,6 +163,7 @@
 	}
 
 	.form {
+		color: var(--ink);
 		max-width: 480px;
 		margin: 0 auto;
 		padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
@@ -196,34 +188,17 @@
 		gap: 22px;
 	}
 
-	.newcomer {
+	.other {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 8px;
 	}
 
-	.newcomer > :global(.quiet) {
-		margin: 0 -8px 0 -6px;
+	.other > :global(.quiet) {
+		margin: 0 -8px 0 0;
 	}
 
-	.swap {
-		display: grid;
-		border-radius: 50%;
-		box-shadow: 0 4px 0 3px var(--line-strong);
-		cursor: pointer;
-		transition: transform 90ms ease-out;
-	}
-
-	.swap:active {
-		transform: translateY(3px) scale(0.97);
-	}
-
-	.swap:focus-visible {
-		outline: 3px solid var(--hero-line);
-		outline-offset: 5px;
-	}
-
-	.name {
+	.other input {
 		flex: 1;
 		min-width: 0;
 		min-height: 54px;
@@ -234,12 +209,12 @@
 		font: 600 1.0625rem/1.2 var(--type-body);
 	}
 
-	.name::placeholder {
+	.other input::placeholder {
 		color: var(--ink-soft);
 		opacity: 0.75;
 	}
 
-	.name:focus {
+	.other input:focus {
 		border-color: var(--hero-500);
 		box-shadow: 0 0 0 4px var(--hero-soft);
 		outline: none;

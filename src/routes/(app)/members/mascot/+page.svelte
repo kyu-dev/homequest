@@ -32,7 +32,7 @@
 
 	<header>
 		<h1 class="page-title">{mascot.label}. {mascot.tagline}</h1>
-		<p class="soft-text mt-2">Elle donne ses couleurs à l’app, son visage à ton profil et son icône à ton téléphone.</p>
+		<p class="soft-text mt-2">Elle suit ton compte : tes couleurs, ton avatar et ton icône, sur tous tes appareils.</p>
 	</header>
 
 	<form method="POST" class="choices" {@attach enhance()}>

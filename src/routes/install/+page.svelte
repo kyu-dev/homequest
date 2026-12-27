@@ -45,17 +45,19 @@
 
 	<div class="body">
 		<header>
-			<h1 class="page-title">Choisis ton icône</h1>
+			<h1 class="page-title">{data.memberName ? `L’icône de ${data.memberName}` : 'Choisis ton icône'}</h1>
 			<p class="soft-text mt-2">C’est elle qui s’installera sur ton écran d’accueil.</p>
 		</header>
 
-		<nav class="choices" aria-label="Icônes">
-			{#each roster as entry (entry.name)}
-				<a href="/install?mascot={entry.name}" data-sveltekit-reload data-sveltekit-preload-data="false" aria-current={entry.name === mascot.name ? 'true' : undefined}>
-					<IconChoice {entry} active={entry.name === mascot.name} />
-				</a>
-			{/each}
-		</nav>
+		{#if !data.memberName}
+			<nav class="choices" aria-label="Icônes">
+				{#each roster as entry (entry.name)}
+					<a href="/install?mascot={entry.name}" data-sveltekit-reload data-sveltekit-preload-data="false" aria-current={entry.name === mascot.name ? 'true' : undefined}>
+						<IconChoice {entry} active={entry.name === mascot.name} />
+					</a>
+				{/each}
+			</nav>
+		{/if}
 
 		{#if installPrompt}
 			<Button size="l" block onclick={install}>Installer HomeQuest</Button>
@@ -64,6 +66,7 @@
 				{#each steps[data.platform] as step (step)}<li>{step}</li>{/each}
 			</ol>
 		{/if}
+		{#if data.memberName}<Button variant="secondary" block href="/members/mascot">Changer ma mascotte</Button>{/if}
 		<Button variant="ghost" block href="/">Continuer dans le navigateur</Button>
 	</div>
 </main>
