@@ -84,7 +84,7 @@ Business rules:
 - No accounts: a household has a shared passphrase. Join with household name + passphrase, then pick a member profile.
 - Passphrases are hashed with PBKDF2-SHA256 (100 000 iterations, Web Crypto only, the Workers maximum).
 - Session: `hq_session` HttpOnly cookie `{ householdId, memberId }` signed with HMAC-SHA256 using `SESSION_SECRET`.
-- `SESSION_SECRET` is a Cloudflare secret binding. Local dev reads `.dev.vars` (copy `.dev.vars.example`) and falls back to a dev-only constant if missing. Production throws if it is not set: `pnpm exec wrangler secret put SESSION_SECRET --name homequest`.
+- `SESSION_SECRET` is a Cloudflare secret binding. Local dev reads `.dev.vars` (copy `.dev.vars.example`) and falls back to a dev-only constant if missing. Deployed Workers throw if it is not set (see Environments and deployment).
 
 Conventions:
 
@@ -100,24 +100,33 @@ Conventions:
 
 ## Commands
 
-| Command                  | Purpose                                              |
-| ------------------------ | ---------------------------------------------------- |
-| `pnpm dev`               | Dev server (runs in workerd, local D1)               |
-| `pnpm check`             | svelte-check + service worker type-check             |
-| `pnpm build`             | Production build                                     |
-| `pnpm preview`           | Preview the build in workerd                         |
-| `pnpm db:generate`       | Generate a SQL migration from the Drizzle schema     |
-| `pnpm db:migrate:local`  | Apply migrations to the local D1                     |
-| `pnpm db:migrate:remote` | Apply migrations to the remote D1                    |
-| `pnpm deploy`            | Build and deploy the Worker to Cloudflare            |
+| Command                   | Purpose                                                  |
+| ------------------------- | -------------------------------------------------------- |
+| `pnpm dev`                | Dev server (runs in workerd, local D1)                   |
+| `pnpm check`              | svelte-check + service worker type-check                 |
+| `pnpm build`              | Production build (`homequest`)                           |
+| `pnpm build:staging`      | Staging build (`homequest-staging`)                      |
+| `pnpm preview`            | Preview the build in workerd                             |
+| `pnpm db:generate`        | Generate a SQL migration from the Drizzle schema         |
+| `pnpm db:migrate:local`   | Apply migrations to the local D1                         |
+| `pnpm db:migrate:remote`  | Apply migrations to the production D1                    |
+| `pnpm db:migrate:staging` | Apply migrations to the staging D1                       |
+| `pnpm deploy`             | Build and deploy production                              |
+| `pnpm deploy:staging`     | Build and deploy staging                                 |
 
-## First-time Cloudflare setup
+## Environments and deployment
 
-1. `pnpm exec cf auth login`
-2. `pnpm exec cf d1 create --name homequest-db`, then copy the returned database ID.
-3. Put the database ID in `cloudflare.config.ts` and in the `db:migrate:*` scripts of `package.json` (already done for the current database).
-4. `pnpm exec wrangler secret put SESSION_SECRET --name homequest` with a long random value.
-5. `pnpm db:migrate:remote`, then `pnpm deploy`.
+| Branch    | Environment | Worker              | D1                     | URL                                         |
+| --------- | ----------- | ------------------- | ---------------------- | ------------------------------------------- |
+| `main`    | production  | `homequest`         | `homequest-db`         | https://homequest.corporate-as-a-service.workers.dev |
+| `staging` | staging     | `homequest-staging` | `homequest-db-staging` | https://homequest-staging.corporate-as-a-service.workers.dev |
+
+- `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `vite build --mode staging`, then `cf deploy --prebuilt` deploys the recorded build (`cf deploy --mode` cannot pass the mode to `vite build`).
+- Work on `staging`, check the staging URL, then merge into `main` to ship to production.
+- `.github/workflows/deploy.yml` runs on every push to `main` or `staging` (and manually): `pnpm check`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
+- GitHub repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, D1: Edit) and `CLOUDFLARE_ACCOUNT_ID`. No credentials live in the repo.
+- `SESSION_SECRET` is set once per Worker, with a different value for each:
+  `openssl rand -hex 32 | pnpm exec wrangler secret put SESSION_SECRET --name homequest` (and `--name homequest-staging`).
 
 ## Git conventions
 
