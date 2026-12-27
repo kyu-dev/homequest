@@ -52,7 +52,8 @@ src/
       db/schema.ts          Drizzle schema
       db/index.ts           getDb(): Drizzle client bound to env.DB
       forms.ts              FormData readers, FormError, handleForm()
-      look.ts               `hq_mascot` cookie (look of this device), platform detection
+      look.ts               Mascot in effect (member, else visitor cookie), platform detection
+      members.ts            Free mascot and color for a new member
       household.ts          Guards, shared pot, streak computation
       tasks.ts              Task form parsing, completion and undo
       rewards.ts            Rewards, redemption, quest progress
@@ -67,7 +68,7 @@ src/
       tasks/                Task list with room filters, new/, [id]/ (edit, archive, delete)
       rewards/              Rewards and quests, new/, [id]/, quests/new/
       history/              Activity feed and weekly recap per member
-      members/              Switch profile, manage members, log out, mascot/ (mascot and app icon)
+      members/              Own profile, household members, log out, mascot/ (own mascot and app icon)
 ```
 
 ## Data model
@@ -95,13 +96,14 @@ Business rules:
 
 ## Mascot and app icon
 
-- `members.mascot` is the choice of a member. The `hq_mascot` cookie is the look of the device: it wins over the member for the theme, the manifest and the icons.
+- `members.mascot` belongs to one member and drives their theme, avatar, manifest and icon. Only that member can change it: actions write to `locals.member`, never to an id sent by the form.
+- Before login, the `hq_mascot` cookie set by `/install?mascot=<name>` picks the look.
 - The manifest keeps a single URL and is linked with `crossorigin="use-credentials"` so the cookie is sent. Icon files have one URL per mascot, because Chrome ignores a changed file behind the same URL.
 - An installed icon never changes silently: Chrome offers the update, iOS keeps the icon picked at install time, so the user reinstalls from `/install?mascot=<name>`.
 
 ## Auth
 
-- No accounts: a household has a shared passphrase. Join with household name + passphrase, then pick a member profile.
+- No accounts: a household has a shared passphrase. Join with household name + passphrase, then pick a member profile. The profile stays bound to the device until logout: there is no switch. The creator of a household is logged in as its first member.
 - Passphrases are hashed with PBKDF2-SHA256 (100 000 iterations, Web Crypto only, the Workers maximum).
 - Session: `hq_session` HttpOnly cookie `{ householdId, memberId }` signed with HMAC-SHA256 using `SESSION_SECRET`.
 - `SESSION_SECRET` is a Cloudflare secret binding. Local dev reads `.dev.vars` (copy `.dev.vars.example`) and falls back to a dev-only constant if missing. Deployed Workers throw if it is not set (see Environments and deployment).
