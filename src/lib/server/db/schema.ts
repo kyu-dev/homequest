@@ -1,11 +1,156 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-export const household = sqliteTable('household', {
-	id: text('id')
+const id = () =>
+	text('id')
 		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	name: text('name').notNull(),
-	createdAt: integer('created_at', { mode: 'timestamp' })
+		.$defaultFn(() => crypto.randomUUID());
+
+const createdAt = () =>
+	integer('created_at', { mode: 'timestamp_ms' })
 		.notNull()
-		.$defaultFn(() => new Date())
-});
+		.$defaultFn(() => new Date());
+
+export const recurrenceTypes = ['once', 'every_n_days', 'weekly_days', 'monthly'] as const;
+export type RecurrenceType = (typeof recurrenceTypes)[number];
+
+export const households = sqliteTable(
+	'households',
+	{
+		id: id(),
+		name: text('name').notNull(),
+		nameKey: text('name_key').notNull(),
+		passphraseHash: text('passphrase_hash').notNull(),
+		timezone: text('timezone').notNull().default('UTC'),
+		pointsBalance: integer('points_balance').notNull().default(0),
+		streakCount: integer('streak_count').notNull().default(0),
+		lastActivityDate: text('last_activity_date'),
+		createdAt: createdAt()
+	},
+	(table) => [uniqueIndex('households_name_key_idx').on(table.nameKey)]
+);
+
+export const members = sqliteTable(
+	'members',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		avatarEmoji: text('avatar_emoji').notNull(),
+		color: text('color').notNull(),
+		createdAt: createdAt()
+	},
+	(table) => [index('members_household_idx').on(table.householdId)]
+);
+
+export const tasks = sqliteTable(
+	'tasks',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		room: text('room').notNull(),
+		iconEmoji: text('icon_emoji').notNull(),
+		points: integer('points').notNull(),
+		recurrenceType: text('recurrence_type', { enum: recurrenceTypes }).notNull(),
+		recurrenceInterval: integer('recurrence_interval').notNull().default(1),
+		recurrenceDaysJson: text('recurrence_days_json').notNull().default('[]'),
+		nextDueOn: text('next_due_on').notNull(),
+		active: integer('active', { mode: 'boolean' }).notNull().default(true),
+		createdAt: createdAt()
+	},
+	(table) => [index('tasks_household_idx').on(table.householdId, table.active, table.nextDueOn)]
+);
+
+export const taskCompletions = sqliteTable(
+	'task_completions',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		taskId: text('task_id')
+			.notNull()
+			.references(() => tasks.id, { onDelete: 'cascade' }),
+		memberId: text('member_id').references(() => members.id, { onDelete: 'set null' }),
+		pointsAwarded: integer('points_awarded').notNull(),
+		completedOn: text('completed_on').notNull(),
+		previousDueOn: text('previous_due_on').notNull(),
+		completedAt: integer('completed_at', { mode: 'timestamp_ms' })
+			.notNull()
+			.$defaultFn(() => new Date())
+	},
+	(table) => [
+		index('task_completions_household_idx').on(table.householdId, table.completedAt),
+		index('task_completions_task_idx').on(table.taskId, table.completedAt)
+	]
+);
+
+export const questStatuses = ['active', 'completed'] as const;
+
+export const quests = sqliteTable(
+	'quests',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		description: text('description').notNull().default(''),
+		iconEmoji: text('icon_emoji').notNull(),
+		targetCount: integer('target_count').notNull(),
+		currentCount: integer('current_count').notNull().default(0),
+		bonusPoints: integer('bonus_points').notNull(),
+		status: text('status', { enum: questStatuses }).notNull().default('active'),
+		createdAt: createdAt(),
+		completedAt: integer('completed_at', { mode: 'timestamp_ms' })
+	},
+	(table) => [index('quests_household_idx').on(table.householdId, table.status)]
+);
+
+export const rewards = sqliteTable(
+	'rewards',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		description: text('description').notNull().default(''),
+		iconEmoji: text('icon_emoji').notNull(),
+		costPoints: integer('cost_points').notNull(),
+		pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+		createdAt: createdAt()
+	},
+	(table) => [index('rewards_household_idx').on(table.householdId)]
+);
+
+export const rewardRedemptions = sqliteTable(
+	'reward_redemptions',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		rewardId: text('reward_id')
+			.notNull()
+			.references(() => rewards.id, { onDelete: 'cascade' }),
+		memberId: text('member_id').references(() => members.id, { onDelete: 'set null' }),
+		pointsSpent: integer('points_spent').notNull(),
+		redeemedAt: integer('redeemed_at', { mode: 'timestamp_ms' })
+			.notNull()
+			.$defaultFn(() => new Date())
+	},
+	(table) => [index('reward_redemptions_household_idx').on(table.householdId, table.redeemedAt)]
+);
+
+export type Household = typeof households.$inferSelect;
+export type Member = typeof members.$inferSelect;
+export type Task = typeof tasks.$inferSelect;
+export type TaskCompletion = typeof taskCompletions.$inferSelect;
+export type Quest = typeof quests.$inferSelect;
+export type Reward = typeof rewards.$inferSelect;
+export type RewardRedemption = typeof rewardRedemptions.$inferSelect;
