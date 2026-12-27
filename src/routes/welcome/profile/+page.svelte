@@ -2,9 +2,11 @@
 	import { enhance } from '$app/forms';
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
+	import PasskeyForm from '#lib/components/PasskeyForm.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
+	import { unlockName } from '#lib/unlock.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -35,6 +37,12 @@
 		</form>
 
 		{#if form?.error}<Notice>{form.error}</Notice>{/if}
+
+		<section class="stack">
+			<h2 class="field-title">Ton prénom n’est pas là ?</h2>
+			<p class="soft-text">Ton compte est protégé, il ne s’ouvre qu’avec ton propre accès.</p>
+			<PasskeyForm action="/welcome?/enter" purpose="enter" variant="secondary" label="Entrer avec {unlockName[data.platform]}" />
+		</section>
 
 		<form method="POST" action="?/logout"><Button type="submit" variant="ghost" block>Changer de foyer</Button></form>
 	</div>

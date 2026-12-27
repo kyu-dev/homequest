@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import type { MascotName } from '#lib/brand/mascots/types.ts';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import Wordmark from '#lib/brand/Wordmark.svelte';
+	import PasskeyForm from '#lib/components/PasskeyForm.svelte';
+	import SubmitForm from '#lib/components/SubmitForm.svelte';
 	import { MAX_MEMBERS } from '#lib/constants.ts';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -11,32 +12,34 @@
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import MascotPicker from '#lib/ui/MascotPicker.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
+	import { unlockHint, unlockName } from '#lib/unlock.ts';
 	import type { PageProps } from './$types';
+
+	type Step = 'hello' | 'create' | 'enter' | 'passphrase';
 
 	let { data, form }: PageProps = $props();
 
-	let mode = $state<'create' | 'join' | null>(null);
-	let submitting = $state(false);
+	let step = $state<Step>('hello');
+	let enterError = $state<string | null>(null);
 	let others = $state([{ key: 0, name: '' }]);
 	let myMascot = $derived<MascotName>(data.mascot);
 	let timezone = $state('UTC');
 
 	const mascot = $derived(findMascot(myMascot));
 
+	const screens: Record<Exclude<Step, 'hello'>, { title: string; line: string }> = {
+		create: { title: 'Notre foyer', line: 'Deux prénoms, un nom de maison, et c’est parti.' },
+		enter: { title: 'Te revoilà', line: 'Montre-moi que c’est bien toi.' },
+		passphrase: { title: 'Avec le mot de passe', line: 'Le nom du foyer et votre mot de passe, s’il te plaît.' }
+	};
+
+	function showEnterError(message: string) {
+		enterError = message;
+		step = 'enter';
+	}
+
 	$effect(() => {
 		timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	});
-
-	$effect(() => {
-		if (form?.mode === 'join') mode = 'join';
-	});
-
-	const submit = enhance(() => {
-		submitting = true;
-		return async ({ update }) => {
-			await update({ reset: false });
-			submitting = false;
-		};
 	});
 </script>
 
@@ -44,7 +47,7 @@
 	<title>Bienvenue · HomeQuest</title>
 </svelte:head>
 
-{#if mode === null}
+{#if step === 'hello'}
 	<main class="hello">
 		<div class="scene">
 			<Wordmark height={34} />
@@ -54,24 +57,24 @@
 			<h1>La maison,<br />en équipe.</h1>
 			<p>Partagez les tâches, remplissez la cagnotte à deux, puis faites-vous plaisir.</p>
 			<div class="actions">
-				<Button block size="l" onclick={() => (mode = 'create')}>Créer notre foyer</Button>
-				<Button block size="l" variant="secondary" onclick={() => (mode = 'join')}>J’ai déjà un foyer</Button>
+				<Button block size="l" onclick={() => (step = 'create')}>Créer notre foyer</Button>
+				<PasskeyForm action="?/enter" purpose="enter" variant="secondary" label="J’ai déjà un compte" onfail={showEnterError} />
 			</div>
 		</div>
 	</main>
 {:else}
 	<main class="app-screen form" data-mascot={myMascot}>
 		<header>
-			<IconButton glyph="back" label="Retour" onclick={() => (mode = null)} />
-			<h1 class="page-title">{mode === 'create' ? 'Notre foyer' : 'Te revoilà'}</h1>
+			<IconButton glyph="back" label="Retour" onclick={() => (step = step === 'passphrase' ? 'enter' : 'hello')} />
+			<h1 class="page-title">{screens[step].title}</h1>
 		</header>
 		<div class="guide">
 			<Mascot name={mascot.name} size={104} />
-			<Bubble>{mode === 'create' ? 'Un nom, un mot de passe pour deux, et c’est parti.' : 'Le nom du foyer et votre mot de passe, s’il te plaît.'}</Bubble>
+			<Bubble>{screens[step].line}</Bubble>
 		</div>
 
-		{#if mode === 'create'}
-			<form method="POST" action="?/create" {@attach submit}>
+		{#if step === 'create'}
+			<PasskeyForm action="?/create" purpose="create" label="Ouvrir la maison">
 				<input type="hidden" name="timezone" value={timezone} />
 				<Field label="Ton prénom" name="myName" maxlength={30} required autocomplete="given-name" />
 				<section class="stack">
@@ -80,7 +83,7 @@
 				</section>
 
 				<section class="stack">
-					<h2 class="field-title">Avec qui ?</h2>
+					<h2 class="field-title">Avec qui ?</h2>
 					{#each others as other, index (other.key)}
 						<div class="other">
 							<input name="memberName" bind:value={other.name} maxlength="30" placeholder="Son prénom" aria-label="Prénom {index + 2}" autocomplete="off" />
@@ -90,22 +93,25 @@
 					{#if others.length < MAX_MEMBERS - 1}
 						<div><Button size="s" variant="secondary" glyph="plus" onclick={() => others.push({ key: Date.now(), name: '' })}>Quelqu’un d’autre</Button></div>
 					{/if}
-					<p class="soft-text">Chacun choisira sa mascotte sur son propre appareil.</p>
+					<p class="soft-text">Tu leur enverras un lien juste après.</p>
 				</section>
 
 				<Field label="Nom du foyer" name="householdName" maxlength={40} required placeholder="La cabane" autocomplete="off" />
-				<Field label="Mot de passe partagé" name="passphrase" type="password" minlength={8} maxlength={128} required autocomplete="new-password" hint="8 caractères au moins. Il sert à rejoindre le foyer." />
-
-				{#if form?.error}<Notice>{form.error}</Notice>{/if}
-				<Button type="submit" size="l" block loading={submitting}>Ouvrir la maison</Button>
-			</form>
+				<p class="soft-text">{unlockHint[data.platform]}</p>
+			</PasskeyForm>
+		{:else if step === 'enter'}
+			{#if enterError}<Notice>{enterError}</Notice>{/if}
+			<PasskeyForm action="?/enter" purpose="enter" label="Entrer avec {unlockName[data.platform]}" onfail={showEnterError} />
+			<section class="stack">
+				<h2 class="section-title mx-0!">Rien ne s’affiche ?</h2>
+				<p class="soft-text">Demande un lien à quelqu’un de ton foyer : ça se passe dans Foyer, en touchant ton prénom. Ouvre-le sur ce téléphone et tu es de retour.</p>
+			</section>
+			<Button variant="ghost" block onclick={() => (step = 'passphrase')}>J’ai un mot de passe de foyer</Button>
 		{:else}
-			<form method="POST" action="?/join" {@attach submit}>
+			<SubmitForm action="?/join" error={form?.error} label="Entrer">
 				<Field label="Nom du foyer" name="householdName" maxlength={40} required autocomplete="username" />
 				<Field label="Mot de passe partagé" name="passphrase" type="password" maxlength={128} required autocomplete="current-password" />
-				{#if form?.error}<Notice>{form.error}</Notice>{/if}
-				<Button type="submit" size="l" block loading={submitting}>Rejoindre</Button>
-			</form>
+			</SubmitForm>
 		{/if}
 	</main>
 {/if}
@@ -163,8 +169,10 @@
 	}
 
 	.form {
-		color: var(--ink);
 		max-width: 480px;
+		min-height: 100dvh;
+		background: var(--canvas);
+		color: var(--ink);
 		margin: 0 auto;
 		padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
 	}
@@ -180,12 +188,6 @@
 		grid-template-columns: 104px minmax(0, 1fr);
 		align-items: center;
 		gap: 14px;
-	}
-
-	form {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 22px;
 	}
 
 	.other {

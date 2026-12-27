@@ -6,17 +6,21 @@
 	import type { MascotMood } from '#lib/brand/mascots/types.ts';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import AppHeader from '#lib/components/AppHeader.svelte';
+	import DeviceReview from '#lib/components/DeviceReview.svelte';
 	import { formatDueLabel, formatTime } from '#lib/dates.ts';
 	import type { CompletedTask, TaskCardData } from '#lib/types.ts';
+	import Avatar from '#lib/ui/Avatar.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Check from '#lib/ui/Check.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LinkCard from '#lib/ui/LinkCard.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import Progress from '#lib/ui/Progress.svelte';
 	import RewardCard from '#lib/ui/RewardCard.svelte';
 	import TaskCard from '#lib/ui/TaskCard.svelte';
 	import Toast from '#lib/ui/Toast.svelte';
+	import { unlockName } from '#lib/unlock.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -32,6 +36,7 @@
 	let cheerTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const mascot = $derived(findMascot(data.mascot));
+	const missing = $derived(data.household.hasPassphrase ? [] : data.members.filter((member) => !member.hasPasskey));
 	const todo = $derived([...data.overdue, ...data.dueToday]);
 	const doneCount = $derived(data.doneToday.length);
 	const plannedCount = $derived(doneCount + todo.length);
@@ -103,7 +108,17 @@
 </div>
 
 <div class="lists">
-	{#if form?.error}<Notice>{form.error}</Notice>{/if}
+	{#if form && 'error' in form}<Notice>{form.error}</Notice>{/if}
+	<DeviceReview devices={data.devicesToReview} memberId={data.member.id} timezone={data.household.timezone} />
+
+	{#if !data.isProtected}
+		<LinkCard href="/members/access" object="key" title="Protège ton compte" detail="Entre avec {unlockName[data.platform]}" />
+	{/if}
+	{#each missing as member (member.id)}
+		<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
+			{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
+		</LinkCard>
+	{/each}
 
 	{#if nothingPlanned}
 		<EmptyState title="La liste est vide" text="Ajoutez une première tâche, elle reviendra ici chaque fois qu’il faut la faire.">

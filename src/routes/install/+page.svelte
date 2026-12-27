@@ -15,7 +15,7 @@
 	const mascot = $derived(findMascot(data.mascot));
 
 	const steps = {
-		ios: ['Ouvre cette page dans Safari.', 'Touche Partager, puis « Sur l’écran d’accueil ».', 'Ouvre HomeQuest depuis son icône.'],
+		ios: ['Ouvre cette page dans Safari.', 'Touche Partager, puis « Sur l’écran d’accueil ».', 'Ouvre HomeQuest depuis son icône et entre dans ton compte.'],
 		android: ['Ouvre cette page dans Chrome.', 'Touche le menu ⋮, puis « Installer l’application ».', 'Ouvre HomeQuest depuis son icône.'],
 		desktop: ['Ouvre cette page sur ton téléphone.', 'Ajoute-la à ton écran d’accueil.', 'Ouvre HomeQuest depuis son icône.']
 	};

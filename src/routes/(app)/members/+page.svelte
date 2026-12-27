@@ -9,15 +9,13 @@
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import LinkCard from '#lib/ui/LinkCard.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
-	import Sheet from '#lib/ui/Sheet.svelte';
+	import { unlockName } from '#lib/unlock.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	let editing = $state(false);
 	let adding = $state(false);
-	let leaving = $state<{ id: string; name: string } | null>(null);
-	let sheetOpen = $state(false);
 
 	const others = $derived(data.members.filter((member) => member.id !== data.member.id));
 
@@ -27,12 +25,11 @@
 			editing = false;
 			adding = false;
 		}
-		sheetOpen = false;
 	});
 
-	function askRemoval(member: { id: string; name: string }) {
-		leaving = member;
-		sheetOpen = true;
+	function describeAccess(member: { hasPasskey: boolean }) {
+		if (member.hasPasskey) return 'Dans la maison';
+		return data.household.hasPassphrase ? 'Entre avec le mot de passe du foyer' : 'Pas encore là, envoie son invitation';
 	}
 </script>
 
@@ -75,21 +72,25 @@
 		<LinkCard href="/members/mascot" title="Ta mascotte, c’est {findMascot(data.member.mascot).label}" detail="Tes couleurs et ton icône">
 			{#snippet lead()}<AppIcon name={data.member.mascot} size={54} />{/snippet}
 		</LinkCard>
+		<LinkCard
+			href="/members/access"
+			object="key"
+			title={data.isProtected ? 'Ton accès' : 'Protège ton compte'}
+			detail={data.isProtected ? 'Relier un autre appareil' : `Entre avec ${unlockName[data.platform]}`}
+		/>
 	</section>
 
 	<section class="stack">
 		<h2 class="section-title">Avec toi</h2>
 		{#each others as member (member.id)}
-			<article class="member row">
-				<Avatar name={member.mascot} size={50} />
-				<h3>{member.name}</h3>
-				<IconButton tone="quiet" glyph="trash" label="Retirer {member.name} du foyer" onclick={() => askRemoval(member)} />
-			</article>
+			<LinkCard href="/members/{member.id}" title={member.name} detail={describeAccess(member)}>
+				{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
+			</LinkCard>
 		{/each}
 
 		{#if adding}
 			<form method="POST" action="?/add" class="member editor" {@attach closeOnSuccess}>
-				<Field label="Prénom" name="name" maxlength={30} required hint="Chacun choisit ensuite sa mascotte sur son propre appareil." />
+				<Field label="Prénom" name="name" maxlength={30} required hint="Tu lui enverras un lien juste après." />
 				<div class="stack">
 					<Button type="submit" block>Ajouter au foyer</Button>
 					<Button variant="ghost" block onclick={() => (adding = false)}>Annuler</Button>
@@ -104,14 +105,6 @@
 		<Button type="submit" variant="ghost" block>Déconnecter cet appareil</Button>
 	</form>
 </div>
-
-<Sheet bind:open={sheetOpen} mascot={data.mascot} title="Retirer {leaving?.name} du foyer ?" text="Ses tâches faites restent dans le journal, sans son nom.">
-	<form method="POST" action="?/remove" {@attach closeOnSuccess}>
-		<input type="hidden" name="memberId" value={leaving?.id} />
-		<Button type="submit" variant="danger" size="l" block>Retirer du foyer</Button>
-	</form>
-	<Button variant="ghost" block onclick={() => (sheetOpen = false)}>Annuler</Button>
-</Sheet>
 
 <style>
 	.member {
@@ -129,10 +122,6 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-	}
-
-	.member > :global(.quiet) {
-		margin: 0 -4px 0 0;
 	}
 
 	h3 {

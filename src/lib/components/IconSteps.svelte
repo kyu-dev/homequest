@@ -4,7 +4,7 @@
 	import type { Platform } from '#lib/server/look.ts';
 	import Button from '#lib/ui/Button.svelte';
 
-	let { platform, mascot }: { platform: Platform; mascot: MascotName } = $props();
+	let { platform, mascot, isProtected }: { platform: Platform; mascot: MascotName; isProtected: boolean } = $props();
 
 	const link = $derived(`${page.url.origin}/install?mascot=${mascot}`);
 	let copied = $state(false);
@@ -21,7 +21,7 @@
 		<ol>
 			<li>Copie ce lien et ouvre-le dans Safari.</li>
 			<li>Touche Partager, puis « Sur l’écran d’accueil ».</li>
-			<li>Supprime l’ancienne icône et reconnecte-toi avec le nom du foyer et son mot de passe.</li>
+			<li>Supprime l’ancienne icône et reconnecte-toi avec {isProtected ? 'Face ID' : 'le mot de passe du foyer'}.</li>
 		</ol>
 		<Button variant="secondary" block glyph={copied ? 'check' : undefined} onclick={copyLink}>{copied ? 'Lien copié' : 'Copier le lien'}</Button>
 	{:else if platform === 'android'}

@@ -14,7 +14,7 @@
 	<p>Partagez les tâches, remplissez la cagnotte à deux, puis faites-vous plaisir.</p>
 	<div class="actions">
 		<Button block size="l">Créer notre foyer</Button>
-		<Button block size="l" variant="secondary">J’ai déjà un code</Button>
+		<Button block size="l" variant="secondary">J’ai déjà un compte</Button>
 	</div>
 </div>
 

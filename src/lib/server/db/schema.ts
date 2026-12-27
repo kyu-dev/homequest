@@ -18,7 +18,9 @@ export const households = sqliteTable(
 		id: id(),
 		name: text('name').notNull(),
 		nameKey: text('name_key').notNull(),
-		passphraseHash: text('passphrase_hash').notNull(),
+		passphraseHash: text('passphrase_hash')
+			.notNull()
+			.$defaultFn(() => ''),
 		timezone: text('timezone').notNull().default('UTC'),
 		pointsBalance: integer('points_balance').notNull().default(0),
 		streakCount: integer('streak_count').notNull().default(0),
@@ -44,6 +46,40 @@ export const members = sqliteTable(
 		createdAt: createdAt()
 	},
 	(table) => [index('members_household_idx').on(table.householdId)]
+);
+
+export const passkeys = sqliteTable(
+	'passkeys',
+	{
+		id: text('id').primaryKey(),
+		memberId: text('member_id')
+			.notNull()
+			.references(() => members.id, { onDelete: 'cascade' }),
+		publicKey: text('public_key').notNull(),
+		counter: integer('counter').notNull(),
+		transportsJson: text('transports_json').notNull().default('[]'),
+		linkedByMemberId: text('linked_by_member_id').references(() => members.id, { onDelete: 'set null' }),
+		needsReview: integer('needs_review', { mode: 'boolean' }).notNull().default(false),
+		createdAt: createdAt()
+	},
+	(table) => [index('passkeys_member_idx').on(table.memberId)]
+);
+
+export const invites = sqliteTable(
+	'invites',
+	{
+		id: id(),
+		memberId: text('member_id')
+			.notNull()
+			.references(() => members.id, { onDelete: 'cascade' }),
+		createdByMemberId: text('created_by_member_id')
+			.notNull()
+			.references(() => members.id, { onDelete: 'cascade' }),
+		tokenHash: text('token_hash').notNull(),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+		createdAt: createdAt()
+	},
+	(table) => [uniqueIndex('invites_token_hash_idx').on(table.tokenHash), index('invites_member_idx').on(table.memberId)]
 );
 
 export const tasks = sqliteTable(
@@ -151,6 +187,8 @@ export const rewardRedemptions = sqliteTable(
 
 export type Household = typeof households.$inferSelect;
 export type Member = typeof members.$inferSelect;
+export type Passkey = typeof passkeys.$inferSelect;
+export type Invite = typeof invites.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type TaskCompletion = typeof taskCompletions.$inferSelect;
 export type Quest = typeof quests.$inferSelect;

@@ -7,7 +7,7 @@
 
 	let { children }: LayoutProps = $props();
 
-	const scenicRoutes = ['/(app)', '/(app)/members/mascot', '/welcome', '/welcome/profile', '/install'];
+	const scenicRoutes = ['/(app)', '/(app)/members/mascot', '/welcome', '/welcome/profile', '/install', '/join/[token]'];
 
 	const mascot = $derived(page.data.mascot ?? DEFAULT_MASCOT);
 	const scenic = $derived(scenicRoutes.includes(page.route.id ?? ''));

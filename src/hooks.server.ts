@@ -1,34 +1,16 @@
 import type { Handle } from '@sveltejs/kit/hooks';
-import { and, eq } from 'drizzle-orm';
 import { clearSession, readSession } from '#lib/server/auth.ts';
-import { getDb } from '#lib/server/db/index.ts';
-import { households, members } from '#lib/server/db/schema.ts';
+import { resolveIdentity } from '#lib/server/identity.ts';
 import { readLook } from '#lib/server/look.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.household = null;
-	event.locals.member = null;
-
 	const session = await readSession(event.cookies);
-	if (session) {
-		const db = getDb();
-		const household = await db.query.households.findFirst({
-			where: eq(households.id, session.householdId)
-		});
+	const identity = session && (await resolveIdentity(session));
+	if (session && !identity) clearSession(event.cookies);
 
-		if (household) {
-			event.locals.household = household;
-			if (session.memberId) {
-				event.locals.member =
-					(await db.query.members.findFirst({
-						where: and(eq(members.id, session.memberId), eq(members.householdId, household.id))
-					})) ?? null;
-			}
-		} else {
-			clearSession(event.cookies);
-		}
-	}
-
+	event.locals.household = identity?.household ?? null;
+	event.locals.member = identity?.member ?? null;
+	event.locals.passkeyId = identity?.member ? (session?.passkeyId ?? null) : null;
 	event.locals.mascot = readLook(event.cookies, event.locals.member);
 
 	return resolve(event, {

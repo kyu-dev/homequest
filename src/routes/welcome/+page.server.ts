@@ -1,15 +1,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { MAX_MEMBERS, MEMBER_COLORS } from '#lib/constants.ts';
-import { isValidTimezone } from '#lib/dates.ts';
-import { hashPassphrase, verifyPassphrase, writeSession } from '#lib/server/auth.ts';
+import { MEMBER_COLORS } from '#lib/constants.ts';
+import { verifyPassphrase, writeSession } from '#lib/server/auth.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { households, members } from '#lib/server/db/schema.ts';
-import { FormError, handleForm, readMascot, readText } from '#lib/server/forms.ts';
+import { households, members, passkeys } from '#lib/server/db/schema.ts';
+import { handleForm, readText } from '#lib/server/forms.ts';
 import { pickAppearance } from '#lib/server/members.ts';
+import { readHouseholdDraft } from '#lib/server/onboarding.ts';
+import { finishAuthentication, finishRegistration } from '#lib/server/passkeys.ts';
 import type { Actions, PageServerLoad } from './$types';
-
-const MIN_PASSPHRASE_LENGTH = 8;
 
 function householdNameKey(name: string) {
 	return name.normalize('NFKC').toLocaleLowerCase('fr').replace(/\s+/g, ' ');
@@ -20,49 +19,33 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 export const actions = {
-	create: async ({ request, cookies }) =>
+	create: async (event) =>
 		handleForm(async () => {
-			const form = await request.formData();
-			const name = readText(form, 'householdName', { label: 'Nom du foyer', max: 40 });
-			const passphrase = readText(form, 'passphrase', { label: 'Mot de passe', max: 128 });
-			if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
-				throw new FormError(`Le mot de passe doit faire au moins ${MIN_PASSPHRASE_LENGTH} caractères.`);
-			}
-			const timezoneInput = String(form.get('timezone') ?? '');
-			const timezone = isValidTimezone(timezoneInput) ? timezoneInput : 'UTC';
+			const form = await event.request.formData();
+			const draft = readHouseholdDraft(form);
+			const { memberId, passkey } = await finishRegistration(event, 'create', form);
 
-			const myName = readText(form, 'myName', { label: 'Ton prénom', max: 30 });
-			const otherNames = form
-				.getAll('memberName')
-				.map((value) => String(value).trim())
-				.filter(Boolean);
-			if (otherNames.length >= MAX_MEMBERS) throw new FormError(`${MAX_MEMBERS} membres maximum.`);
-			if (otherNames.some((memberName) => memberName.length > 30)) throw new FormError('Prénom : 30 caractères maximum.');
-
-			const me = { id: crypto.randomUUID(), name: myName, mascot: readMascot(form), color: MEMBER_COLORS[0] };
-			const newMembers = [me];
-			for (const otherName of otherNames) {
-				newMembers.push({ id: crypto.randomUUID(), name: otherName, ...pickAppearance(newMembers) });
+			const householdId = crypto.randomUUID();
+			const newMembers = [{ id: memberId, name: draft.myName, mascot: draft.mascot, color: MEMBER_COLORS[0] }];
+			for (const name of draft.otherNames) {
+				newMembers.push({ id: crypto.randomUUID(), name, ...pickAppearance(newMembers) });
 			}
 
 			const db = getDb();
-			const nameKey = householdNameKey(name);
-			const existing = await db.query.households.findFirst({ where: eq(households.nameKey, nameKey) });
-			if (existing) throw new FormError('Ce nom de foyer est déjà pris, choisis-en un autre.');
-
-			const householdId = crypto.randomUUID();
 			await db.batch([
-				db.insert(households).values({
-					id: householdId,
-					name,
-					nameKey,
-					passphraseHash: await hashPassphrase(passphrase),
-					timezone
-				}),
-				db.insert(members).values(newMembers.map((member) => ({ ...member, householdId })))
+				db.insert(households).values({ id: householdId, name: draft.name, nameKey: householdId, timezone: draft.timezone }),
+				db.insert(members).values(newMembers.map((member) => ({ ...member, householdId }))),
+				db.insert(passkeys).values({ ...passkey, memberId })
 			]);
 
-			await writeSession(cookies, { householdId, memberId: me.id });
+			await writeSession(event.cookies, { householdId, memberId, passkeyId: passkey.id });
+			redirect(303, '/');
+		}),
+
+	enter: async (event) =>
+		handleForm(async () => {
+			const { member, passkeyId } = await finishAuthentication(event, await event.request.formData());
+			await writeSession(event.cookies, { householdId: member.householdId, memberId: member.id, passkeyId });
 			redirect(303, '/');
 		}),
 
@@ -76,9 +59,9 @@ export const actions = {
 				where: eq(households.nameKey, householdNameKey(name))
 			});
 			const valid = household ? await verifyPassphrase(passphrase, household.passphraseHash) : false;
-			if (!household || !valid) return fail(400, { error: 'Foyer ou mot de passe incorrect.', mode: 'join' as const });
+			if (!household || !valid) return fail(400, { error: 'Foyer ou mot de passe incorrect.' });
 
-			await writeSession(cookies, { householdId: household.id, memberId: null });
+			await writeSession(cookies, { householdId: household.id, memberId: null, passkeyId: null });
 			redirect(303, '/welcome/profile');
 		})
 } satisfies Actions;

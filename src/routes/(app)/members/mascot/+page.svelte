@@ -43,7 +43,7 @@
 
 	<section class="stack">
 		<h2 class="section-title mx-0!">L’icône sur ton écran d’accueil</h2>
-		<IconSteps platform={data.platform} mascot={mascot.name} />
+		<IconSteps platform={data.platform} mascot={mascot.name} isProtected={data.isProtected} />
 	</section>
 </div>
 
