@@ -2,7 +2,7 @@ import { and, asc, desc, eq, lte } from 'drizzle-orm';
 import { addDays } from '#lib/dates.ts';
 import { describeRecurrence, toRecurrence } from '#lib/recurrence.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { members, taskCompletions, tasks } from '#lib/server/db/schema.ts';
+import { members, rewards, taskCompletions, tasks } from '#lib/server/db/schema.ts';
 import { handleForm, readId } from '#lib/server/forms.ts';
 import { householdToday, requireMember } from '#lib/server/household.ts';
 import { canUndo, completeTask, undoCompletion } from '#lib/server/tasks.ts';
@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const today = householdToday(household);
 	const db = getDb();
 
-	const [upcoming, doneToday] = await Promise.all([
+	const [upcoming, doneToday, pinnedReward] = await Promise.all([
 		db
 			.select()
 			.from(tasks)
@@ -35,7 +35,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
 			.leftJoin(members, eq(members.id, taskCompletions.memberId))
 			.where(and(eq(taskCompletions.householdId, household.id), eq(taskCompletions.completedOn, today)))
-			.orderBy(desc(taskCompletions.completedAt))
+			.orderBy(desc(taskCompletions.completedAt)),
+		db.query.rewards.findFirst({ where: and(eq(rewards.householdId, household.id), eq(rewards.pinned, true)) })
 	]);
 
 	const toCard = (task: (typeof upcoming)[number]) => ({
@@ -52,6 +53,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		overdue: upcoming.filter((task) => task.nextDueOn < today).map(toCard),
 		dueToday: upcoming.filter((task) => task.nextDueOn === today).map(toCard),
 		soon: upcoming.filter((task) => task.nextDueOn > today).map(toCard),
+		pinnedReward: pinnedReward ?? null,
 		doneToday: doneToday.map((completion) => ({ ...completion, undoable: canUndo(completion.completedAt) }))
 	};
 };

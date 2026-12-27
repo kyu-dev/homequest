@@ -69,6 +69,24 @@
 	<ProgressBar value={doneCount} max={plannedCount} />
 </section>
 
+{#if data.pinnedReward}
+	{const reward = $derived(data.pinnedReward)}
+	{const balance = $derived(data.household.pointsBalance)}
+	<a href="/rewards" class="card mb-6 flex items-center gap-3 border-honey-400/60 bg-honey-100/50">
+		<span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-3xl">{reward.iconEmoji}</span>
+		<div class="min-w-0 flex-1">
+			<div class="mb-1.5 flex items-baseline justify-between gap-2">
+				<p class="truncate font-extrabold">📌 {reward.title}</p>
+				<p class="shrink-0 text-xs font-black text-honey-600">{Math.min(balance, reward.costPoints)}/{reward.costPoints} ✨</p>
+			</div>
+			<ProgressBar value={Math.min(balance, reward.costPoints)} max={reward.costPoints} tone="honey" />
+			{#if balance >= reward.costPoints}
+				<p class="mt-1.5 text-xs font-black text-sage-700">C'est débloquable, allez-y ! 🎉</p>
+			{/if}
+		</div>
+	</a>
+{/if}
+
 <FormMessage error={form?.error} />
 
 {@render group('En retard', data.overdue, 'overdue')}
