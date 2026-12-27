@@ -1,4 +1,5 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { recurrenceTypes } from '../../recurrence';
 
 const id = () =>
 	text('id')
@@ -10,8 +11,6 @@ const createdAt = () =>
 		.notNull()
 		.$defaultFn(() => new Date());
 
-export const recurrenceTypes = ['once', 'every_n_days', 'weekly_days', 'monthly'] as const;
-export type RecurrenceType = (typeof recurrenceTypes)[number];
 
 export const households = sqliteTable(
 	'households',
