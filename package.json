@@ -1,0 +1,51 @@
+{
+	"name": "homequest",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate:local": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71 --local",
+		"db:migrate:remote": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71",
+		"deploy": "cf deploy"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261223.1",
+		"@sveltejs/adapter-cloudflare": "^10.0.0",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^26",
+		"cf": "^1.4.0",
+		"drizzle-kit": "^0.31.11",
+		"drizzle-orm": "^0.45.4",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"wrangler": "^4.177.0"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "^12.30.1",
+			"onFail": "download"
+		},
+		"runtime": {
+			"name": "node",
+			"version": "^26.15.1",
+			"onFail": "download"
+		}
+	}
+}
