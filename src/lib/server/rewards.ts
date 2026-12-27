@@ -1,14 +1,14 @@
 import { and, eq, gte, lt, ne, sql } from 'drizzle-orm';
 import { getDb } from './db';
 import { households, quests, rewardRedemptions, rewards, type Household, type Member } from './db/schema';
-import { FormError, readEmoji, readInt, readText } from './forms';
+import { FormError, readIcon, readInt, readText } from './forms';
 import { addPoints } from './household';
 
 export function readRewardForm(form: FormData) {
 	return {
 		title: readText(form, 'title', { label: 'Titre', max: 60 }),
 		description: readText(form, 'description', { label: 'Description', max: 200, optional: true }),
-		iconEmoji: readEmoji(form, 'iconEmoji', '🎁'),
+		icon: readIcon(form, 'icon', 'gift'),
 		costPoints: readInt(form, 'costPoints', { label: 'Coût', min: 1, max: 100_000 })
 	};
 }
@@ -17,7 +17,7 @@ export function readQuestForm(form: FormData) {
 	return {
 		title: readText(form, 'title', { label: 'Titre', max: 60 }),
 		description: readText(form, 'description', { label: 'Description', max: 200, optional: true }),
-		iconEmoji: readEmoji(form, 'iconEmoji', '🏆'),
+		icon: readIcon(form, 'icon', 'trophy'),
 		targetCount: readInt(form, 'targetCount', { label: 'Objectif', min: 1, max: 1000 }),
 		bonusPoints: readInt(form, 'bonusPoints', { label: 'Bonus', min: 0, max: 10_000 })
 	};
@@ -47,7 +47,7 @@ export async function redeemReward(household: Household, member: Member, rewardI
 		memberId: member.id,
 		pointsSpent: reward.costPoints
 	});
-	return { title: reward.title, iconEmoji: reward.iconEmoji };
+	return { title: reward.title, icon: reward.icon, costPoints: reward.costPoints };
 }
 
 export async function togglePinnedReward(householdId: string, rewardId: string) {
@@ -89,5 +89,5 @@ export async function advanceQuest(householdId: string, questId: string) {
 	if (!completed) return { completed: null };
 
 	await addPoints(householdId, completed.bonusPoints);
-	return { completed: { title: completed.title, bonusPoints: completed.bonusPoints } };
+	return { completed: { title: completed.title, icon: completed.icon, bonusPoints: completed.bonusPoints } };
 }

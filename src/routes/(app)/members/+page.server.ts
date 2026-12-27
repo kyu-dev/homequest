@@ -1,14 +1,13 @@
 import { redirect } from '@sveltejs/kit';
 import { and, count, eq } from 'drizzle-orm';
-import { MEMBER_COLORS } from '#lib/constants.ts';
+import { MAX_MEMBERS, MEMBER_COLORS } from '#lib/constants.ts';
 import { clearSession, writeSession } from '#lib/server/auth.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { members } from '#lib/server/db/schema.ts';
-import { FormError, handleForm, readEmoji, readId, readText } from '#lib/server/forms.ts';
+import { FormError, handleForm, readId, readMascot, readText } from '#lib/server/forms.ts';
 import { requireMember } from '#lib/server/household.ts';
+import { clearLook, writeLook } from '#lib/server/look.ts';
 import type { Actions } from './$types';
-
-const MAX_MEMBERS = 6;
 
 function readColor(form: FormData) {
 	const color = String(form.get('color') ?? '');
@@ -30,6 +29,7 @@ export const actions = {
 			const { household } = requireMember(locals);
 			const member = await findMember(household.id, readId(await request.formData(), 'memberId'));
 			await writeSession(cookies, { householdId: household.id, memberId: member.id });
+			writeLook({ cookies, locals }, member.mascot);
 			redirect(303, '/');
 		}),
 
@@ -43,25 +43,27 @@ export const actions = {
 			await db.insert(members).values({
 				householdId: household.id,
 				name: readText(form, 'name', { label: 'Prénom', max: 30 }),
-				avatarEmoji: readEmoji(form, 'avatarEmoji', '🦊'),
+				mascot: readMascot(form),
 				color: readColor(form)
 			});
 			return { success: 'Membre ajouté !' };
 		}),
 
-	update: async ({ request, locals }) =>
+	update: async ({ request, locals, cookies }) =>
 		handleForm(async () => {
-			const { household } = requireMember(locals);
+			const { household, member: activeMember } = requireMember(locals);
 			const form = await request.formData();
 			const member = await findMember(household.id, readId(form, 'memberId'));
+			const mascot = readMascot(form);
 			await getDb()
 				.update(members)
 				.set({
 					name: readText(form, 'name', { label: 'Prénom', max: 30 }),
-					avatarEmoji: readEmoji(form, 'avatarEmoji', member.avatarEmoji),
+					mascot,
 					color: readColor(form)
 				})
 				.where(eq(members.id, member.id));
+			if (member.id === activeMember.id && mascot !== member.mascot) writeLook({ cookies, locals }, mascot);
 			return { success: 'Profil mis à jour.' };
 		}),
 
@@ -76,6 +78,7 @@ export const actions = {
 
 	logout: async ({ cookies }) => {
 		clearSession(cookies);
+		clearLook(cookies);
 		redirect(303, '/welcome');
 	}
 } satisfies Actions;

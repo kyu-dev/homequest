@@ -1,0 +1,1 @@
+ALTER TABLE `members` ADD `mascot` text DEFAULT 'mousse' NOT NULL;

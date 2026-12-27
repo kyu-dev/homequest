@@ -5,6 +5,7 @@ import { getDb } from '#lib/server/db/index.ts';
 import { members } from '#lib/server/db/schema.ts';
 import { FormError, handleForm, readId } from '#lib/server/forms.ts';
 import { requireHousehold } from '#lib/server/household.ts';
+import { clearLook, hasLook, writeLook } from '#lib/server/look.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -27,11 +28,13 @@ export const actions = {
 			});
 			if (!member) throw new FormError('Profil introuvable.');
 			await writeSession(cookies, { householdId: household.id, memberId: member.id });
+			if (!hasLook(cookies)) writeLook({ cookies, locals }, member.mascot);
 			redirect(303, '/');
 		}),
 
 	logout: async ({ cookies }) => {
 		clearSession(cookies);
+		clearLook(cookies);
 		redirect(303, '/welcome');
 	}
 } satisfies Actions;

@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { AVATAR_EMOJIS, MEMBER_COLORS } from '#lib/constants.ts';
+import { isMascotName, mascotNames } from '#lib/brand/mascots/types.ts';
+import { MAX_MEMBERS, MEMBER_COLORS } from '#lib/constants.ts';
 import { isValidTimezone } from '#lib/dates.ts';
 import { hashPassphrase, verifyPassphrase, writeSession } from '#lib/server/auth.ts';
 import { getDb } from '#lib/server/db/index.ts';
@@ -8,7 +9,6 @@ import { households, members } from '#lib/server/db/schema.ts';
 import { FormError, handleForm, readText } from '#lib/server/forms.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const MAX_MEMBERS = 6;
 const MIN_PASSPHRASE_LENGTH = 8;
 
 function householdNameKey(name: string) {
@@ -32,9 +32,12 @@ export const actions = {
 			const timezone = isValidTimezone(timezoneInput) ? timezoneInput : 'UTC';
 
 			const names = form.getAll('memberName').map((value) => String(value).trim());
-			const emojis = form.getAll('memberEmoji').map((value) => String(value).trim());
+			const mascots = form.getAll('memberMascot');
 			const newMembers = names
-				.map((memberName, index) => ({ name: memberName, avatarEmoji: emojis[index] || AVATAR_EMOJIS[index] }))
+				.map((memberName, index) => {
+					const mascot = mascots[index];
+					return { name: memberName, mascot: isMascotName(mascot) ? mascot : mascotNames[index % mascotNames.length] };
+				})
 				.filter((member) => member.name);
 			if (newMembers.length === 0) throw new FormError('Ajoute au moins un membre.');
 			if (newMembers.length > MAX_MEMBERS) throw new FormError(`${MAX_MEMBERS} membres maximum.`);
@@ -58,7 +61,7 @@ export const actions = {
 					newMembers.map((member, index) => ({
 						householdId,
 						name: member.name,
-						avatarEmoji: member.avatarEmoji,
+						mascot: member.mascot,
 						color: MEMBER_COLORS[index % MEMBER_COLORS.length]
 					}))
 				)

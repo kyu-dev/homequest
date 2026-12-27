@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gte, sum } from 'drizzle-orm';
+import type { MascotName } from '#lib/brand/mascots/types.ts';
 import { startOfWeek, todayIn } from '#lib/dates.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { members, quests, rewardRedemptions, rewards, taskCompletions, tasks } from '#lib/server/db/schema.ts';
@@ -12,10 +13,10 @@ type HistoryEvent = {
 	kind: 'task' | 'quest' | 'reward';
 	at: Date;
 	day: string;
-	emoji: string;
+	icon: string;
 	title: string;
 	memberName: string | null;
-	memberEmoji: string | null;
+	memberMascot: MascotName | null;
 	points: number;
 };
 
@@ -33,9 +34,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 				at: taskCompletions.completedAt,
 				points: taskCompletions.pointsAwarded,
 				title: tasks.title,
-				emoji: tasks.iconEmoji,
+				icon: tasks.icon,
 				memberName: members.name,
-				memberEmoji: members.avatarEmoji
+				memberMascot: members.mascot
 			})
 			.from(taskCompletions)
 			.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
@@ -55,9 +56,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 				at: rewardRedemptions.redeemedAt,
 				points: rewardRedemptions.pointsSpent,
 				title: rewards.title,
-				emoji: rewards.iconEmoji,
+				icon: rewards.icon,
 				memberName: members.name,
-				memberEmoji: members.avatarEmoji
+				memberMascot: members.mascot
 			})
 			.from(rewardRedemptions)
 			.innerJoin(rewards, eq(rewards.id, rewardRedemptions.rewardId))
@@ -81,10 +82,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 				kind: 'quest' as const,
 				at,
 				day: dayOf(at),
-				emoji: quest.iconEmoji,
+				icon: quest.icon,
 				title: quest.title,
 				memberName: null,
-				memberEmoji: null,
+				memberMascot: null,
 				points: quest.bonusPoints
 			};
 		}),

@@ -1,14 +1,28 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import EmojiPicker from '#lib/components/EmojiPicker.svelte';
-	import FormMessage from '#lib/components/FormMessage.svelte';
-	import { AVATAR_EMOJIS, MEMBER_COLORS } from '#lib/constants.ts';
+	import AppIcon from '#lib/brand/AppIcon.svelte';
+	import { mascotNames, type MascotName } from '#lib/brand/mascots/types.ts';
+	import { findMascot } from '#lib/brand/roster.ts';
+	import { MAX_MEMBERS, MEMBER_COLORS } from '#lib/constants.ts';
+	import Avatar from '#lib/ui/Avatar.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import LinkCard from '#lib/ui/LinkCard.svelte';
+	import MascotPicker from '#lib/ui/MascotPicker.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	let editingId = $state<string | null>(null);
 	let adding = $state(false);
+	let draftMascot = $state<MascotName>('mousse');
+	let leaving = $state<{ id: string; name: string } | null>(null);
+	let sheetOpen = $state(false);
+
+	const freeMascot = $derived(mascotNames.find((name) => !data.members.some((member) => member.mascot === name)) ?? 'mousse');
 
 	const closeOnSuccess = enhance(() => async ({ result, update }) => {
 		await update();
@@ -16,95 +30,192 @@
 			editingId = null;
 			adding = false;
 		}
+		sheetOpen = false;
 	});
+
+	function askRemoval(member: { id: string; name: string }) {
+		leaving = member;
+		sheetOpen = true;
+	}
+
+	function toggleEditing(member: { id: string; mascot: MascotName }) {
+		adding = false;
+		editingId = editingId === member.id ? null : member.id;
+		draftMascot = member.mascot;
+	}
+
+	function startAdding() {
+		editingId = null;
+		adding = true;
+		draftMascot = freeMascot;
+	}
 </script>
 
 <svelte:head>
-	<title>Membres · HomeQuest</title>
+	<title>Foyer · HomeQuest</title>
 </svelte:head>
 
 {#snippet colorPicker(selected: string)}
-	<fieldset>
-		<legend class="label">Couleur</legend>
-		<div class="flex gap-2">
-			{#each MEMBER_COLORS as color (color)}
-				<label class="relative">
-					<input class="peer sr-only" type="radio" name="color" value={color} checked={color === selected} />
-					<span class="block size-9 rounded-full border-4 border-white ring-2 ring-cream-200 peer-checked:ring-charcoal" style:background-color={color}></span>
+	<div class="stack" role="radiogroup" aria-label="Couleur dans le journal">
+		<span class="field-title">Couleur dans le journal</span>
+		<div class="colors">
+			{#each MEMBER_COLORS as color, index (color)}
+				<label style:--color={color}>
+					<input type="radio" name="color" value={color} checked={color === selected} aria-label="Couleur {index + 1}" />
 				</label>
 			{/each}
 		</div>
-	</fieldset>
+	</div>
 {/snippet}
 
-<h1 class="page-title mb-1">Le foyer</h1>
-<p class="mb-5 font-semibold text-charcoal-soft">Touche un profil pour devenir ce membre.</p>
+<div class="app-screen">
+	<h1 class="page-title">{data.household.name}</h1>
 
-<div class="mb-4"><FormMessage error={form?.error} /></div>
-{#if form?.success}
-	<p class="mb-4 rounded-2xl bg-sage-100 px-4 py-3 text-sm font-bold text-sage-700">{form.success}</p>
-{/if}
+	{#if form && 'error' in form}<Notice>{form.error}</Notice>{/if}
+	{#if form && 'success' in form}<Notice tone="good">{form.success}</Notice>{/if}
 
-<ul class="flex flex-col gap-3">
-	{#each data.members as member (member.id)}
-		{const isActive = $derived(member.id === data.member.id)}
-		<li class={['card', isActive && 'ring-4 ring-lavender-200']}>
-			<div class="flex items-center gap-3">
-				<form method="POST" action="?/switch" class="flex min-w-0 flex-1" {@attach enhance()}>
-					<input type="hidden" name="memberId" value={member.id} />
-					<button class="flex min-w-0 flex-1 items-center gap-3 text-left" disabled={isActive}>
-						<span class="grid size-12 shrink-0 place-items-center rounded-full text-3xl" style:background-color="{member.color}33">{member.avatarEmoji}</span>
-						<span class="min-w-0">
-							<span class="block truncate text-lg font-extrabold">{member.name}</span>
-							{#if isActive}<span class="text-xs font-bold text-sage-600">C'est toi</span>{/if}
-						</span>
-					</button>
-				</form>
-				<button class="btn btn-soft btn-sm" onclick={() => (editingId = editingId === member.id ? null : member.id)}>
-					{editingId === member.id ? 'Fermer' : 'Modifier'}
-				</button>
-			</div>
+	<LinkCard href="/members/mascot" title="Ta mascotte, c’est {findMascot(data.mascot).label}" detail="Couleurs et icône de l’app">
+		{#snippet lead()}<AppIcon name={data.mascot} size={54} />{/snippet}
+	</LinkCard>
 
-			{#if editingId === member.id}
-				<form method="POST" action="?/update" class="mt-4 flex flex-col gap-4 border-t-2 border-cream-100 pt-4" {@attach closeOnSuccess}>
-					<input type="hidden" name="memberId" value={member.id} />
-					<div>
-						<label class="label" for="name-{member.id}">Prénom</label>
-						<input class="input" id="name-{member.id}" name="name" value={member.name} maxlength="30" required />
+	<section class="stack">
+		<h2 class="section-title">Qui vit ici</h2>
+		{#each data.members as member (member.id)}
+			{const isActive = $derived(member.id === data.member.id)}
+			<article class={['member', isActive && 'active']}>
+				<div class="row">
+					<Avatar name={member.mascot} size={50} />
+					<div class="who">
+						<h3>{member.name}</h3>
+						{#if isActive}<p>C’est toi</p>{/if}
 					</div>
-					<EmojiPicker name="avatarEmoji" label="Avatar" options={AVATAR_EMOJIS} value={member.avatarEmoji} />
-					{@render colorPicker(member.color)}
-					<div class="flex gap-2">
-						<button class="btn btn-primary flex-1">Enregistrer</button>
-						{#if !isActive}
-							<button class="btn btn-danger" formaction="?/remove">Supprimer</button>
-						{/if}
-					</div>
-				</form>
-			{/if}
-		</li>
-	{/each}
-</ul>
+					{#if !isActive}
+						<form method="POST" action="?/switch" {@attach enhance()}>
+							<input type="hidden" name="memberId" value={member.id} />
+							<Button type="submit" size="s" variant="secondary">C’est moi</Button>
+						</form>
+					{/if}
+					<IconButton glyph={editingId === member.id ? 'close' : 'edit'} label={editingId === member.id ? 'Fermer' : `Modifier ${member.name}`} onclick={() => toggleEditing(member)} />
+				</div>
 
-{#if data.members.length < 6}
-	{#if adding}
-		<form method="POST" action="?/add" class="card mt-3 flex flex-col gap-4" {@attach closeOnSuccess}>
-			<div>
-				<label class="label" for="new-name">Prénom</label>
-				<input class="input" id="new-name" name="name" maxlength="30" required />
-			</div>
-			<EmojiPicker name="avatarEmoji" label="Avatar" options={AVATAR_EMOJIS} />
-			{@render colorPicker(MEMBER_COLORS[data.members.length % MEMBER_COLORS.length])}
-			<div class="flex gap-2">
-				<button class="btn btn-primary flex-1">Ajouter</button>
-				<button type="button" class="btn btn-soft" onclick={() => (adding = false)}>Annuler</button>
-			</div>
-		</form>
-	{:else}
-		<button class="btn btn-soft mt-3 w-full" onclick={() => (adding = true)}>+ Ajouter un membre</button>
-	{/if}
-{/if}
+				{#if editingId === member.id}
+					<form method="POST" action="?/update" class="editor" {@attach closeOnSuccess}>
+						<input type="hidden" name="memberId" value={member.id} />
+						<Field label="Prénom" name="name" value={member.name} maxlength={30} required />
+						<MascotPicker label="Mascotte de {member.name}" bind:value={draftMascot} />
+						{@render colorPicker(member.color)}
+						<div class="stack">
+							<Button type="submit" block>Enregistrer</Button>
+							{#if !isActive}<Button variant="ghost" glyph="trash" block onclick={() => askRemoval(member)}>Retirer du foyer</Button>{/if}
+						</div>
+					</form>
+				{/if}
+			</article>
+		{/each}
 
-<form method="POST" action="?/logout" class="mt-10 text-center">
-	<button class="font-bold text-charcoal-soft">Se déconnecter du foyer</button>
-</form>
+		{#if adding}
+			<form method="POST" action="?/add" class="member editor" {@attach closeOnSuccess}>
+				<Field label="Prénom" name="name" maxlength={30} required />
+				<MascotPicker label="Sa mascotte" bind:value={draftMascot} />
+				{@render colorPicker(MEMBER_COLORS[data.members.length % MEMBER_COLORS.length])}
+				<div class="stack">
+					<Button type="submit" block>Ajouter au foyer</Button>
+					<Button variant="ghost" block onclick={() => (adding = false)}>Annuler</Button>
+				</div>
+			</form>
+		{:else if data.members.length < MAX_MEMBERS}
+			<Button variant="secondary" glyph="plus" block onclick={startAdding}>Ajouter quelqu’un</Button>
+		{/if}
+	</section>
+
+	<form method="POST" action="?/logout">
+		<Button type="submit" variant="ghost" block>Quitter ce foyer sur cet appareil</Button>
+	</form>
+</div>
+
+<Sheet bind:open={sheetOpen} mascot={data.mascot} title="Retirer {leaving?.name} du foyer ?" text="Ses tâches faites restent dans le journal, sans son nom.">
+	<form method="POST" action="?/remove" {@attach closeOnSuccess}>
+		<input type="hidden" name="memberId" value={leaving?.id} />
+		<Button type="submit" variant="danger" size="l" block>Retirer du foyer</Button>
+	</form>
+	<Button variant="ghost" block onclick={() => (sheetOpen = false)}>Annuler</Button>
+</Sheet>
+
+<style>
+	.member {
+		padding: 14px;
+		border: 2px solid var(--line);
+		border-radius: var(--radius-l);
+		background: var(--surface);
+	}
+
+	.active {
+		border-color: var(--hero-line);
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.who {
+		flex: 1;
+		min-width: 0;
+	}
+
+	h3 {
+		overflow: hidden;
+		font: 700 1.1875rem/1.2 var(--type-display);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.who p {
+		margin-top: 2px;
+		color: var(--hero-text);
+		font: 700 0.9375rem/1.2 var(--type-body);
+	}
+
+	.editor {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 20px;
+	}
+
+	.row + .editor {
+		margin-top: 18px;
+	}
+
+	.colors {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.colors label {
+		position: relative;
+		width: 44px;
+		height: 44px;
+		border: 5px solid var(--surface);
+		border-radius: 50%;
+		background: var(--color);
+		cursor: pointer;
+	}
+
+	.colors label:has(:checked) {
+		box-shadow: 0 0 0 3px var(--ink);
+	}
+
+	.colors label:has(:focus-visible) {
+		outline: 3px solid var(--hero-line);
+		outline-offset: 5px;
+	}
+
+	.colors input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+</style>

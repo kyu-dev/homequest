@@ -1,20 +1,17 @@
 <script lang="ts">
-	import EmojiPicker from '#lib/components/EmojiPicker.svelte';
-	import { REWARD_EMOJIS } from '#lib/constants.ts';
+	import { REWARD_ICONS } from '#lib/constants.ts';
+	import Field from '#lib/ui/Field.svelte';
+	import ObjectPicker from '#lib/ui/ObjectPicker.svelte';
 
-	let { initial }: { initial: { title: string; description: string; iconEmoji: string; costPoints: number } } = $props();
+	let { initial }: { initial: { title: string; description: string; icon: string; costPoints: number } } = $props();
+
+	let icon = $derived(initial.icon);
 </script>
 
-<div>
-	<label class="label" for="title">Titre</label>
-	<input class="input" id="title" name="title" value={initial.title} maxlength="60" required placeholder="Soirée pizza" />
-</div>
-<EmojiPicker name="iconEmoji" options={REWARD_EMOJIS} value={initial.iconEmoji} />
-<div>
-	<label class="label" for="description">Description (optionnel)</label>
-	<textarea class="input" id="description" name="description" maxlength="200" rows="2">{initial.description}</textarea>
-</div>
-<div>
-	<label class="label" for="costPoints">Coût en points ✨</label>
-	<input class="input" id="costPoints" name="costPoints" type="number" inputmode="numeric" min="1" max="100000" value={initial.costPoints} required />
-</div>
+<Field label="Quoi ?" name="title" value={initial.title} maxlength={60} required placeholder="Soirée pizza" />
+<section class="stack">
+	<h2 class="field-title">Son dessin</h2>
+	<ObjectPicker label="Dessin" name="icon" options={REWARD_ICONS} bind:value={icon} />
+</section>
+<Field label="Un détail ?" name="description" value={initial.description} maxlength={200} hint="Facultatif." placeholder="Celle du coin, avec un film" />
+<Field label="Combien de points ?" name="costPoints" type="number" inputmode="numeric" min={1} max={100000} value={initial.costPoints} required hint="Une journée bien remplie rapporte autour de 50 points." />

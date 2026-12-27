@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			id: task.id,
 			title: task.title,
 			room: task.room,
-			iconEmoji: task.iconEmoji,
+			icon: task.icon,
 			points: task.points,
 			active: task.active,
 			nextDueOn: task.nextDueOn,

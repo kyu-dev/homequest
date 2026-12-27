@@ -27,9 +27,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				pointsAwarded: taskCompletions.pointsAwarded,
 				completedAt: taskCompletions.completedAt,
 				title: tasks.title,
-				iconEmoji: tasks.iconEmoji,
-				memberName: members.name,
-				memberEmoji: members.avatarEmoji
+				icon: tasks.icon,
+				memberName: members.name
 			})
 			.from(taskCompletions)
 			.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
@@ -43,7 +42,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		id: task.id,
 		title: task.title,
 		room: task.room,
-		iconEmoji: task.iconEmoji,
+		icon: task.icon,
 		points: task.points,
 		nextDueOn: task.nextDueOn,
 		recurrenceLabel: describeRecurrence(toRecurrence(task))

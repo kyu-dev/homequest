@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			id: task.id,
 			title: task.title,
 			room: task.room,
-			iconEmoji: task.iconEmoji,
+			icon: task.icon,
 			points: task.points,
 			recurrenceType: task.recurrenceType,
 			recurrenceInterval: task.recurrenceInterval,

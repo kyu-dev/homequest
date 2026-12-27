@@ -3,9 +3,9 @@ import { assets, immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
 
 const CACHE = `homequest-${version}`;
-const PRECACHE = [...immutable, ...assets].map(
-	({ path }) => new URL(path, self.registration.scope).pathname
-);
+const PRECACHE = [...immutable, ...assets]
+	.map(({ path }) => new URL(path, self.registration.scope).pathname)
+	.filter((path) => !path.startsWith('/icons/'));
 
 self.addEventListener('install', (event) => {
 	event.waitUntil(

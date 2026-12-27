@@ -1,19 +1,21 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-mascot="%homequest.mascot%">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
-		<meta name="theme-color" content="#fdfbf7" />
-		<meta name="description" content="Shared, gamified household chores for couples." />
+		<meta name="description" content="Les tâches de la maison, en équipe." />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-title" content="HomeQuest" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
-		<link rel="icon" href="%sveltekit.assets%/icon.svg" type="image/svg+xml" />
-		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
-		<title>HomeQuest</title>
+		<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+		<script>
+			const darkMode = matchMedia('(prefers-color-scheme: dark)');
+			const applyMode = () => (document.documentElement.dataset.mode = darkMode.matches ? 'dark' : 'light');
+			darkMode.addEventListener('change', applyMode);
+			applyMode();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

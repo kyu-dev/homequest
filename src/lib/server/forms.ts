@@ -1,4 +1,6 @@
 import { fail } from '@sveltejs/kit';
+import { toObjectName, type ObjectName } from '#lib/brand/icons/objects.ts';
+import { isMascotName, type MascotName } from '#lib/brand/mascots/types.ts';
 
 export class FormError extends Error {}
 
@@ -22,13 +24,18 @@ export function readInt(form: FormData, name: string, { label, min = 0, max = 10
 	return value;
 }
 
-export function readEmoji(form: FormData, name: string, fallback: string): string {
+export function readIcon(form: FormData, name: string, fallback: ObjectName): string {
 	const value = String(form.get(name) ?? '').trim();
 	if (!value) return fallback;
+	if (toObjectName(value)) return value;
 	const graphemes = [...new Intl.Segmenter('fr', { granularity: 'grapheme' }).segment(value)];
-	if (graphemes.length !== 1 || /^[\p{L}\p{N}\p{P}\s]$/u.test(value)) {
-		throw new FormError('Choisis un seul emoji.');
-	}
+	if (graphemes.length !== 1 || /^[\p{L}\p{N}\p{P}\s]$/u.test(value)) throw new FormError('Icône invalide.');
+	return value;
+}
+
+export function readMascot(form: FormData, name = 'mascot'): MascotName {
+	const value = form.get(name);
+	if (!isMascotName(value)) throw new FormError('Choisis une mascotte.');
 	return value;
 }
 

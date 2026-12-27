@@ -1,19 +1,29 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import FormMessage from '#lib/components/FormMessage.svelte';
-	import Mascot from '#lib/components/Mascot.svelte';
-	import { AVATAR_EMOJIS } from '#lib/constants.ts';
+	import Mascot from '#lib/brand/mascots/Mascot.svelte';
+	import { mascotNames, type MascotName } from '#lib/brand/mascots/types.ts';
+	import { findMascot } from '#lib/brand/roster.ts';
+	import Wordmark from '#lib/brand/Wordmark.svelte';
+	import { MAX_MEMBERS } from '#lib/constants.ts';
+	import Avatar from '#lib/ui/Avatar.svelte';
+	import Bubble from '#lib/ui/Bubble.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	let mode = $state<'create' | 'join' | null>(null);
 	let submitting = $state(false);
-	let newMembers = $state([
-		{ key: 0, name: '', emoji: AVATAR_EMOJIS[0] },
-		{ key: 1, name: '', emoji: AVATAR_EMOJIS[1] }
+	let newMembers = $state<{ key: number; name: string; mascot: MascotName }[]>([
+		{ key: 0, name: '', mascot: 'mousse' },
+		{ key: 1, name: '', mascot: 'piou' }
 	]);
 	let timezone = $state('UTC');
+
+	const mascot = $derived(findMascot(data.mascot));
 
 	$effect(() => {
 		timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -24,13 +34,12 @@
 	});
 
 	function addMember() {
-		const index = newMembers.length;
-		newMembers.push({ key: Date.now(), name: '', emoji: AVATAR_EMOJIS[index % AVATAR_EMOJIS.length] });
+		const mascotName = mascotNames.find((name) => !newMembers.some((member) => member.mascot === name)) ?? 'mousse';
+		newMembers.push({ key: Date.now(), name: '', mascot: mascotName });
 	}
 
-	function cycleEmoji(index: number) {
-		const current = AVATAR_EMOJIS.indexOf(newMembers[index].emoji);
-		newMembers[index].emoji = AVATAR_EMOJIS[(current + 1) % AVATAR_EMOJIS.length];
+	function nextMascot(name: MascotName) {
+		return mascotNames[(mascotNames.indexOf(name) + 1) % mascotNames.length];
 	}
 
 	const submit = enhance(() => {
@@ -46,80 +55,193 @@
 	<title>Bienvenue · HomeQuest</title>
 </svelte:head>
 
-<main class="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[max(env(safe-area-inset-top),2rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
-	<header class={['text-center', mode === null ? 'mt-6 mb-10' : 'mb-6']}>
-		<div class="relative mx-auto grid w-fit place-items-center">
-			<span class="absolute inset-4 rounded-full bg-lavender-200/70 blur-2xl"></span>
-			<Mascot mood={mode === null ? 'happy' : 'cozy'} size={mode === null ? 168 : 104} class="relative" />
+{#if mode === null}
+	<main class="hello">
+		<div class="scene">
+			<Wordmark height={34} />
+			<Mascot name={mascot.name} size="min(286px, 38dvh)" label="{mascot.label}, la mascotte HomeQuest" />
 		</div>
-		<h1 class="mt-3 text-[2.5rem] leading-none font-black tracking-tight text-charcoal">Home<span class="text-lavender-500">Quest</span></h1>
-		<p class="mx-auto mt-3 max-w-xs font-semibold text-charcoal-soft">
-			{#if mode === 'create'}Créez votre foyer, puis invitez votre moitié avec le mot de passe.{:else if mode === 'join'}Retrouvez votre foyer et votre profil.{:else}Les tâches de la maison, en équipe et en s'amusant ✨{/if}
-		</p>
-	</header>
-
-	{#if mode === null}
-		<ul class="mb-8 flex flex-col gap-2.5">
-			{#each [['🧹', 'Des tâches avec leur propre récurrence'], ['✨', 'Une cagnotte commune et un streak à deux'], ['🎁', 'Des récompenses que vous créez ensemble']] as [icon, text] (text)}
-				<li class="flex items-center gap-3 rounded-2xl border border-cream-200/80 bg-white/80 px-3 py-2.5 shadow-(--shadow-soft)">
-					<span class="tile size-10 bg-lavender-50 text-xl">{icon}</span>
-					<span class="text-sm font-extrabold">{text}</span>
-				</li>
-			{/each}
-		</ul>
-		<div class="mt-auto flex flex-col gap-3">
-			<button class="btn btn-primary text-lg" onclick={() => (mode = 'create')}>Créer un foyer</button>
-			<button class="btn btn-soft text-lg" onclick={() => (mode = 'join')}>J'ai déjà un foyer</button>
+		<div class="pitch">
+			<h1>La maison,<br />en équipe.</h1>
+			<p>Partagez les tâches, remplissez la cagnotte à deux, puis faites-vous plaisir.</p>
+			<div class="actions">
+				<Button block size="l" onclick={() => (mode = 'create')}>Créer notre foyer</Button>
+				<Button block size="l" variant="secondary" onclick={() => (mode = 'join')}>J’ai déjà un foyer</Button>
+			</div>
 		</div>
-	{:else if mode === 'create'}
-		<form method="POST" action="?/create" class="card flex flex-col gap-5 p-5" {@attach submit}>
-			<input type="hidden" name="timezone" value={timezone} />
-			<div>
-				<label class="label" for="householdName">Nom du foyer</label>
-				<input class="input" id="householdName" name="householdName" maxlength="40" required placeholder="La cabane" />
-			</div>
-			<div>
-				<label class="label" for="passphrase">Mot de passe partagé</label>
-				<input class="input" id="passphrase" name="passphrase" type="password" minlength="8" maxlength="128" required autocomplete="new-password" />
-				<p class="mt-1 px-1 text-xs font-semibold text-charcoal-soft">Au moins 8 caractères. Partage-le avec ton/ta partenaire.</p>
-			</div>
+	</main>
+{:else}
+	<main class="app-screen form">
+		<header>
+			<IconButton glyph="back" label="Retour" onclick={() => (mode = null)} />
+			<h1 class="page-title">{mode === 'create' ? 'Notre foyer' : 'Te revoilà'}</h1>
+		</header>
+		<div class="guide">
+			<Mascot name={mascot.name} size={104} />
+			<Bubble>{mode === 'create' ? 'Un nom, un mot de passe pour deux, et c’est parti.' : 'Le nom du foyer et votre mot de passe, s’il te plaît.'}</Bubble>
+		</div>
 
-			<fieldset class="flex flex-col gap-2">
-				<legend class="label">Membres du foyer</legend>
-				{#each newMembers as member, index (member.key)}
-					<div class="flex items-center gap-2">
-						<button type="button" class="tile size-12 bg-lavender-50 text-2xl transition-transform active:scale-90" onclick={() => cycleEmoji(index)} aria-label="Changer d'avatar">
-							{member.emoji}
-						</button>
-						<input type="hidden" name="memberEmoji" value={member.emoji} />
-						<input class="input" name="memberName" bind:value={member.name} maxlength="30" placeholder="Prénom" required={index === 0} />
-						{#if newMembers.length > 1}
-							<button type="button" class="btn btn-soft size-12 shrink-0 px-0" onclick={() => newMembers.splice(index, 1)} aria-label="Retirer">✕</button>
-						{/if}
-					</div>
-				{/each}
-				{#if newMembers.length < 6}
-					<button type="button" class="btn btn-soft btn-sm self-start" onclick={addMember}>+ Ajouter un membre</button>
-				{/if}
-			</fieldset>
+		{#if mode === 'create'}
+			<form method="POST" action="?/create" {@attach submit}>
+				<input type="hidden" name="timezone" value={timezone} />
+				<Field label="Nom du foyer" name="householdName" maxlength={40} required placeholder="La cabane" autocomplete="off" />
+				<Field label="Mot de passe partagé" name="passphrase" type="password" minlength={8} maxlength={128} required autocomplete="new-password" hint="8 caractères au moins. Vous l’utiliserez tous les deux." />
 
-			<FormMessage error={form?.error} />
-			<button class="btn btn-primary text-lg" disabled={submitting}>{submitting ? 'Création…' : "C'est parti !"}</button>
-			<button type="button" class="font-bold text-charcoal-soft" onclick={() => (mode = null)}>Retour</button>
-		</form>
-	{:else}
-		<form method="POST" action="?/join" class="card flex flex-col gap-5 p-5" {@attach submit}>
-			<div>
-				<label class="label" for="joinName">Nom du foyer</label>
-				<input class="input" id="joinName" name="householdName" maxlength="40" required autocomplete="username" />
-			</div>
-			<div>
-				<label class="label" for="joinPassphrase">Mot de passe partagé</label>
-				<input class="input" id="joinPassphrase" name="passphrase" type="password" maxlength="128" required autocomplete="current-password" />
-			</div>
-			<FormMessage error={form?.error} />
-			<button class="btn btn-primary text-lg" disabled={submitting}>{submitting ? 'Connexion…' : 'Rejoindre'}</button>
-			<button type="button" class="font-bold text-charcoal-soft" onclick={() => (mode = null)}>Retour</button>
-		</form>
-	{/if}
-</main>
+				<section class="stack">
+					<h2 class="field-title">Qui vit ici ?</h2>
+					{#each newMembers as member, index (member.key)}
+						<div class="newcomer">
+							<button type="button" class="swap" aria-label="Changer la mascotte, {findMascot(member.mascot).label}" onclick={() => (member.mascot = nextMascot(member.mascot))}>
+								<Avatar name={member.mascot} size={50} />
+							</button>
+							<input type="hidden" name="memberMascot" value={member.mascot} />
+							<input class="name" name="memberName" bind:value={member.name} maxlength="30" placeholder={index === 0 ? 'Ton prénom' : 'Son prénom'} aria-label="Prénom {index + 1}" required={index === 0} autocomplete="off" />
+							{#if newMembers.length > 1}<IconButton tone="quiet" glyph="close" label="Retirer" onclick={() => newMembers.splice(index, 1)} />{/if}
+						</div>
+					{/each}
+					<p class="soft-text">Touche une mascotte pour en changer.</p>
+					{#if newMembers.length < MAX_MEMBERS}
+						<div><Button size="s" variant="secondary" glyph="plus" onclick={addMember}>Quelqu’un d’autre</Button></div>
+					{/if}
+				</section>
+
+				{#if form?.error}<Notice>{form.error}</Notice>{/if}
+				<Button type="submit" size="l" block loading={submitting}>Ouvrir la maison</Button>
+			</form>
+		{:else}
+			<form method="POST" action="?/join" {@attach submit}>
+				<Field label="Nom du foyer" name="householdName" maxlength={40} required autocomplete="username" />
+				<Field label="Mot de passe partagé" name="passphrase" type="password" maxlength={128} required autocomplete="current-password" />
+				{#if form?.error}<Notice>{form.error}</Notice>{/if}
+				<Button type="submit" size="l" block loading={submitting}>Rejoindre</Button>
+			</form>
+		{/if}
+	</main>
+{/if}
+
+<style>
+	.hello {
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
+		text-align: center;
+	}
+
+	.scene {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: calc(env(safe-area-inset-top) + 28px) 22px 0;
+		background: linear-gradient(var(--scene-from), var(--scene-to));
+		color: var(--on-scene);
+	}
+
+	.scene > :global(.mascot) {
+		margin-bottom: -14px;
+	}
+
+	.pitch {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		width: 100%;
+		max-width: 480px;
+		margin: 0 auto;
+		padding: 34px 22px calc(env(safe-area-inset-bottom) + 24px);
+	}
+
+	.pitch h1 {
+		font: 900 2.5rem/0.98 var(--type-display);
+		letter-spacing: -0.01em;
+	}
+
+	.pitch p {
+		margin: 12px 0 28px;
+		color: var(--ink-soft);
+		font: 500 1.0625rem/1.4 var(--type-body);
+		text-wrap: balance;
+	}
+
+	.actions {
+		display: grid;
+		gap: 8px;
+		width: 100%;
+	}
+
+	.form {
+		max-width: 480px;
+		margin: 0 auto;
+		padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
+	}
+
+	header {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+	}
+
+	.guide {
+		display: grid;
+		grid-template-columns: 104px minmax(0, 1fr);
+		align-items: center;
+		gap: 14px;
+	}
+
+	form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 22px;
+	}
+
+	.newcomer {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.newcomer > :global(.quiet) {
+		margin: 0 -8px 0 -6px;
+	}
+
+	.swap {
+		display: grid;
+		border-radius: 50%;
+		box-shadow: 0 4px 0 3px var(--line-strong);
+		cursor: pointer;
+		transition: transform 90ms ease-out;
+	}
+
+	.swap:active {
+		transform: translateY(3px) scale(0.97);
+	}
+
+	.swap:focus-visible {
+		outline: 3px solid var(--hero-line);
+		outline-offset: 5px;
+	}
+
+	.name {
+		flex: 1;
+		min-width: 0;
+		min-height: 54px;
+		padding: 0 18px;
+		border: 2px solid var(--line);
+		border-radius: var(--radius-m);
+		background: var(--surface);
+		font: 600 1.0625rem/1.2 var(--type-body);
+	}
+
+	.name::placeholder {
+		color: var(--ink-soft);
+		opacity: 0.75;
+	}
+
+	.name:focus {
+		border-color: var(--hero-500);
+		box-shadow: 0 0 0 4px var(--hero-soft);
+		outline: none;
+	}
+</style>

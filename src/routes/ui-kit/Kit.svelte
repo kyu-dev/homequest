@@ -1,17 +1,23 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { MascotName } from '#lib/brand/mascots/types.ts';
-	import type { ObjectName } from '#lib/brand/icons/objects.ts';
+	import type { ItemIconName, ObjectName } from '#lib/brand/icons/objects.ts';
+	import { TASK_ICONS } from '#lib/constants.ts';
 	import BottomNav from '#lib/ui/BottomNav.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
 	import DayPicker from '#lib/ui/DayPicker.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import LinkCard from '#lib/ui/LinkCard.svelte';
+	import MascotPicker from '#lib/ui/MascotPicker.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import ObjectPicker from '#lib/ui/ObjectPicker.svelte';
 	import Pill from '#lib/ui/Pill.svelte';
 	import Progress from '#lib/ui/Progress.svelte';
 	import QuestCard from '#lib/ui/QuestCard.svelte';
 	import RewardCard from '#lib/ui/RewardCard.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Stepper from '#lib/ui/Stepper.svelte';
 	import StreakWeek from '#lib/ui/StreakWeek.svelte';
@@ -38,6 +44,9 @@
 	let reminders = $state(true);
 	let tab = $state('today');
 	let laundry = $state(3);
+	let icon = $state<ItemIconName>('broom');
+	let avatar = $state<MascotName>('piou');
+	let sheetOpen = $state(false);
 	let tasks = $state([
 		{ title: 'Passer l’aspirateur', detail: 'Mercredi et dimanche', object: 'broom' as ObjectName, points: 20, done: false },
 		{ title: 'Faire les courses', detail: 'Le samedi', object: 'groceries' as ObjectName, points: 15, late: '2 jours de retard', done: false },
@@ -136,7 +145,21 @@
 	<StreakWeek count={12} done={[true, true, true, true, false, false, false]} today={4} />
 {/snippet}
 
+{#snippet pickers()}
+	<ObjectPicker label="Dessin de la tâche" name="kit-icon" options={TASK_ICONS.slice(0, 10)} bind:value={icon} />
+	<MascotPicker label="Mascotte du profil" name="kit-mascot" bind:value={avatar} />
+{/snippet}
+
+{#snippet links()}
+	<LinkCard href="#{name}" title="Arroser les plantes" detail="Demain, tous les 3 jours" object="plant">
+		{#snippet trail()}<Pill size="s" tone="spark" object="spark">5</Pill>{/snippet}
+	</LinkCard>
+{/snippet}
+
 {#snippet feedback()}
+	<Notice tone="good">Profil mis à jour.</Notice>
+	<Notice>Foyer ou mot de passe incorrect.</Notice>
+	<div><Button variant="secondary" onclick={() => (sheetOpen = true)}>Ouvrir une confirmation</Button></div>
 	<Toast mascot={name} action="Annuler">Vaisselle, +10</Toast>
 	<div class="nav"><BottomNav items={navigation} current={tab} onselect={(id) => (tab = id)} /></div>
 {/snippet}
@@ -147,6 +170,8 @@
 		{@render group('Tâches', cards)}
 		{@render group('Récompenses', rewards)}
 		{@render group('Champs', fields)}
+		{@render group('Choix en images', pickers)}
+		{@render group('Lien vers un détail', links)}
 	</div>
 	<div class="column">
 		{@render group('Compteurs et filtres', pills)}
@@ -157,6 +182,11 @@
 		{@render group('Confirmation et navigation', feedback)}
 	</div>
 </div>
+
+<Sheet bind:open={sheetOpen} mascot={name} title="Supprimer la vaisselle ?" text="Son historique partira avec elle.">
+	<Button variant="danger" size="l" block onclick={() => (sheetOpen = false)}>Supprimer pour de bon</Button>
+	<Button variant="ghost" block onclick={() => (sheetOpen = false)}>Non, on la garde</Button>
+</Sheet>
 
 <style>
 	.kit {

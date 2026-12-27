@@ -1,4 +1,5 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { DEFAULT_MASCOT, mascotNames } from '../../brand/mascots/types';
 import { recurrenceTypes } from '../../recurrence';
 
 const id = () =>
@@ -10,7 +11,6 @@ const createdAt = () =>
 	integer('created_at', { mode: 'timestamp_ms' })
 		.notNull()
 		.$defaultFn(() => new Date());
-
 
 export const households = sqliteTable(
 	'households',
@@ -36,7 +36,10 @@ export const members = sqliteTable(
 			.notNull()
 			.references(() => households.id, { onDelete: 'cascade' }),
 		name: text('name').notNull(),
-		avatarEmoji: text('avatar_emoji').notNull(),
+		mascot: text('mascot', { enum: mascotNames }).notNull().default(DEFAULT_MASCOT),
+		avatarEmoji: text('avatar_emoji')
+			.notNull()
+			.$defaultFn(() => ''),
 		color: text('color').notNull(),
 		createdAt: createdAt()
 	},
@@ -52,7 +55,7 @@ export const tasks = sqliteTable(
 			.references(() => households.id, { onDelete: 'cascade' }),
 		title: text('title').notNull(),
 		room: text('room').notNull(),
-		iconEmoji: text('icon_emoji').notNull(),
+		icon: text('icon_emoji').notNull(),
 		points: integer('points').notNull(),
 		recurrenceType: text('recurrence_type', { enum: recurrenceTypes }).notNull(),
 		recurrenceInterval: integer('recurrence_interval').notNull().default(1),
@@ -99,7 +102,7 @@ export const quests = sqliteTable(
 			.references(() => households.id, { onDelete: 'cascade' }),
 		title: text('title').notNull(),
 		description: text('description').notNull().default(''),
-		iconEmoji: text('icon_emoji').notNull(),
+		icon: text('icon_emoji').notNull(),
 		targetCount: integer('target_count').notNull(),
 		currentCount: integer('current_count').notNull().default(0),
 		bonusPoints: integer('bonus_points').notNull(),
@@ -119,7 +122,7 @@ export const rewards = sqliteTable(
 			.references(() => households.id, { onDelete: 'cascade' }),
 		title: text('title').notNull(),
 		description: text('description').notNull().default(''),
-		iconEmoji: text('icon_emoji').notNull(),
+		icon: text('icon_emoji').notNull(),
 		costPoints: integer('cost_points').notNull(),
 		pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
 		createdAt: createdAt()

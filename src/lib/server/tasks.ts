@@ -4,7 +4,7 @@ import { isIsoDate } from '#lib/dates.ts';
 import { firstDueOn, nextDueAfterCompletion, recurrenceTypes, toRecurrence, type Recurrence, type RecurrenceType } from '#lib/recurrence.ts';
 import { getDb } from './db';
 import { taskCompletions, tasks, type Household, type Member } from './db/schema';
-import { FormError, readEmoji, readInt, readText } from './forms';
+import { FormError, readIcon, readInt, readText } from './forms';
 import { addPoints, householdToday, recomputeStreak } from './household';
 
 const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -38,7 +38,7 @@ export function readTaskForm(form: FormData, today: string) {
 	return {
 		title: readText(form, 'title', { label: 'Titre', max: 60 }),
 		room: ROOMS.includes(room) ? room : 'Autre',
-		iconEmoji: readEmoji(form, 'iconEmoji', '🧹'),
+		icon: readIcon(form, 'icon', 'broom'),
 		points: readInt(form, 'points', { label: 'Points', min: 1, max: 100 }),
 		recurrenceType,
 		recurrenceInterval,

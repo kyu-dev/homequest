@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { Snippet } from 'svelte';
-	import FormMessage from '#lib/components/FormMessage.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
 
 	let { action = '', error, label, children }: { action?: string; error?: string | null; label: string; children: Snippet } = $props();
 	let submitting = $state(false);
@@ -15,8 +16,16 @@
 	});
 </script>
 
-<form method="POST" {action} class="flex flex-col gap-5" {@attach submit}>
+<form method="POST" {action} {@attach submit}>
 	{@render children()}
-	<FormMessage {error} />
-	<button class="btn btn-primary text-lg" disabled={submitting}>{label}</button>
+	{#if error}<Notice>{error}</Notice>{/if}
+	<Button type="submit" size="l" block loading={submitting}>{label}</Button>
 </form>
+
+<style>
+	form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 24px;
+	}
+</style>

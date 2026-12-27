@@ -1,19 +1,21 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import FormMessage from '#lib/components/FormMessage.svelte';
+	import SubmitForm from '#lib/components/SubmitForm.svelte';
 	import TaskForm from '#lib/components/TaskForm.svelte';
 	import { TASK_SUGGESTIONS } from '#lib/constants.ts';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	let submitting = $state(false);
 
-	const submit = enhance(() => {
-		submitting = true;
-		return async ({ update }) => {
-			await update({ reset: false });
-			submitting = false;
-		};
+	const initial = $derived({
+		title: '',
+		room: 'Cuisine',
+		icon: 'broom',
+		points: 10,
+		recurrenceType: 'every_n_days' as const,
+		recurrenceInterval: 1,
+		recurrenceDays: [],
+		nextDueOn: data.today
 	});
 </script>
 
@@ -21,24 +23,9 @@
 	<title>Nouvelle tâche · HomeQuest</title>
 </svelte:head>
 
-<a href="/tasks" class="back-link">← Tâches</a>
-<h1 class="page-title mb-5">Nouvelle tâche</h1>
-
-<form method="POST" class="flex flex-col gap-5" {@attach submit}>
-	<TaskForm
-		suggestions={TASK_SUGGESTIONS}
-		dueLabel="Première fois"
-		initial={{
-			title: '',
-			room: 'Cuisine',
-			iconEmoji: '🧹',
-			points: 10,
-			recurrenceType: 'every_n_days',
-			recurrenceInterval: 1,
-			recurrenceDays: [],
-			nextDueOn: data.today
-		}}
-	/>
-	<FormMessage error={form?.error} />
-	<button class="btn btn-primary text-lg" disabled={submitting}>Créer la tâche</button>
-</form>
+<div class="app-screen">
+	<PageHeader title="Nouvelle tâche" back="/tasks" />
+	<SubmitForm error={form?.error} label="Ajouter au foyer">
+		<TaskForm suggestions={TASK_SUGGESTIONS} dueLabel="Première fois" {initial} />
+	</SubmitForm>
+</div>

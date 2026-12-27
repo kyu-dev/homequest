@@ -1,32 +1,38 @@
 <script lang="ts">
-	import BottomNav from '#lib/components/BottomNav.svelte';
+	import { page } from '$app/state';
+	import type { GlyphName } from '#lib/brand/icons/glyphs.ts';
+	import BottomNav from '#lib/ui/BottomNav.svelte';
 	import type { LayoutProps } from './$types';
 
-	let { data, children }: LayoutProps = $props();
+	let { children }: LayoutProps = $props();
+
+	const tabs: { id: string; href: string; label: string; glyph: GlyphName }[] = [
+		{ id: 'today', href: '/', label: 'Accueil', glyph: 'home' },
+		{ id: 'tasks', href: '/tasks', label: 'Tâches', glyph: 'tasks' },
+		{ id: 'rewards', href: '/rewards', label: 'Cagnotte', glyph: 'gift' },
+		{ id: 'history', href: '/history', label: 'Journal', glyph: 'history' },
+		{ id: 'members', href: '/members', label: 'Foyer', glyph: 'couple' }
+	];
+
+	const current = $derived(tabs.find((tab) => tab.href !== '/' && page.url.pathname.startsWith(tab.href))?.id ?? 'today');
 </script>
 
-<div class="mx-auto min-h-dvh max-w-md overflow-x-clip px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[calc(env(safe-area-inset-bottom)+7rem)]">
-	<header class="mb-5 flex items-center gap-2">
-		<a href="/members" class="flex min-w-0 items-center gap-2.5 rounded-full bg-white/70 py-1 pr-3 pl-1 shadow-(--shadow-soft)" aria-label="Changer de profil ou gérer les membres">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full text-2xl ring-2 ring-white" style:background-color="{data.member.color}40">
-				{data.member.avatarEmoji}
-			</span>
-			<span class="min-w-0 leading-tight">
-				<span class="block truncate text-sm font-black">{data.member.name}</span>
-				<span class="block truncate text-[11px] font-bold text-charcoal-soft">{data.household.name}</span>
-			</span>
-		</a>
-		<div class="ml-auto flex shrink-0 items-center gap-1.5">
-			<span class="flex h-10 items-center gap-1 rounded-full bg-peach-100 px-3 text-sm font-black text-peach-600 shadow-[inset_0_-2px_0_rgb(217_112_79/0.15)]" title="Streak du foyer">
-				🔥 {data.household.streak}
-			</span>
-			<span class="flex h-10 items-center gap-1 rounded-full bg-honey-100 px-3 text-sm font-black text-honey-600 shadow-[inset_0_-2px_0_rgb(201_143_28/0.18)]" title="Cagnotte commune">
-				✨ {data.household.pointsBalance}
-			</span>
-		</div>
-	</header>
+<div class="content">{@render children()}</div>
+<div class="nav"><BottomNav items={tabs} {current} /></div>
 
-	{@render children()}
-</div>
+<style>
+	.content {
+		max-width: 480px;
+		min-height: 100dvh;
+		margin: 0 auto;
+		padding-bottom: calc(env(safe-area-inset-bottom) + 74px);
+	}
 
-<BottomNav />
+	.nav {
+		position: fixed;
+		z-index: 30;
+		right: 0;
+		bottom: 0;
+		left: 0;
+	}
+</style>

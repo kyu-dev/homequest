@@ -1,15 +1,18 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gte } from 'drizzle-orm';
+import { addDays, daysBetween, startOfWeek } from '#lib/dates.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { quests, rewards } from '#lib/server/db/schema.ts';
+import { quests, rewards, taskCompletions } from '#lib/server/db/schema.ts';
 import { FormError, handleForm, readId } from '#lib/server/forms.ts';
-import { requireMember } from '#lib/server/household.ts';
+import { householdToday, requireMember } from '#lib/server/household.ts';
 import { advanceQuest, redeemReward, togglePinnedReward } from '#lib/server/rewards.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { household } = requireMember(locals);
 	const db = getDb();
-	const [rewardRows, activeQuests, completedQuests] = await Promise.all([
+	const today = householdToday(household);
+	const weekStart = startOfWeek(today);
+	const [rewardRows, activeQuests, completedQuests, activeDays] = await Promise.all([
 		db.select().from(rewards).where(eq(rewards.householdId, household.id)).orderBy(desc(rewards.pinned), asc(rewards.costPoints)),
 		db
 			.select()
@@ -21,9 +24,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.from(quests)
 			.where(and(eq(quests.householdId, household.id), eq(quests.status, 'completed')))
 			.orderBy(desc(quests.completedAt))
-			.limit(10)
+			.limit(10),
+		db
+			.selectDistinct({ day: taskCompletions.completedOn })
+			.from(taskCompletions)
+			.where(and(eq(taskCompletions.householdId, household.id), gte(taskCompletions.completedOn, weekStart)))
 	]);
-	return { rewards: rewardRows, activeQuests, completedQuests };
+	const litDays = new Set(activeDays.map(({ day }) => day));
+	return {
+		rewards: rewardRows,
+		activeQuests,
+		completedQuests,
+		week: {
+			done: Array.from({ length: 7 }, (_, index) => litDays.has(addDays(weekStart, index))),
+			today: daysBetween(weekStart, today)
+		}
+	};
 };
 
 export const actions = {
@@ -31,7 +47,7 @@ export const actions = {
 		handleForm(async () => {
 			const { household, member } = requireMember(locals);
 			const redeemed = await redeemReward(household, member, readId(await request.formData(), 'rewardId'));
-			return { celebration: { emoji: redeemed.iconEmoji, title: 'Récompense débloquée !', subtitle: redeemed.title } };
+			return { celebration: { kind: 'reward' as const, icon: redeemed.icon, title: redeemed.title, points: redeemed.costPoints } };
 		}),
 
 	togglePin: async ({ request, locals }) =>
@@ -45,7 +61,7 @@ export const actions = {
 			const { household } = requireMember(locals);
 			const { completed } = await advanceQuest(household.id, readId(await request.formData(), 'questId'));
 			if (!completed) return {};
-			return { celebration: { emoji: '🏆', title: 'Quête réussie !', subtitle: `${completed.title} · +${completed.bonusPoints} ✨` } };
+			return { celebration: { kind: 'quest' as const, icon: completed.icon, title: completed.title, points: completed.bonusPoints } };
 		}),
 
 	deleteQuest: async ({ request, locals }) =>

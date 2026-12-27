@@ -2,32 +2,30 @@
 	import { enhance } from '$app/forms';
 	import RewardFields from '#lib/components/RewardFields.svelte';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	let confirmingDelete = $state(false);
+	let confirming = $state(false);
 </script>
 
 <svelte:head>
 	<title>{data.reward.title} · HomeQuest</title>
 </svelte:head>
 
-<a href="/rewards" class="back-link">← Récompenses</a>
-<h1 class="page-title mb-5">{data.reward.iconEmoji} {data.reward.title}</h1>
-
-<SubmitForm action="?/update" error={form?.error} label="Enregistrer">
-	{#key data.reward}
+<div class="app-screen">
+	<PageHeader title={data.reward.title} back="/rewards" />
+	<SubmitForm action="?/update" error={form?.error} label="Enregistrer">
 		<RewardFields initial={data.reward} />
-	{/key}
-</SubmitForm>
-
-<div class="mt-8 border-t-2 border-cream-200 pt-6">
-	{#if confirmingDelete}
-		<form method="POST" action="?/delete" class="flex gap-2" {@attach enhance()}>
-			<button class="btn btn-peach flex-1">Supprimer définitivement</button>
-			<button type="button" class="btn btn-soft" onclick={() => (confirmingDelete = false)}>Annuler</button>
-		</form>
-	{:else}
-		<button class="btn btn-danger w-full" onclick={() => (confirmingDelete = true)}>🗑️ Supprimer</button>
-	{/if}
+	</SubmitForm>
+	<Button variant="ghost" glyph="trash" block onclick={() => (confirming = true)}>Supprimer</Button>
 </div>
+
+<Sheet bind:open={confirming} mascot={data.mascot} title="Supprimer « {data.reward.title} » ?" text="Ses déblocages passés disparaîtront aussi du journal.">
+	<form method="POST" action="?/delete" {@attach enhance()}>
+		<Button type="submit" variant="danger" size="l" block>Supprimer pour de bon</Button>
+	</form>
+	<Button variant="ghost" block onclick={() => (confirming = false)}>Non, on la garde</Button>
+</Sheet>

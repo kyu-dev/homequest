@@ -66,7 +66,7 @@ export function startOfWeek(date: string): string {
 
 export function formatDayLabel(date: string, today: string): string {
 	const diff = daysBetween(today, date);
-	if (diff === 0) return "Aujourd'hui";
+	if (diff === 0) return 'Aujourd’hui';
 	if (diff === -1) return 'Hier';
 	if (diff === 1) return 'Demain';
 	return new Intl.DateTimeFormat('fr-FR', {
@@ -81,7 +81,7 @@ export function formatDueLabel(date: string, today: string): string {
 	const diff = daysBetween(today, date);
 	if (diff < -1) return `En retard de ${-diff} jours`;
 	if (diff === -1) return 'Prévue hier';
-	if (diff === 0) return "Aujourd'hui";
+	if (diff === 0) return 'Aujourd’hui';
 	if (diff === 1) return 'Demain';
 	if (diff < 7) return `Dans ${diff} jours`;
 	return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(

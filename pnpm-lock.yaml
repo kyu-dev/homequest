@@ -194,9 +194,6 @@ importers:
       '@fontsource-variable/gabarito':
         specifier: ^6.0.0
         version: 6.0.0
-      '@fontsource-variable/nunito':
-        specifier: ^6.0.0
-        version: 6.0.0
       '@sveltejs/adapter-cloudflare':
         specifier: ^10.0.0
         version: 10.1.0(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)))(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))(workerd@1.20261217.1)
@@ -784,9 +781,6 @@ packages:
 
   '@fontsource-variable/gabarito@6.0.0':
     resolution: {integrity: sha512-IN/BAAkPkBMyVUvlE+abc/rVHFctQQgOViJtjvDubX369nPmrybDFkXvW9r64W+aVgm+E8Xwr6l3HLo9U6+auA==}
-
-  '@fontsource-variable/nunito@6.0.0':
-    resolution: {integrity: sha512-qByJzvwLcMfSxFI0w32xCHpchUTwcvzn2eKBpR7zz33fpDF6VX828xUqrl7JS0dA+IOEKbXHlmZM9Rszb5kpkg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2223,8 +2217,6 @@ snapshots:
   '@fontsource-variable/figtree@6.0.0': {}
 
   '@fontsource-variable/gabarito@6.0.0': {}
-
-  '@fontsource-variable/nunito@6.0.0': {}
 
   '@img/colour@1.1.0': {}
 

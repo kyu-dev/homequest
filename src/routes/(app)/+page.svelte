@@ -2,192 +2,219 @@
 	import { enhance } from '$app/forms';
 	import { flip } from 'svelte/animate';
 	import { fly, scale } from 'svelte/transition';
-	import FormMessage from '#lib/components/FormMessage.svelte';
-	import Mascot, { type MascotMood } from '#lib/components/Mascot.svelte';
-	import ProgressBar from '#lib/components/ProgressBar.svelte';
-	import TaskCard from '#lib/components/TaskCard.svelte';
-	import { formatTime } from '#lib/dates.ts';
+	import Mascot from '#lib/brand/mascots/Mascot.svelte';
+	import type { MascotMood } from '#lib/brand/mascots/types.ts';
+	import { findMascot } from '#lib/brand/roster.ts';
+	import AppHeader from '#lib/components/AppHeader.svelte';
+	import { formatDueLabel, formatTime } from '#lib/dates.ts';
 	import type { CompletedTask, TaskCardData } from '#lib/types.ts';
+	import Bubble from '#lib/ui/Bubble.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Check from '#lib/ui/Check.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import Progress from '#lib/ui/Progress.svelte';
+	import RewardCard from '#lib/ui/RewardCard.svelte';
+	import TaskCard from '#lib/ui/TaskCard.svelte';
+	import Toast from '#lib/ui/Toast.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
-	let lastCompleted = $state<CompletedTask | null>(null);
-	let pops = $state<{ id: number; x: number; y: number; points: number }[]>([]);
-	let celebrating = $state(false);
+	const TOAST_MS = 6000;
+	const CHEER_MS = 2600;
+
+	let last = $state<CompletedTask | null>(null);
+	let cheering = $state(false);
+	let pendingId = $state<string | null>(null);
+	let undoForm = $state<HTMLFormElement>();
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
-	let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
+	let cheerTimer: ReturnType<typeof setTimeout> | undefined;
 
+	const mascot = $derived(findMascot(data.mascot));
+	const todo = $derived([...data.overdue, ...data.dueToday]);
 	const doneCount = $derived(data.doneToday.length);
-	const plannedCount = $derived(doneCount + data.overdue.length + data.dueToday.length);
-	const remainingCount = $derived(data.overdue.length + data.dueToday.length);
-	const allDone = $derived(plannedCount > 0 && remainingCount === 0);
+	const plannedCount = $derived(doneCount + todo.length);
+	const nothingPlanned = $derived(plannedCount + data.soon.length === 0);
 	const mood: MascotMood = $derived(
-		celebrating ? 'celebrate' : data.overdue.length > 0 ? 'nudge' : allDone ? 'cozy' : 'happy'
+		cheering ? 'cheer' : data.overdue.length > 0 ? 'nudge' : plannedCount > 0 && todo.length === 0 ? 'sleep' : 'happy'
 	);
-	const headline = $derived.by(() => {
-		if (celebrating) return 'Bien joué ! ✨';
-		if (data.overdue.length > 0) return 'On rattrape ensemble ?';
-		if (allDone) return 'Tout est fait, bravo !';
-		if (plannedCount === 0) return 'Journée tranquille';
-		return 'Mission du jour';
-	});
-	const subline = $derived.by(() => {
-		if (data.overdue.length > 0) return `${data.overdue.length} tâche${data.overdue.length > 1 ? 's' : ''} en retard, on s'y met ?`;
-		if (allDone) return 'La maison est toute douce, profitez !';
-		if (remainingCount > 0) return `Encore ${remainingCount} tâche${remainingCount > 1 ? 's' : ''} pour aujourd'hui.`;
-		return 'Rien de prévu, place au cocooning.';
-	});
+	const headline = $derived(todo.length > 0 ? `Encore ${todo.length} aujourd’hui` : doneCount > 0 ? 'Tout est fait' : 'Rien de prévu aujourd’hui');
 
-	function showUndoToast(completed: CompletedTask) {
-		lastCompleted = completed;
-		celebrating = true;
-		clearTimeout(celebrateTimer);
-		celebrateTimer = setTimeout(() => (celebrating = false), 2600);
+	function celebrate(completed: CompletedTask) {
+		last = completed;
+		cheering = true;
+		clearTimeout(cheerTimer);
 		clearTimeout(toastTimer);
-		toastTimer = setTimeout(() => (lastCompleted = null), 6000);
+		cheerTimer = setTimeout(() => (cheering = false), CHEER_MS);
+		toastTimer = setTimeout(() => (last = null), TOAST_MS);
 	}
 
-	function spawnPop(origin: DOMRect, points: number) {
-		const id = Date.now() + Math.random();
-		pops.push({ id, x: origin.left + origin.width / 2, y: origin.top, points });
-		setTimeout(() => (pops = pops.filter((pop) => pop.id !== id)), 900);
-	}
+	const complete = (task: TaskCardData) =>
+		enhance(() => {
+			pendingId = task.id;
+			navigator.vibrate?.(15);
+			return async ({ result, update }) => {
+				await update();
+				pendingId = null;
+				if (result.type === 'success' && result.data?.completed) celebrate(result.data.completed as CompletedTask);
+			};
+		});
 
-	const undo = enhance(() => async ({ update }) => {
-		lastCompleted = null;
-		await update();
+	const undo = enhance(({ formData }) => {
+		pendingId = String(formData.get('completionId'));
+		last = null;
+		cheering = false;
+		return async ({ update }) => {
+			await update();
+			pendingId = null;
+		};
 	});
 </script>
 
 <svelte:head>
-	<title>Aujourd'hui · HomeQuest</title>
+	<title>Aujourd’hui · HomeQuest</title>
 </svelte:head>
 
-{#snippet group(title: string, tasks: TaskCardData[], tone: 'overdue' | 'default' | 'soon')}
-	{#if tasks.length > 0}
-		<section class="mb-7">
-			<h2 class="section-title">
-				<span class={['size-2 rounded-full', tone === 'overdue' ? 'bg-peach-500' : tone === 'soon' ? 'bg-lavender-400' : 'bg-sage-500']}></span>
-				{title}
-				<span class="rounded-full bg-cream-200/80 px-2 py-0.5 tracking-normal text-charcoal-soft">{tasks.length}</span>
-			</h2>
-			<ul class="flex flex-col gap-3">
-				{#each tasks as task (task.id)}
-					<li animate:flip={{ duration: 300 }} out:scale={{ duration: 200, start: 0.9 }}>
-						<TaskCard {task} today={data.today} {tone} onCompleted={showUndoToast} onPop={spawnPop} />
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+{#snippet taskItem(task: TaskCardData, detail: string, late?: string)}
+	{const pending = $derived(pendingId === task.id)}
+	<TaskCard title={task.title} {detail} {late} object={task.icon} points={task.points} done={pending}>
+		{#snippet control()}
+			<form method="POST" action="?/complete" {@attach complete(task)}>
+				<input type="hidden" name="taskId" value={task.id} />
+				<Check type="submit" checked={pending} disabled={pending} label="Marquer « {task.title} » comme faite" />
+			</form>
+		{/snippet}
+	</TaskCard>
 {/snippet}
 
-<section class="card relative mb-5 overflow-hidden border-lavender-200/70 bg-linear-to-br from-lavender-100 via-white to-sage-100/70 p-5">
-	<span class="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-honey-100/70 blur-2xl"></span>
-	<div class="relative flex items-center gap-3">
-		<Mascot {mood} size={92} class="-my-2 -ml-1" />
-		<div class="min-w-0 flex-1">
-			<p class="text-xs font-black tracking-wide text-lavender-600 uppercase">Coucou {data.member.name} !</p>
-			<h1 class="text-[1.4rem] leading-tight font-black tracking-tight">{headline}</h1>
-			<p class="mt-0.5 text-sm leading-snug font-semibold text-charcoal-soft">{subline}</p>
-		</div>
+<div class="top">
+	<AppHeader {data} />
+	<div class="scene">
+		<Mascot name={mascot.name} {mood} size={136} />
+		<Bubble>{mascot.lines[mood]}</Bubble>
 	</div>
 	{#if plannedCount > 0}
-		<div class="relative mt-4 flex items-center gap-3">
-			<div class="flex-1"><ProgressBar value={doneCount} max={plannedCount} label="Progression du jour" /></div>
-			<span class="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-black text-sage-700 shadow-(--shadow-soft)">{doneCount}/{plannedCount}</span>
+		<div class="day">
+			<Progress value={doneCount} max={plannedCount} size="l" label="Progression du jour" />
+			<b>{doneCount}/{plannedCount}</b>
 		</div>
 	{/if}
-</section>
+</div>
 
-{#if data.pinnedReward}
-	{const reward = $derived(data.pinnedReward)}
-	{const balance = $derived(data.household.pointsBalance)}
-	{const unlocked = $derived(balance >= reward.costPoints)}
-	{const percent = $derived(Math.min(100, Math.round((balance / reward.costPoints) * 100)))}
-	<a href="/rewards" class={['card mb-7 block border-honey-400/50 bg-linear-to-br from-honey-100 to-white p-4 transition-transform active:scale-[0.99]', unlocked && 'ring-4 ring-honey-400/30']}>
-		<div class="mb-3 flex items-center gap-3">
-			<span class={['tile size-12 bg-white text-[1.75rem]', unlocked && 'animate-wiggle']}>{reward.iconEmoji}</span>
-			<div class="min-w-0 flex-1">
-				<p class="text-[11px] font-black tracking-wide text-honey-600 uppercase">📌 Objectif commun</p>
-				<p class="truncate text-lg leading-tight font-black">{reward.title}</p>
-			</div>
-			<span class="shrink-0 text-2xl font-black text-honey-600">{percent}%</span>
-		</div>
-		<ProgressBar value={Math.min(balance, reward.costPoints)} max={reward.costPoints} tone="honey" size="lg" label="Progression vers {reward.title}" />
-		<p class="mt-2 flex justify-between text-xs font-extrabold">
-			{#if unlocked}
-				<span class="text-sage-700">C'est débloquable, allez-y ! 🎉</span>
-			{:else}
-				<span class="text-charcoal-soft">Encore {reward.costPoints - balance} ✨</span>
-			{/if}
-			<span class="text-honey-600">{Math.min(balance, reward.costPoints)}/{reward.costPoints} ✨</span>
-		</p>
-	</a>
-{/if}
+<div class="lists">
+	{#if form?.error}<Notice>{form.error}</Notice>{/if}
 
-<FormMessage error={form?.error} />
-
-{@render group('En retard', data.overdue, 'overdue')}
-{@render group("Aujourd'hui", data.dueToday, 'default')}
-{@render group('Bientôt', data.soon, 'soon')}
-
-{#if data.overdue.length + data.dueToday.length + data.soon.length === 0}
-	<div class="card mb-7 flex flex-col items-center px-6 py-7 text-center">
-		<Mascot mood="cozy" size={88} />
-		<p class="mt-2 text-lg font-black">Rien de prévu pour l'instant</p>
-		<p class="text-sm font-semibold text-charcoal-soft">Ajoutez vos premières tâches de la maison.</p>
-		<a href="/tasks/new" class="btn btn-primary mt-4">Créer une tâche</a>
-	</div>
-{/if}
-
-{#if data.doneToday.length > 0}
-	<section class="mb-6">
-		<h2 class="section-title"><span class="size-2 rounded-full bg-honey-400"></span>Déjà fait aujourd'hui</h2>
-		<ul class="flex flex-col gap-2">
-			{#each data.doneToday as completion (completion.id)}
-				<li class="flex items-center gap-3 rounded-2xl border border-cream-200/70 bg-white/60 px-3 py-2.5" in:fly={{ y: -8 }}>
-					<span class="tile size-9 bg-sage-100 text-lg">{completion.iconEmoji}</span>
-					<div class="min-w-0 flex-1">
-						<p class="truncate text-sm font-extrabold text-charcoal-soft line-through decoration-sage-500 decoration-2">{completion.title}</p>
-						<p class="text-xs font-bold text-charcoal-soft">
-							{completion.memberEmoji ?? '👤'} {completion.memberName ?? 'Ancien membre'} · {formatTime(completion.completedAt, data.household.timezone)} · +{completion.pointsAwarded} ✨
-						</p>
-					</div>
-					{#if completion.undoable}
-						<form method="POST" action="?/undo" {@attach undo}>
-							<input type="hidden" name="completionId" value={completion.id} />
-							<button class="btn btn-soft btn-sm">Annuler</button>
-						</form>
-					{/if}
-				</li>
+	{#if nothingPlanned}
+		<EmptyState title="La liste est vide" text="Ajoutez une première tâche, elle reviendra ici chaque fois qu’il faut la faire.">
+			<Button href="/tasks/new" glyph="plus">Créer une tâche</Button>
+		</EmptyState>
+	{:else}
+		<section class="stack">
+			<h1 class="section-title">{headline}</h1>
+			{#each todo as task (task.id)}
+				<div animate:flip={{ duration: 280 }} out:scale={{ duration: 180, start: 0.94 }}>
+					{@render taskItem(task, task.recurrenceLabel, task.nextDueOn < data.today ? formatDueLabel(task.nextDueOn, data.today) : undefined)}
+				</div>
 			{/each}
-		</ul>
-	</section>
-{/if}
+		</section>
+	{/if}
 
-{#if lastCompleted}
-	<div
-		class="fixed inset-x-4 bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+5.5rem)] z-40 mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-charcoal px-4 py-3 text-white shadow-(--shadow-float)"
-		transition:fly={{ y: 24, duration: 250 }}
-		role="status"
-	>
-		<p class="min-w-0 flex-1 truncate text-sm font-bold">« {lastCompleted.title} » faite · +{lastCompleted.points} ✨</p>
-		<form method="POST" action="?/undo" {@attach undo}>
-			<input type="hidden" name="completionId" value={lastCompleted.completionId} />
-			<button class="text-sm font-black text-honey-400">Annuler</button>
+	{#if data.pinnedReward}
+		{const reward = $derived(data.pinnedReward)}
+		<RewardCard title={reward.title} object={reward.icon} cost={reward.costPoints} balance={data.household.pointsBalance} href="/rewards" pinned>
+			{#snippet action()}<Button variant="spark" size="s" block href="/rewards">C’est dans la poche</Button>{/snippet}
+		</RewardCard>
+	{/if}
+
+	{#if data.doneToday.length > 0}
+		<section class="stack">
+			<h2 class="section-title">Fait aujourd’hui</h2>
+			{#each data.doneToday as completion (completion.id)}
+				<div animate:flip={{ duration: 280 }}>
+					<TaskCard
+						title={completion.title}
+						detail="{completion.memberName ?? 'Ancien membre'}, {formatTime(completion.completedAt, data.household.timezone)}"
+						object={completion.icon}
+						points={completion.pointsAwarded}
+						done
+					>
+						{#snippet control()}
+							<form method="POST" action="?/undo" {@attach undo}>
+								<input type="hidden" name="completionId" value={completion.id} />
+								<Check type="submit" checked disabled={!completion.undoable || pendingId === completion.id} label="Annuler « {completion.title} »" />
+							</form>
+						{/snippet}
+					</TaskCard>
+				</div>
+			{/each}
+		</section>
+	{/if}
+
+	{#if data.soon.length > 0}
+		<section class="stack">
+			<h2 class="section-title">Bientôt</h2>
+			{#each data.soon as task (task.id)}
+				<div animate:flip={{ duration: 280 }} out:scale={{ duration: 180, start: 0.94 }}>
+					{@render taskItem(task, formatDueLabel(task.nextDueOn, data.today))}
+				</div>
+			{/each}
+		</section>
+	{/if}
+</div>
+
+{#if last}
+	{const completed = $derived(last)}
+	<div class="toast" transition:fly={{ y: 30, duration: 260 }}>
+		<form method="POST" action="?/undo" bind:this={undoForm} {@attach undo}>
+			<input type="hidden" name="completionId" value={completed.completionId} />
+			<Toast mascot={mascot.name} action="Annuler" onaction={() => undoForm?.requestSubmit()}>{completed.title}, +{completed.points}</Toast>
 		</form>
 	</div>
 {/if}
 
-{#each pops as pop (pop.id)}
-	<span
-		class="pointer-events-none fixed z-50 animate-pop text-2xl font-black whitespace-nowrap text-honey-600 drop-shadow-sm"
-		style:left="{pop.x}px"
-		style:top="{pop.y}px"
-		aria-hidden="true"
-	>
-		+{pop.points} ✨
-	</span>
-{/each}
+<style>
+	.top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		padding: calc(env(safe-area-inset-top) + 14px) 16px 18px;
+		border-radius: 0 0 34px 34px;
+		background: linear-gradient(var(--scene-from), var(--scene-to));
+	}
+
+	.scene {
+		display: grid;
+		grid-template-columns: 136px minmax(0, 1fr);
+		align-items: center;
+		gap: 14px;
+	}
+
+	.day {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 9px 14px 9px 10px;
+		border-radius: var(--radius-full);
+		background: var(--surface);
+		color: var(--ink);
+		font: 800 1.0625rem/1 var(--type-display);
+	}
+
+	.lists {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 26px;
+		padding: 22px 16px 28px;
+	}
+
+	.toast {
+		position: fixed;
+		z-index: 40;
+		right: 14px;
+		bottom: calc(env(safe-area-inset-bottom) + 84px);
+		left: 14px;
+		max-width: 452px;
+		margin: 0 auto;
+	}
+</style>

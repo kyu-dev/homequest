@@ -2,7 +2,7 @@ export type TaskCardData = {
 	id: string;
 	title: string;
 	room: string;
-	iconEmoji: string;
+	icon: string;
 	points: number;
 	nextDueOn: string;
 	recurrenceLabel: string;

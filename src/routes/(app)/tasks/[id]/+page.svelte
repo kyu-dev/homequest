@@ -1,52 +1,40 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import FormMessage from '#lib/components/FormMessage.svelte';
+	import SubmitForm from '#lib/components/SubmitForm.svelte';
 	import TaskForm from '#lib/components/TaskForm.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	let confirmingDelete = $state(false);
-	let submitting = $state(false);
-
-	const submit = enhance(() => {
-		submitting = true;
-		return async ({ update }) => {
-			await update({ reset: false });
-			submitting = false;
-		};
-	});
+	let confirming = $state(false);
 </script>
 
 <svelte:head>
 	<title>{data.task.title} · HomeQuest</title>
 </svelte:head>
 
-<a href="/tasks" class="back-link">← Tâches</a>
-<h1 class="page-title mb-5">{data.task.iconEmoji} {data.task.title}</h1>
+<div class="app-screen">
+	<PageHeader title={data.task.title} back="/tasks" />
+	{#if form && 'success' in form}<Notice tone="good">{form.success}</Notice>{/if}
 
-{#if form?.success}
-	<p class="mb-4 rounded-2xl bg-sage-100 px-4 py-3 text-sm font-bold text-sage-700">{form.success}</p>
-{/if}
+	<SubmitForm action="?/update" error={form && 'error' in form ? form.error : null} label="Enregistrer">
+		<TaskForm initial={data.task} dueLabel="Prochaine fois" />
+	</SubmitForm>
 
-<form method="POST" action="?/update" class="flex flex-col gap-5" {@attach submit}>
-	{#key data.task}
-		<TaskForm initial={data.task} dueLabel="Prochaine échéance" />
-	{/key}
-	<FormMessage error={form?.error} />
-	<button class="btn btn-primary text-lg" disabled={submitting}>Enregistrer</button>
-</form>
-
-<div class="mt-8 flex flex-col gap-3 border-t-2 border-cream-200 pt-6">
-	<form method="POST" action="?/toggleActive" {@attach enhance()}>
-		<button class="btn btn-soft w-full">{data.task.active ? '📦 Archiver' : '♻️ Réactiver'}</button>
-	</form>
-	{#if confirmingDelete}
-		<form method="POST" action="?/delete" class="flex gap-2" {@attach enhance()}>
-			<button class="btn btn-peach flex-1">Supprimer définitivement</button>
-			<button type="button" class="btn btn-soft" onclick={() => (confirmingDelete = false)}>Annuler</button>
+	<div class="stack">
+		<form method="POST" action="?/toggleActive" {@attach enhance()}>
+			<Button type="submit" variant="secondary" block>{data.task.active ? 'Archiver' : 'Réactiver'}</Button>
 		</form>
-		<p class="px-1 text-xs font-semibold text-charcoal-soft">L'historique de cette tâche sera aussi supprimé. Archive-la pour le garder.</p>
-	{:else}
-		<button class="btn btn-danger w-full" onclick={() => (confirmingDelete = true)}>🗑️ Supprimer</button>
-	{/if}
+		<Button variant="ghost" glyph="trash" block onclick={() => (confirming = true)}>Supprimer</Button>
+	</div>
 </div>
+
+<Sheet bind:open={confirming} mascot={data.mascot} title="Supprimer « {data.task.title} » ?" text="Son historique partira avec elle. Archive-la si tu veux le garder.">
+	<form method="POST" action="?/delete" {@attach enhance()}>
+		<Button type="submit" variant="danger" size="l" block>Supprimer pour de bon</Button>
+	</form>
+	<Button variant="ghost" block onclick={() => (confirming = false)}>Non, on la garde</Button>
+</Sheet>
