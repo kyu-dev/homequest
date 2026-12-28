@@ -51,5 +51,5 @@ CREATE TABLE `verification` (
 );
 --> statement-breakpoint
 CREATE INDEX `verification_identifier_idx` ON `verification` (`identifier`);--> statement-breakpoint
-ALTER TABLE `members` ADD `user_id` text REFERENCES user(id);--> statement-breakpoint
+ALTER TABLE `members` ADD `user_id` text REFERENCES user(id) ON DELETE set null;--> statement-breakpoint
 CREATE UNIQUE INDEX `members_user_idx` ON `members` (`user_id`);

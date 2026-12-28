@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { MAX_MEMBERS } from '@homequest/domain';
-import { connect, openHousehold, signUpUser, type Client } from '../../../test/household.ts';
+import { connect, db, openHousehold, signUpUser, type Client } from '../../../test/household.ts';
+import { households, members, user } from '../../lib/db/schema.ts';
 
 const read = async (client: Client) => (await client.api.household.$get()).json();
 const add = (client: Client, name: string) => client.api.household.members.$post({ json: { name } });
@@ -107,5 +109,22 @@ describe('creating a household', () => {
 
 	it('needs a session', async () => {
 		expect((await connect().api.household.$post({ json: cabin })).status).toBe(401);
+	});
+});
+
+describe('the account link', () => {
+	it('nulls the member link when the account is deleted, keeping the household', async () => {
+		const { alex, id: householdId } = await openHousehold({ points: 42 });
+		const member = await db.query.members.findFirst({ where: eq(members.id, alex.id) });
+		const userId = member?.userId;
+		expect(userId).toBeTypeOf('string');
+
+		await db.delete(user).where(eq(user.id, userId ?? ''));
+
+		const after = await db.query.members.findFirst({ where: eq(members.id, alex.id) });
+		expect(after?.userId).toBeNull();
+		expect(after?.name).toBe('Alex');
+		const household = await db.query.households.findFirst({ where: eq(households.id, householdId) });
+		expect(household).toMatchObject({ name: 'La cabane', pointsBalance: 42 });
 	});
 });
