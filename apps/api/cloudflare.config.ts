@@ -23,10 +23,6 @@ export default defineConfig(({ mode }) => {
 			compatibilityDate: '2026-12-01',
 			workersDev: true,
 			previewUrls: false,
-			assets: {
-				notFoundHandling: 'single-page-application',
-				runWorkerFirst: ['/api/*', '/join/*']
-			},
 			env: {
 				DB: bindings.d1({ name: environment.databaseName, id: environment.databaseId }),
 				SESSION_SECRET: bindings.secret(),

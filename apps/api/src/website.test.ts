@@ -1,12 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
 import { openHousehold } from '../test/household.ts';
-import { joinPage } from './join-page.ts';
+import { website } from './website.ts';
 
 const spa = '<!doctype html><html><head><title>HomeQuest</title></head><body></body></html>';
 const ASSETS = { ...env.ASSETS, fetch: async () => new Response(spa, { headers: { 'Content-Type': 'text/html' } }) };
 
-const open = (token: string) => joinPage.request(`https://homequest.test/join/${token}`, {}, { ...env, ASSETS });
+const visit = (path: string) => website.request(`https://homequest.test${path}`, {}, { ...env, ASSETS });
+const open = (token: string) => visit(`/join/${token}`);
 
 it('shows who invites in the link preview, with escaped names', async () => {
 	const { alex, sam } = await openHousehold({ names: ['Alex "<script>', 'Sam'] });
@@ -30,4 +31,12 @@ it('serves the plain app when the link is dead', async () => {
 	const response = await open('unknown');
 	expect(response.status).toBe(200);
 	expect(await response.text()).toBe(spa);
+});
+
+it('opens the app on any screen address', async () => {
+	expect(await (await visit('/tasks/new')).text()).toBe(spa);
+});
+
+it('never answers a missing script with the app page', async () => {
+	expect((await visit('/_app/immutable/chunks/gone.js')).status).toBe(404);
 });

@@ -8,9 +8,9 @@ import { validate } from './lib/validate.ts';
 
 const PITCH = 'Partagez les tâches de la maison, remplissez la cagnotte à deux, puis faites-vous plaisir.';
 
-export const joinPage = new Hono<{ Bindings: Bindings }>();
+export const website = new Hono<{ Bindings: Bindings }>();
 
-joinPage.get('/join/:token', validate('param', inviteParam), async (c) => {
+website.get('/join/:token', validate('param', inviteParam), async (c) => {
 	const { origin } = new URL(c.req.url);
 	const [page, invite] = await Promise.all([c.env.ASSETS.fetch(origin), describeInvite(openDb(c.env.DB), c.req.valid('param').token, null)]);
 
@@ -26,4 +26,6 @@ joinPage.get('/join/:token', validate('param', inviteParam), async (c) => {
 	return new HTMLRewriter().on('head', { element: (head) => void head.append(String(preview), { html: true }) }).transform(response);
 });
 
-joinPage.all('*', (c) => c.env.ASSETS.fetch(c.req.raw));
+website.get('/_app/*', (c) => c.text('Not found', 404, { 'Cache-Control': 'no-store' }));
+
+website.get('*', (c) => c.env.ASSETS.fetch(new URL(c.req.url).origin));
