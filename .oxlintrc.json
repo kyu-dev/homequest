@@ -1,0 +1,27 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "vitest"],
+	"categories": { "correctness": "error" },
+	"rules": {
+		"typescript/no-explicit-any": "error"
+	},
+	"overrides": [
+		{
+			"files": ["apps/mobile/src/lib/ui/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"regex": "/(api|native|components)/|^@homequest/api|^@capacitor",
+								"message": "UI components only know lib/brand and pure types, not even types from api, native or components."
+							}
+						]
+					}
+				]
+			}
+		}
+	],
+	"ignorePatterns": ["apps/api/migrations"]
+}

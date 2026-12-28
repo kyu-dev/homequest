@@ -1,0 +1,9 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"singleQuote": true,
+	"trailingComma": "none",
+	"printWidth": 120,
+	"svelte": true,
+	"ignorePatterns": ["apps/api/migrations", "pnpm-lock.yaml"]
+}

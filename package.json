@@ -8,6 +8,8 @@
 		"build": "pnpm --filter @homequest/mobile build && pnpm --filter @homequest/api build",
 		"build:staging": "pnpm --filter @homequest/mobile build && pnpm --filter @homequest/api build:staging",
 		"preview": "pnpm --filter @homequest/api preview",
+		"format": "oxfmt",
+		"lint": "oxlint",
 		"typecheck": "pnpm -r typecheck",
 		"arch:check": "depcruise packages apps --config .dependency-cruiser.mjs && sh scripts/check-source.sh",
 		"test": "pnpm -r test",
@@ -20,6 +22,8 @@
 	},
 	"devDependencies": {
 		"dependency-cruiser": "^18.9.1",
+		"oxfmt": "^0.84.0",
+		"oxlint": "^1.99.0",
 		"svelte": "^5.57.3",
 		"typescript": "catalog:"
 	},

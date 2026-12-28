@@ -11,7 +11,7 @@ const digest = async (bytes: Uint8Array<ArrayBuffer>) => new Uint8Array(await cr
 
 function derInteger(bytes: Uint8Array): number[] {
 	const start = bytes.findIndex((byte) => byte !== 0);
-	const digits = [...bytes.slice(start)];
+	const digits = Array.from(bytes.subarray(start));
 	if ((digits[0] ?? 0) & 0x80) digits.unshift(0);
 	return [0x02, digits.length, ...digits];
 }
