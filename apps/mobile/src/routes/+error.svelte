@@ -4,7 +4,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 
-	const missing = $derived(page.status === 404);
+	const title = $derived(page.status === 404 ? 'Rien à cette adresse' : 'Ça a coincé');
 </script>
 
 <svelte:head>
@@ -12,12 +12,7 @@
 </svelte:head>
 
 <main>
-	<EmptyState
-		mascot={page.data.mascot ?? DEFAULT_MASCOT}
-		mood="nudge"
-		title={missing ? 'Rien à cette adresse' : 'Ça a coincé de notre côté'}
-		text={missing ? 'La page a peut-être été supprimée ou rangée ailleurs.' : 'Réessaie dans un instant.'}
-	>
+	<EmptyState mascot={page.data.mascot ?? DEFAULT_MASCOT} mood="nudge" {title} text={page.error?.message ?? ''}>
 		<Button href="/">Retour à l’accueil</Button>
 	</EmptyState>
 </main>

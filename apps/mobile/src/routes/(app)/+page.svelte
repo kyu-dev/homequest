@@ -4,7 +4,7 @@
 	import { flip } from 'svelte/animate';
 	import { fly, scale } from 'svelte/transition';
 	import { createAction } from '#lib/api/action.svelte.ts';
-	import { api, send } from '#lib/api/client.ts';
+	import { api, isServerUp, send } from '#lib/api/client.ts';
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import type { MascotMood } from '#lib/brand/mascots/types.ts';
 	import { findMascot } from '#lib/brand/roster.ts';
@@ -86,9 +86,13 @@
 	});
 
 	const failure = $derived(complete.error ?? undo.error);
+
+	async function refreshOnReturn() {
+		if (document.visibilityState === 'visible' && (await isServerUp())) await refreshAll();
+	}
 </script>
 
-<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && refreshAll()} />
+<svelte:document onvisibilitychange={refreshOnReturn} />
 
 <svelte:head>
 	<title>Aujourd’hui · HomeQuest</title>

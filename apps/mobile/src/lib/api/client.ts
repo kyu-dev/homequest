@@ -1,7 +1,7 @@
 import type { AppType } from '@homequest/api';
 import { error, redirect } from '@sveltejs/kit';
 import { hc, type ClientResponse } from 'hono/client';
-import { FriendlyError } from '#lib/errors.ts';
+import { FriendlyError, OFFLINE_MESSAGE } from '#lib/errors.ts';
 import { forgetToken, readToken } from './session.ts';
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? '';
@@ -32,10 +32,17 @@ async function readError(response: { json(): Promise<unknown> }): Promise<string
 
 export async function send<T>(request: Promise<ClientResponse<T, number, 'json'>>): Promise<T> {
 	const response = await request.catch(() => {
-		throw new ApiError(503, 'Pas de connexion. Réessaie dans un instant.');
+		throw new ApiError(503, OFFLINE_MESSAGE);
 	});
 	if (!response.ok) throw new ApiError(response.status, await readError(response));
 	return response.json();
+}
+
+export function isServerUp(): Promise<boolean> {
+	return api.household.$get().then(
+		({ status }) => status < 500,
+		() => false
+	);
 }
 
 export async function load<T>(request: () => Promise<ClientResponse<T, number, 'json'>>): Promise<T> {

@@ -4,7 +4,15 @@ const KEY = 'hq_session';
 
 let token: Promise<string | null> | undefined;
 
-export const readToken = () => (token ??= readSecret(KEY));
+export function readToken(): Promise<string | null> {
+	if (token) return token;
+	const reading = readSecret(KEY);
+	token = reading;
+	reading.catch(() => {
+		if (token === reading) token = undefined;
+	});
+	return reading;
+}
 
 export async function saveToken(value: string) {
 	token = Promise.resolve(value);

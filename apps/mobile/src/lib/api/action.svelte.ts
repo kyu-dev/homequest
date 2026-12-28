@@ -2,7 +2,7 @@ import { refreshAll } from '$app/navigation';
 import { describeFailure } from '#lib/errors.ts';
 import { ApiError } from './client.ts';
 
-const STALE_SCREEN = [401, 404, 409];
+const STALE_SCREEN = [401, 403, 404, 409];
 
 export function createAction<Args extends unknown[]>(run: (...args: Args) => Promise<void>) {
 	let pending = $state(false);
