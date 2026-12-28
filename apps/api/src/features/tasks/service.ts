@@ -177,17 +177,23 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 	if (!completion) throw new HTTPException(404, { message: 'Complétion introuvable.' });
 	if (!canUndo(completion.completedAt)) throw new HTTPException(409, { message: 'Trop tard pour annuler cette complétion.' });
 
-	const latest = await findLatestCompletion(db, completion.taskId);
-	if (latest?.id !== completion.id) throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
-
-	const recorded = exists(db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, completion.id)));
-	await db.batch([
+	const isLatest = exists(
+		db
+			.select({ id: tasks.id })
+			.from(tasks)
+			.where(and(eq(tasks.id, completion.taskId), sql`${lastCompletionId} is ${completion.id}`))
+	);
+	const [, , undone] = await db.batch([
 		db
 			.update(tasks)
 			.set({ nextDueOn: completion.previousDueOn, active: true })
-			.where(and(eq(tasks.id, completion.taskId), recorded)),
-		addPoints(db, household.id, -completion.pointsAwarded, recorded),
-		db.delete(taskCompletions).where(eq(taskCompletions.id, completion.id))
+			.where(and(eq(tasks.id, completion.taskId), isLatest)),
+		addPoints(db, household.id, -completion.pointsAwarded, isLatest),
+		db
+			.delete(taskCompletions)
+			.where(and(eq(taskCompletions.id, completion.id), isLatest))
+			.returning({ id: taskCompletions.id })
 	]);
+	if (undone.length === 0) throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
 	await refreshStreak(db, household.id);
 }

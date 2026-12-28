@@ -176,6 +176,19 @@ describe('undoing a completion', () => {
 		expect(await readPot()).toBe(20);
 	});
 
+	it('keeps the points and the due date in line when the other partner completes the next round meanwhile', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const first = await (await complete(alex.client, id)).json();
+		wait(HOUR_MS);
+
+		await Promise.all([undo(alex.client, first.completionId), complete(sam.client, id, first.completionId)]);
+
+		const completions = await db.$count(taskCompletions, eq(taskCompletions.taskId, id));
+		expect(await readPot()).toBe(completions * 10);
+		expect((await readTask(alex.client, id)).nextDueOn).toBe(completions === 0 ? '2026-03-10' : '2026-03-11');
+	});
+
 	it('never leaves a negative pot when the points are already spent', async () => {
 		const { alex, readPot } = await openHousehold();
 		const id = await addTask(alex.client);
