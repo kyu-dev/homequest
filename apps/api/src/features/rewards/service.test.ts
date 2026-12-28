@@ -179,6 +179,24 @@ describe('isolation between households', () => {
 		expect([await a.readPot(), await b.readPot()]).toEqual([500, 500]);
 	});
 
+	it('never shows the pinned reward of household A to household B', async () => {
+		const [a, b] = [await openHousehold(), await openHousehold()];
+		await pin(a.alex.client, await addReward(a.alex.client), true);
+
+		expect(await readPinned(b.alex.client)).toBeNull();
+	});
+
+	it('keeps the pinned reward of household A whatever household B pins', async () => {
+		const [a, b] = [await openHousehold(), await openHousehold()];
+		const pinnedByA = await addReward(a.alex.client);
+		await pin(a.alex.client, pinnedByA, true);
+
+		expect((await pin(b.alex.client, pinnedByA, false)).status).toBe(404);
+		await pin(b.alex.client, await addReward(b.alex.client), true);
+
+		expect(await readPinned(a.alex.client)).toMatchObject({ id: pinnedByA, pinned: true });
+	});
+
 	it('answers nothing without a session', async () => {
 		expect((await connect().api.rewards.$get()).status).toBe(401);
 	});

@@ -186,6 +186,29 @@ describe('an invite link', () => {
 		expect(response.status).toBe(409);
 	});
 
+	it('refuses a passkey request made for another purpose', async () => {
+		const { client, samId } = await createCabin();
+		const token = await invite(client, samId);
+		const registration = await requestRegistration(connect(), { purpose: 'create', household: cabin }, await createAuthenticator());
+
+		const response = await connect().api.auth.invites[':token'].accept.$post({ param: { token }, json: { ...registration, profile: samProfile } });
+
+		expect([response.status, await response.json()]).toEqual([400, { error: 'La demande a expiré, réessaie.' }]);
+		expect(await db.$count(passkeys, eq(passkeys.memberId, samId))).toBe(0);
+	});
+
+	it('refuses a passkey request made for another member', async () => {
+		const { client, samId } = await createCabin();
+		const { id: louId } = await (await client.api.household.members.$post({ json: { name: 'Lou' } })).json();
+		const [samToken, louToken] = [await invite(client, samId), await invite(client, louId)];
+		const registration = await requestRegistration(connect(), { purpose: 'join', token: louToken, profile: samProfile }, await createAuthenticator());
+
+		const response = await connect().api.auth.invites[':token'].accept.$post({ param: { token: samToken }, json: { ...registration, profile: samProfile } });
+
+		expect([response.status, await response.json()]).toEqual([400, { error: 'Vérification impossible, réessaie.' }]);
+		expect(await db.$count(passkeys, eq(passkeys.memberId, samId))).toBe(0);
+	});
+
 	it('cannot be created for a member of another household', async () => {
 		const a = await openHousehold();
 		const b = await openHousehold();
@@ -195,12 +218,15 @@ describe('an invite link', () => {
 
 describe('a device added by link', () => {
 	async function addDevice() {
-		const { client, device } = await createCabin();
+		const { client, samId } = await createCabin();
 		const { member } = await (await client.api.household.$get()).json();
-		const token = await invite(client, member.id);
+		return { trusted: client, memberId: member.id, samId, ...(await linkDevice(client, member.id)) };
+	}
+
+	async function linkDevice(client: Client, memberId: string, profile?: JoinProfileInput) {
 		const added = await createAuthenticator();
-		const session = await (await accept(token, added)).json();
-		return { trusted: client, device, added, newClient: connect(session.token) };
+		const session = await (await accept(await invite(client, memberId), added, profile)).json();
+		return { added, newClient: connect(session.token) };
 	}
 
 	const listDevices = async (client: Client) => (await (await client.api.auth.account.devices.$get()).json()).devices;
@@ -221,6 +247,30 @@ describe('a device added by link', () => {
 		await review(trusted, added.id, 'trust');
 		expect(await listDevices(trusted)).toEqual([]);
 		expect((await newClient.api.household.$get()).status).toBe(200);
+	});
+
+	it('is neither shown to another member nor in their hands', async () => {
+		const { trusted, added, newClient, samId } = await addDevice();
+		const { newClient: sam } = await linkDevice(trusted, samId, samProfile);
+
+		expect(await listDevices(sam)).toEqual([]);
+		expect((await review(sam, added.id, 'evict')).status).toBe(409);
+
+		expect((await newClient.api.household.$get()).status).toBe(200);
+		expect(await listDevices(trusted)).toMatchObject([{ id: added.id }]);
+	});
+
+	it('can review other devices only after 7 days', async () => {
+		const { trusted, newClient, memberId } = await addDevice();
+		const { added: latest } = await linkDevice(trusted, memberId);
+
+		wait(7 * DAY_MS);
+		expect(await listDevices(newClient)).toEqual([]);
+		expect((await review(newClient, latest.id, 'evict')).status).toBe(409);
+
+		wait(1);
+		expect(await listDevices(newClient)).toMatchObject([{ id: latest.id }]);
+		expect((await review(newClient, latest.id, 'evict')).status).toBe(200);
 	});
 
 	it('cannot review itself nor register another passkey', async () => {
