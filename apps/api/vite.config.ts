@@ -1,0 +1,9 @@
+import { cloudflare } from '@cloudflare/vite-plugin';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+	plugins: [cloudflare()],
+	publicDir: '../mobile/build',
+	server: { port: 8787, strictPort: true },
+	preview: { port: 8787, strictPort: true }
+});

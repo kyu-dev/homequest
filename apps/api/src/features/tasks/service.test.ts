@@ -1,0 +1,231 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import type { TaskInput } from '@homequest/domain';
+import { connect, db, dishes, openHousehold, type Client } from '../../../test/household.ts';
+import { taskCompletions } from '../../lib/db/schema.ts';
+
+const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
+const HOUR_MS = 60 * 60 * 1000;
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: TUESDAY_NOON });
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+const wait = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+async function addTask(client: Client, changes: Partial<TaskInput> = {}) {
+	const response = await client.api.tasks.$post({ json: { ...dishes, ...changes } });
+	expect(response.status).toBe(201);
+	return (await response.json()).id;
+}
+
+const readTask = async (client: Client, id: string) => (await (await client.api.tasks[':id'].$get({ param: { id } })).json()).task;
+const readDay = async (client: Client) => (await client.api.tasks.today.$get()).json();
+const readStreak = async (client: Client) => (await (await client.api.household.$get()).json()).household.streak;
+
+const complete = (client: Client, id: string, lastCompletionId: string | null = null) =>
+	client.api.tasks[':id'].complete.$post({ param: { id }, json: { lastCompletionId } });
+
+const undo = (client: Client, id: string) => client.api.tasks.completions[':id'].$delete({ param: { id } });
+
+describe('completing a task', () => {
+	it('credits the pot, starts the streak and plans the next time', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { recurrence: { type: 'every_n_days', interval: 3 } });
+
+		expect(await (await complete(alex.client, id)).json()).toMatchObject({ title: 'Vaisselle', points: 10, credited: true });
+
+		expect(await readPot()).toBe(10);
+		expect((await readTask(sam.client, id)).nextDueOn).toBe('2026-03-13');
+		expect(await readStreak(sam.client)).toBe(1);
+		expect((await readDay(sam.client)).doneToday).toMatchObject([{ title: 'Vaisselle', memberName: 'Alex', undoable: true }]);
+	});
+
+	it('credits once when the same request is sent twice', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+
+		const first = await (await complete(alex.client, id)).json();
+		const second = await (await complete(alex.client, id)).json();
+
+		expect(second).toEqual({ ...first, credited: false });
+		expect(await readPot()).toBe(10);
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(1);
+	});
+
+	it('credits once when both partners tap at the same moment', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+
+		const replies = await Promise.all([alex, sam, alex, sam].map(async ({ client }) => (await complete(client, id)).json()));
+
+		expect(replies.filter((reply) => reply.credited)).toHaveLength(1);
+		expect(new Set(replies.map((reply) => reply.completionId)).size).toBe(1);
+		expect(await readPot()).toBe(10);
+	});
+
+	it('credits a one-off task once, then archives it', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { recurrence: { type: 'once' } });
+
+		await complete(alex.client, id);
+		expect(await (await complete(alex.client, id)).json()).toMatchObject({ credited: false });
+
+		expect((await readTask(alex.client, id)).active).toBe(false);
+		expect(await readPot()).toBe(10);
+	});
+
+	it('still allows a second round the same day once the first is seen', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		await complete(alex.client, id);
+		wait(HOUR_MS);
+
+		const [seen] = (await readDay(alex.client)).soon;
+		expect(seen?.lastCompletionId).toBeTypeOf('string');
+		expect(await (await complete(alex.client, id, seen?.lastCompletionId ?? null)).json()).toMatchObject({ credited: true });
+		expect(await readPot()).toBe(20);
+	});
+
+	it('refuses an archived task', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		await alex.client.api.tasks[':id'].active.$put({ param: { id }, json: { active: false } });
+
+		expect((await complete(alex.client, id)).status).toBe(409);
+		expect(await readPot()).toBe(0);
+	});
+
+	it('counts the day in the timezone of the household', async () => {
+		vi.setSystemTime(new Date('2026-03-10T23:30:00Z'));
+		const paris = await openHousehold({ timezone: 'Europe/Paris' });
+		const montreal = await openHousehold({ timezone: 'America/Montreal' });
+		const parisTask = await addTask(paris.alex.client);
+		const montrealTask = await addTask(montreal.alex.client);
+
+		await complete(paris.alex.client, parisTask);
+		await complete(montreal.alex.client, montrealTask);
+
+		expect((await readTask(paris.alex.client, parisTask)).nextDueOn).toBe('2026-03-12');
+		expect((await readTask(montreal.alex.client, montrealTask)).nextDueOn).toBe('2026-03-11');
+	});
+});
+
+describe('the streak', () => {
+	it('grows day after day and falls once a full day is missed', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+		const first = await (await complete(alex.client, id)).json();
+		wait(24 * HOUR_MS);
+		await complete(alex.client, id, first.completionId);
+		expect(await readStreak(alex.client)).toBe(2);
+
+		wait(24 * HOUR_MS);
+		expect(await readStreak(alex.client)).toBe(2);
+		wait(24 * HOUR_MS);
+		expect(await readStreak(alex.client)).toBe(0);
+	});
+});
+
+describe('undoing a completion', () => {
+	it('gives back the due date, the points and the streak', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { recurrence: { type: 'once' } });
+		const { completionId } = await (await complete(alex.client, id)).json();
+
+		expect((await undo(sam.client, completionId)).status).toBe(200);
+
+		expect(await readTask(alex.client, id)).toMatchObject({ active: true, nextDueOn: '2026-03-10' });
+		expect(await readPot()).toBe(0);
+		expect(await readStreak(alex.client)).toBe(0);
+	});
+
+	it('takes the points back once, even with two taps at the same moment', async () => {
+		const { alex, sam, readPot } = await openHousehold({ points: 50 });
+		const id = await addTask(alex.client);
+		const { completionId } = await (await complete(alex.client, id)).json();
+
+		await Promise.all([undo(alex.client, completionId), undo(sam.client, completionId)]);
+
+		expect(await readPot()).toBe(50);
+	});
+
+	it('is refused after 24 hours', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const { completionId } = await (await complete(alex.client, id)).json();
+
+		wait(24 * HOUR_MS + 1);
+
+		expect((await undo(alex.client, completionId)).status).toBe(409);
+		expect(await readPot()).toBe(10);
+	});
+
+	it('only concerns the latest completion of the task', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const first = await (await complete(alex.client, id)).json();
+		wait(HOUR_MS);
+		await complete(alex.client, id, first.completionId);
+
+		expect((await undo(alex.client, first.completionId)).status).toBe(409);
+		expect(await readPot()).toBe(20);
+	});
+
+	it('never leaves a negative pot when the points are already spent', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const { completionId } = await (await complete(alex.client, id)).json();
+		const reward = await (await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 8 } })).json();
+		await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id } });
+		expect(await readPot()).toBe(2);
+
+		await undo(alex.client, completionId);
+
+		expect(await readPot()).toBe(0);
+	});
+});
+
+describe('isolation between households', () => {
+	it('hides the tasks of household A from household B', async () => {
+		const a = await openHousehold();
+		const b = await openHousehold();
+		const id = await addTask(a.alex.client);
+		const { completionId } = await (await complete(a.alex.client, id)).json();
+		const intruder = b.alex.client.api.tasks;
+
+		expect((await (await intruder.$get()).json()).tasks).toEqual([]);
+		expect((await readDay(b.alex.client)).doneToday).toEqual([]);
+
+		const attempts = [
+			intruder[':id'].$get({ param: { id } }),
+			intruder[':id'].$put({ param: { id }, json: { ...dishes, title: 'Piratée' } }),
+			intruder[':id'].active.$put({ param: { id }, json: { active: false } }),
+			intruder[':id'].$delete({ param: { id } }),
+			complete(b.alex.client, id, completionId),
+			undo(b.alex.client, completionId)
+		];
+		expect((await Promise.all(attempts)).map((response) => response.status)).toEqual([404, 404, 404, 404, 404, 404]);
+
+		expect(await readTask(a.alex.client, id)).toMatchObject({ title: 'Vaisselle', active: true });
+		expect(await a.readPot()).toBe(10);
+		expect(await b.readPot()).toBe(0);
+	});
+
+	it('answers nothing without a session', async () => {
+		expect((await connect().api.tasks.$get()).status).toBe(401);
+		expect((await connect('forged.token').api.tasks.$get()).status).toBe(401);
+	});
+});
+
+it('explains an invalid form instead of saving it', async () => {
+	const { alex } = await openHousehold();
+	const response = await alex.client.api.tasks.$post({ json: { ...dishes, recurrence: { type: 'weekly_days', days: [] } } });
+	expect(response.status).toBe(400);
+	expect(await response.json()).toEqual({ error: 'Choisis au moins un jour de la semaine.' });
+	expect((await (await alex.client.api.tasks.$get()).json()).tasks).toEqual([]);
+});

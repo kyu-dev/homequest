@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_MEMBERS } from '@homequest/domain';
+import { connect, openHousehold, type Client } from '../../../test/household.ts';
+
+const read = async (client: Client) => (await client.api.household.$get()).json();
+const add = (client: Client, name: string) => client.api.household.members.$post({ json: { name } });
+
+it('shows the shared household to each member', async () => {
+	const { alex, sam } = await openHousehold({ points: 42 });
+
+	const view = await read(sam.client);
+
+	expect(view.household).toEqual({ name: 'La cabane', timezone: 'Europe/Paris', pointsBalance: 42, streak: 0, hasPassphrase: false });
+	expect(view.member).toMatchObject({ id: sam.id, name: 'Sam' });
+	expect(view.members.map(({ id, hasPasskey }) => [id, hasPasskey])).toEqual([
+		[alex.id, true],
+		[sam.id, true]
+	]);
+	expect(view.isProtected).toBe(true);
+});
+
+it('lets each member change only their own name, color and mascot', async () => {
+	const { alex, sam } = await openHousehold();
+
+	await alex.client.api.household.me.$put({ json: { name: 'Alexis', color: '#F4B942' } });
+	await alex.client.api.household.me.mascot.$put({ json: { mascot: 'octave' } });
+
+	expect((await read(alex.client)).member).toEqual({ id: alex.id, name: 'Alexis', color: '#F4B942', mascot: 'octave' });
+	expect((await read(sam.client)).member).toMatchObject({ name: 'Sam', mascot: 'mousse' });
+});
+
+it('refuses a color or a mascot that does not exist', async () => {
+	const { alex } = await openHousehold();
+	const invalid = { color: '#000000', mascot: 'dragon' } as unknown as { color: '#F4B942'; mascot: 'octave' };
+
+	const color = await alex.client.api.household.me.$put({ json: { name: 'Alex', color: invalid.color } });
+	const mascot = await alex.client.api.household.me.mascot.$put({ json: { mascot: invalid.mascot } });
+
+	expect([color.status, await color.json()]).toEqual([400, { error: 'Couleur invalide.' }]);
+	expect([mascot.status, await mascot.json()]).toEqual([400, { error: 'Choisis une mascotte.' }]);
+});
+
+describe('members', () => {
+	it('join with their own look until the household is full', async () => {
+		const { alex } = await openHousehold();
+		for (let count = 2; count < MAX_MEMBERS; count++) expect((await add(alex.client, `Membre ${count}`)).status).toBe(201);
+
+		expect((await add(alex.client, 'De trop')).status).toBe(409);
+		const { members } = await read(alex.client);
+		expect(members).toHaveLength(MAX_MEMBERS);
+		expect(members[2]).toMatchObject({ name: 'Membre 2', hasPasskey: false, mascot: 'tison' });
+	});
+
+	it('lose their session once removed, and cannot remove themselves', async () => {
+		const { alex, sam } = await openHousehold();
+		const remove = (id: string) => alex.client.api.household.members[':id'].$delete({ param: { id } });
+
+		expect((await remove(alex.id)).status).toBe(409);
+		expect((await remove(sam.id)).status).toBe(200);
+		expect((await sam.client.api.household.$get()).status).toBe(401);
+	});
+});
+
+describe('isolation between households', () => {
+	it('keeps household B from removing a member of household A', async () => {
+		const a = await openHousehold();
+		const b = await openHousehold();
+
+		expect((await b.alex.client.api.household.members[':id'].$delete({ param: { id: a.sam.id } })).status).toBe(404);
+
+		expect((await read(a.alex.client)).members).toHaveLength(2);
+		expect((await read(b.alex.client)).members.map(({ id }) => id)).toEqual([b.alex.id, b.sam.id]);
+	});
+
+	it('answers nothing without a session', async () => {
+		expect((await connect().api.household.$get()).status).toBe(401);
+	});
+});

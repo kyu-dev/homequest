@@ -1,0 +1,28 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { HTTPException } from 'hono/http-exception';
+import { authRoutes } from './features/auth/routes.ts';
+import { historyRoutes } from './features/history/routes.ts';
+import { householdRoutes } from './features/household/routes.ts';
+import { rewardRoutes } from './features/rewards/routes.ts';
+import { taskRoutes } from './features/tasks/routes.ts';
+import { appOrigins } from './lib/origins.ts';
+import { readAccess } from './middleware/access.ts';
+import type { AppEnv } from './middleware/context.ts';
+
+export const app = new Hono<AppEnv>()
+	.use('/api/*', cors({ origin: appOrigins, allowHeaders: ['Authorization', 'Content-Type'], maxAge: 86_400 }))
+	.use('/api/*', readAccess)
+	.route('/api/auth', authRoutes)
+	.route('/api/household', householdRoutes)
+	.route('/api/tasks', taskRoutes)
+	.route('/api/rewards', rewardRoutes)
+	.route('/api/history', historyRoutes)
+	.notFound((c) => c.json({ error: 'Introuvable.' }, 404))
+	.onError((error, c) => {
+		if (error instanceof HTTPException) return c.json({ error: error.message }, error.status);
+		console.error(error);
+		return c.json({ error: 'Ça a coincé de notre côté. Réessaie dans un instant.' }, 500);
+	});
+
+export type AppType = typeof app;

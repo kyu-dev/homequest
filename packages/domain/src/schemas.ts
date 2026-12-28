@@ -61,7 +61,7 @@ export const taskInput = z.object({
 	startOn: isoDate
 });
 
-export const completionInput = z.object({ dueOn: isoDate });
+export const completionInput = z.object({ lastCompletionId: z.uuid('Identifiant invalide.').nullable() });
 export const taskActivityInput = z.object({ active: z.boolean() });
 
 export const rewardInput = z.object({
