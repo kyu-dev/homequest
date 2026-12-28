@@ -8,6 +8,7 @@
 		"build": "pnpm --filter @homequest/mobile build && pnpm --filter @homequest/api build",
 		"build:staging": "pnpm --filter @homequest/mobile build && pnpm --filter @homequest/api build:staging",
 		"preview": "pnpm --filter @homequest/api preview",
+		"verify": "oxfmt --check && oxlint && pnpm typecheck && pnpm arch:check && pnpm test",
 		"format": "oxfmt",
 		"lint": "oxlint",
 		"typecheck": "pnpm -r typecheck",

@@ -3,51 +3,31 @@ name: Deploy
 on:
   push:
     branches: [main, staging]
-  workflow_dispatch:
-
-concurrency:
-  group: deploy-${{ github.ref_name }}
-  cancel-in-progress: false
 
 permissions:
   contents: read
 
+concurrency: deploy-${{ github.ref_name }}
+
 jobs:
   deploy:
-    if: github.ref_name == 'main' || github.ref_name == 'staging'
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
-    env:
-      CF_SEND_TELEMETRY: 'false'
-      TARGET: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@v7
-
-      - uses: pnpm/setup@v3
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          cache: true
-          require-lockfile: true
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Architecture boundaries
-        run: pnpm arch:check
-
-      - name: Test
-        run: pnpm test
-
-      - name: Build
-        run: pnpm ${{ env.TARGET == 'production' && 'build' || 'build:staging' }}
-
-      - name: Apply D1 migrations
-        run: pnpm ${{ env.TARGET == 'production' && 'db:migrate:remote' || 'db:migrate:staging' }}
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+      - run: pnpm ${{ github.ref_name == 'main' && 'build' || 'build:staging' }}
+      - name: Migrate and deploy
+        run: |
+          pnpm ${{ github.ref_name == 'main' && 'db:migrate:remote' || 'db:migrate:staging' }}
+          pnpm --filter @homequest/api exec cf deploy --prebuilt --force
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy Worker
-        run: pnpm --filter @homequest/api exec cf deploy --prebuilt --force
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: 'false'
