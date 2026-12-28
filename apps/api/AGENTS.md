@@ -90,7 +90,20 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 
 - `.github/workflows/deploy.yml` runs on every push to `main` or `staging`: `pnpm verify`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
 - `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `pnpm build:staging`, then `cf deploy --prebuilt` deploys the recorded build: `cf deploy --mode` cannot pass the mode to `vite build`.
-- Migrating to Better Auth signs everyone out once: the old passkey / passphrase sessions are replaced by email + password accounts. Existing households, members, tasks, quests, rewards and points are preserved; each person signs up again and the creator re-links the household profiles through invites.
+- Migrating to Better Auth signs everyone out once: the old passkey / passphrase sessions are replaced by email + password accounts. Existing households, members, tasks, quests, rewards and points are preserved, but every `members.user_id` is null after the migration, so nobody can reach their old household until the profiles are re-linked (below).
+
+### Re-linking existing households (one-time, per household)
+
+After the migration there is no in-app path back into an old household: a fresh account has no household (403), and creating an invite requires already being a member. So the creator is re-linked by hand once, then invites the others through the app. Skip this only if a household has no data worth keeping — its creator can just open a new household instead.
+
+1. The creator signs up in the app with the email they want to use. This creates their Better Auth `user` (they land on the create-or-join screen).
+2. Find the creator's existing member row and household (read-only):
+   `pnpm --filter @homequest/api exec wrangler d1 execute homequest-db --remote --command "SELECT m.id, m.name, h.name AS household FROM members m JOIN households h ON h.id = m.household_id WHERE m.user_id IS NULL;"`
+3. Link that member to the new account, by email and member id (the `user_id IS NULL` guard keeps it safe to re-run):
+   `pnpm --filter @homequest/api exec wrangler d1 execute homequest-db --remote --command "UPDATE members SET user_id = (SELECT id FROM user WHERE email = 'creator@example.com') WHERE id = 'MEMBER_ID' AND user_id IS NULL;"`
+4. The creator now sees their old household (tasks, pot, streak intact) and invites the other members from Foyer; each invitee signs up and accepts the link, which sets their own `members.user_id`.
+
+Run the same commands against `homequest-db-staging` for staging (swap the database name). Do this once per household, after its creator has signed up. Never edit `households`, `tasks`, `quests`, `rewards` or points: only `members.user_id` is set.
 
 ## Secrets
 
