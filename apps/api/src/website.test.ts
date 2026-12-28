@@ -37,6 +37,6 @@ it('opens the app on any screen address', async () => {
 	expect(await (await visit('/tasks/new')).text()).toBe(spa);
 });
 
-it('never answers a missing script with the app page', async () => {
-	expect((await visit('/_app/immutable/chunks/gone.js')).status).toBe(404);
+it.each(['/_app/immutable/chunks/gone.js', '/icons/gone.png', '/.well-known/apple-app-site-association'])('never answers the missing file %s with the app page', async (path) => {
+	expect((await visit(path)).status).toBe(404);
 });

@@ -26,6 +26,7 @@ website.get('/join/:token', validate('param', inviteParam), async (c) => {
 	return new HTMLRewriter().on('head', { element: (head) => void head.append(String(preview), { html: true }) }).transform(response);
 });
 
-website.get('/_app/*', (c) => c.text('Not found', 404, { 'Cache-Control': 'no-store' }));
-
-website.get('*', (c) => c.env.ASSETS.fetch(new URL(c.req.url).origin));
+website.get('*', (c) => {
+	const isFile = c.req.path.includes('.');
+	return isFile ? c.text('Not found', 404, { 'Cache-Control': 'no-store' }) : c.env.ASSETS.fetch(new URL(c.req.url).origin);
+});
