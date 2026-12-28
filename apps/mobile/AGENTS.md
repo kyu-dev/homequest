@@ -49,6 +49,7 @@ Run them from the root.
 - Email + password through Better Auth. On the web the session is an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS): every request uses `credentials: 'include'`, no token is stored in `localStorage` and no `Authorization` header is sent. On native (`Capacitor.isNativePlatform()`) the official `bearer` plugin token from the `set-auth-token` header is kept in the Keychain / Keystore and sent as `Authorization: Bearer`.
 - `lib/api/session.ts` is platform-aware: `readToken` / `saveToken` / `forgetToken` only touch secure storage on native; on the web they hold no token. `hasSession()` reads the cookie via `get-session` on the web and the stored token on native.
 - 401 means no session: the app goes to `/welcome` (sign up / sign in). 403 means a signed-in account without a household: it goes to `/welcome/household` (create or join).
+- Sign-out revokes the session on the server. On the web a failed sign-out (network or server error) is surfaced and does not navigate away — only the server can clear the HttpOnly cookie, so the user must not be shown as logged out. On native the local token is always forgotten, even offline.
 - An invite link `/join/[token]` is preserved through sign-up / sign-in: the join page authenticates first, then accepts the invite.
 
 ## Tests
