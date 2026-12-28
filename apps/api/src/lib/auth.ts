@@ -33,6 +33,9 @@ export function createAuth(env: Bindings) {
 		}),
 		emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128 },
 		session: { expiresIn: YEAR_SECONDS, updateAge: 24 * 60 * 60 },
+		// shortcut: rate-limit counters live in per-isolate memory, which is enough for this load.
+		rateLimit: { enabled: true },
+		advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
 		plugins: [bearer()],
 		trustedOrigins: trustedOrigins(baseURL)
 	});

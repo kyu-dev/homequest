@@ -1,18 +1,34 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { connect, fetchApi, ORIGIN } from '../../../test/household.ts';
 
 const password = 'mot-de-passe-test';
 const uniqueEmail = (name: string) => `${name.toLowerCase()}-${crypto.randomUUID()}@homequest.test`;
 
-async function signUp(name: string, email = uniqueEmail(name)) {
-	const response = await connect().api.auth['sign-up'].email.$post({ json: { name, email, password } });
-	return { response, email };
-}
+let testIp = '';
+let ipSequence = 0;
+beforeEach(() => {
+	testIp = `10.0.0.${++ipSequence}`;
+});
 
-const bearerOf = (response: { headers: Headers }) => response.headers.get('set-auth-token');
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+	fetchApi(`${ORIGIN}${path}`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': testIp, ...headers },
+		body: JSON.stringify(body)
+	});
+
+const get = (path: string, headers: Record<string, string> = {}) =>
+	fetchApi(`${ORIGIN}${path}`, { headers: { 'cf-connecting-ip': testIp, ...headers } });
+
+const signUp = (name: string, email = uniqueEmail(name)) =>
+	post('/api/auth/sign-up/email', { name, email, password }).then((response) => ({ response, email }));
+
+const signIn = (email: string, secret = password) => post('/api/auth/sign-in/email', { email, password: secret });
+
+const bearerOf = (response: Response) => response.headers.get('set-auth-token');
 
 async function sessionOf(token: string | null) {
-	const response = await connect(token ?? undefined).api.auth['get-session'].$get();
+	const response = await get('/api/auth/get-session', token ? { Authorization: `Bearer ${token}` } : {});
 	return (await response.json()) as { user: { id: string; email: string } } | null;
 }
 
@@ -40,19 +56,19 @@ describe('signing up', () => {
 
 	it('refuses an email that already has an account', async () => {
 		const { email } = await signUp('Alex');
-		const again = await connect().api.auth['sign-up'].email.$post({ json: { name: 'Autre', email, password } });
+		const again = await post('/api/auth/sign-up/email', { name: 'Autre', email, password });
 		expect([again.status, await again.json()]).toEqual([422, { error: 'Un compte existe déjà avec cet e-mail.' }]);
 	});
 
 	it('explains a short password and a bad email in French', async () => {
-		const short = await connect().api.auth['sign-up'].email.$post({
-			json: { name: 'Alex', email: uniqueEmail('alex'), password: 'court' }
+		const short = await post('/api/auth/sign-up/email', {
+			name: 'Alex',
+			email: uniqueEmail('alex'),
+			password: 'court'
 		});
 		expect([short.status, await short.json()]).toEqual([400, { error: 'Mot de passe : 8 caractères minimum.' }]);
 
-		const badEmail = await connect().api.auth['sign-up'].email.$post({
-			json: { name: 'Alex', email: 'pas-un-email', password }
-		});
+		const badEmail = await post('/api/auth/sign-up/email', { name: 'Alex', email: 'pas-un-email', password });
 		expect([badEmail.status, await badEmail.json()]).toEqual([400, { error: 'E-mail invalide.' }]);
 	});
 });
@@ -60,7 +76,7 @@ describe('signing up', () => {
 describe('signing in', () => {
 	it('opens a session with the right password', async () => {
 		const { email } = await signUp('Alex');
-		const response = await connect().api.auth['sign-in'].email.$post({ json: { email, password } });
+		const response = await signIn(email);
 		expect(response.status).toBe(200);
 
 		const session = await sessionOf(bearerOf(response));
@@ -69,15 +85,24 @@ describe('signing in', () => {
 
 	it('refuses a wrong password and an unknown email alike', async () => {
 		const { email } = await signUp('Alex');
-		const wrong = await connect().api.auth['sign-in'].email.$post({
-			json: { email, password: 'mauvais-mot-de-passe' }
-		});
+		const wrong = await signIn(email, 'mauvais-mot-de-passe');
 		expect([wrong.status, await wrong.json()]).toEqual([401, { error: 'E-mail ou mot de passe incorrect.' }]);
 
-		const unknown = await connect().api.auth['sign-in'].email.$post({
-			json: { email: uniqueEmail('personne'), password }
-		});
+		const unknown = await signIn(uniqueEmail('personne'));
 		expect([unknown.status, await unknown.json()]).toEqual([401, { error: 'E-mail ou mot de passe incorrect.' }]);
+	});
+
+	it('throttles repeated attempts from the same client with a French message', async () => {
+		const email = uniqueEmail('brute');
+		const statuses = [];
+		for (let count = 0; count < 3; count++) statuses.push((await signIn(email, 'mauvais-mot-de-passe')).status);
+		expect(statuses).toEqual([401, 401, 401]);
+
+		const blocked = await signIn(email, 'mauvais-mot-de-passe');
+		expect([blocked.status, await blocked.json()]).toEqual([
+			429,
+			{ error: 'Trop de tentatives. Réessaie dans un instant.' }
+		]);
 	});
 });
 
@@ -87,7 +112,7 @@ describe('signing out', () => {
 		const token = bearerOf(response);
 		expect(await sessionOf(token)).not.toBeNull();
 
-		const out = await connect(token ?? undefined).api.auth['sign-out'].$post();
+		const out = await post('/api/auth/sign-out', {}, { Authorization: `Bearer ${token}` });
 		expect(out.status).toBe(200);
 		expect(await sessionOf(token)).toBeNull();
 	});
@@ -109,13 +134,17 @@ describe('the session guard', () => {
 
 describe('cross-origin protection', () => {
 	it('refuses a cookie sign-in from an untrusted origin', async () => {
-		const { response } = await signUp('Alex');
+		const { response, email } = await signUp('Alex');
 		const cookie = response.headers.get('set-cookie') ?? '';
-		const { email } = { email: ((await response.json()) as { user: { email: string } }).user.email };
 
 		const reply = await fetchApi(`${ORIGIN}/api/auth/sign-in/email`, {
 			method: 'POST',
-			headers: { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://evil.example' },
+			headers: {
+				'Content-Type': 'application/json',
+				Cookie: cookie,
+				Origin: 'https://evil.example',
+				'cf-connecting-ip': testIp
+			},
 			body: JSON.stringify({ email, password })
 		});
 		expect(reply.status).toBe(403);
@@ -125,7 +154,7 @@ describe('cross-origin protection', () => {
 		const { email } = await signUp('Alex');
 		const reply = await fetchApi(`${ORIGIN}/api/auth/sign-in/email`, {
 			method: 'POST',
-			headers: { 'Content-Type': 'application/json', Origin: 'capacitor://localhost' },
+			headers: { 'Content-Type': 'application/json', Origin: 'capacitor://localhost', 'cf-connecting-ip': testIp },
 			body: JSON.stringify({ email, password })
 		});
 		expect(reply.status).toBe(200);

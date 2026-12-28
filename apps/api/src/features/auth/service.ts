@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import type { AppEnv } from '../../middleware/context.ts';
 
 const GENERIC = 'Ça a coincé de notre côté. Réessaie dans un instant.';
+const TOO_MANY = 'Trop de tentatives. Réessaie dans un instant.';
 
 const AUTH_MESSAGES: Record<string, string> = {
 	INVALID_EMAIL_OR_PASSWORD: 'E-mail ou mot de passe incorrect.',
@@ -36,7 +37,8 @@ export async function normalizeAuthResponse(response: Response): Promise<Respons
 	const body: unknown = await response.json().catch(() => null);
 	const headers = new Headers(response.headers);
 	headers.delete('content-length');
-	return new Response(JSON.stringify({ error: authErrorMessage(body) }), { status: response.status, headers });
+	const error = response.status === 429 ? TOO_MANY : authErrorMessage(body);
+	return new Response(JSON.stringify({ error }), { status: response.status, headers });
 }
 
 export async function handleAuth(c: Context<AppEnv>, body?: unknown): Promise<Response> {
