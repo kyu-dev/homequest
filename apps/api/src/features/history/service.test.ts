@@ -39,10 +39,10 @@ it('adds quest bonuses to the week and rewards to the journal', async () => {
 	const { alex } = await openHousehold({ points: 40 });
 	vi.setSystemTime(Date.now() + DAY_MS);
 	const quest = await (await alex.client.api.rewards.quests.$post({ json: { title: 'Défi', icon: '', targetCount: 1, bonusPoints: 30 } })).json();
-	await alex.client.api.rewards.quests[':id'].advance.$post({ param: { id: quest.id } });
+	await alex.client.api.rewards.quests[':id'].advance.$post({ param: { id: quest.id }, json: { currentCount: 0 } });
 	vi.setSystemTime(Date.now() + 1000);
 	const reward = await (await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 60 } })).json();
-	await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id } });
+	await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id }, json: { lastRedemptionId: null } });
 
 	const { days, weekly } = await readHistory(alex.client);
 

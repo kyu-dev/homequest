@@ -72,6 +72,7 @@ export const rewardInput = z.object({
 });
 
 export const rewardPinInput = z.object({ pinned: z.boolean() });
+export const redemptionInput = z.object({ lastRedemptionId: z.uuid('Identifiant invalide.').nullable() });
 
 export const questInput = z.object({
 	title: text('Titre', 60),
@@ -80,6 +81,8 @@ export const questInput = z.object({
 	targetCount: whole('Objectif', 1, 1000),
 	bonusPoints: whole('Bonus', 0, 10_000)
 });
+
+export const questStepInput = z.object({ currentCount: whole('Avancement', 0, 1000) });
 
 export const newMemberInput = z.object({ name: text('Prénom', MAX_NAME_LENGTH) });
 export const mascotInput = z.object({ mascot });

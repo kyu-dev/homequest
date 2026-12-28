@@ -44,16 +44,16 @@
 		}
 	}
 
-	const redeem = createAction((id: string) =>
+	const redeem = createAction(({ id, lastRedemptionId }: { id: string; lastRedemptionId: string | null }) =>
 		whilePending(id, async () => {
-			const { redeemed } = await send(api.rewards[':id'].redeem.$post({ param: { id } }));
-			return { kind: 'reward', ...redeemed };
+			const { debited, ...reward } = await send(api.rewards[':id'].redeem.$post({ param: { id }, json: { lastRedemptionId } }));
+			return debited ? { kind: 'reward', ...reward } : null;
 		})
 	);
 
-	const advance = createAction((id: string) =>
+	const advance = createAction(({ id, currentCount }: { id: string; currentCount: number }) =>
 		whilePending(id, async () => {
-			const { completed } = await send(api.rewards.quests[':id'].advance.$post({ param: { id } }));
+			const { completed } = await send(api.rewards.quests[':id'].advance.$post({ param: { id }, json: { currentCount } }));
 			return completed && { kind: 'quest', ...completed };
 		})
 	);
@@ -116,7 +116,7 @@
 					/>
 				{/snippet}
 				{#snippet action()}
-					<Button variant="spark" size="s" block loading={pendingId === reward.id} onclick={() => redeem.run(reward.id)}>Débloquer pour {reward.costPoints}</Button>
+					<Button variant="spark" size="s" block loading={pendingId === reward.id} onclick={() => redeem.run(reward)}>Débloquer pour {reward.costPoints}</Button>
 				{/snippet}
 			</RewardCard>
 		{:else}
@@ -135,7 +135,7 @@
 			<QuestCard title={quest.title} detail={quest.description} object={quest.icon} current={quest.currentCount} target={quest.targetCount} bonus={quest.bonusPoints}>
 				{#snippet corner()}<IconButton tone="quiet" glyph="trash" label="Abandonner « {quest.title} »" onclick={() => askRemoval(quest)} />{/snippet}
 				{#snippet action()}
-					<Button size="s" glyph="plus" loading={pendingId === quest.id} onclick={() => advance.run(quest.id)}>1</Button>
+					<Button size="s" glyph="plus" loading={pendingId === quest.id} onclick={() => advance.run(quest)}>1</Button>
 				{/snippet}
 			</QuestCard>
 		{:else}

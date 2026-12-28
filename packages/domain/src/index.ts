@@ -4,7 +4,6 @@ export * from './icons.ts';
 export * from './invites.ts';
 export * from './mascots.ts';
 export * from './members.ts';
-export * from './pot.ts';
 export * from './recurrence.ts';
 export * from './schemas.ts';
 export * from './streak.ts';

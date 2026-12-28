@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { TaskInput } from '@homequest/domain';
 import { connect, db, dishes, openHousehold, type Client } from '../../../test/household.ts';
-import { taskCompletions } from '../../lib/db/schema.ts';
+import { households, taskCompletions } from '../../lib/db/schema.ts';
 
 const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
 const HOUR_MS = 60 * 60 * 1000;
@@ -131,6 +131,33 @@ describe('the streak', () => {
 	});
 });
 
+describe('a streak left behind by an interrupted request', () => {
+	const breakStreak = (householdId: string, streakCount: number) =>
+		db.update(households).set({ streakCount, lastActivityDate: '2026-03-10' }).where(eq(households.id, householdId));
+
+	it('is repaired when the completion is sent again', async () => {
+		const { id: householdId, alex } = await openHousehold();
+		const id = await addTask(alex.client);
+		await complete(alex.client, id);
+		await breakStreak(householdId, 0);
+
+		expect(await (await complete(alex.client, id)).json()).toMatchObject({ credited: false });
+
+		expect(await readStreak(alex.client)).toBe(1);
+	});
+
+	it('is repaired when the undo is sent again', async () => {
+		const { id: householdId, alex } = await openHousehold();
+		const { completionId } = await (await complete(alex.client, await addTask(alex.client))).json();
+		await undo(alex.client, completionId);
+		await breakStreak(householdId, 1);
+
+		expect((await undo(alex.client, completionId)).status).toBe(404);
+
+		expect(await readStreak(alex.client)).toBe(0);
+	});
+});
+
 describe('undoing a completion', () => {
 	it('gives back the due date, the points and the streak', async () => {
 		const { alex, sam, readPot } = await openHousehold();
@@ -176,6 +203,19 @@ describe('undoing a completion', () => {
 		expect(await readPot()).toBe(20);
 	});
 
+	it('is offered only for the latest completion of the task', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+		const first = await (await complete(alex.client, id)).json();
+		wait(HOUR_MS);
+		const second = await (await complete(alex.client, id, first.completionId)).json();
+
+		expect((await readDay(alex.client)).doneToday.map(({ id, undoable }) => [id, undoable])).toEqual([
+			[second.completionId, true],
+			[first.completionId, false]
+		]);
+	});
+
 	it('keeps the points and the due date in line when the other partner completes the next round meanwhile', async () => {
 		const { alex, sam, readPot } = await openHousehold();
 		const id = await addTask(alex.client);
@@ -194,7 +234,7 @@ describe('undoing a completion', () => {
 		const id = await addTask(alex.client);
 		const { completionId } = await (await complete(alex.client, id)).json();
 		const reward = await (await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 8 } })).json();
-		await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id } });
+		await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id }, json: { lastRedemptionId: null } });
 		expect(await readPot()).toBe(2);
 
 		await undo(alex.client, completionId);
