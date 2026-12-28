@@ -1,3 +1,7 @@
+packages:
+  - packages/domain
+  - apps/api
+  - apps/mobile
 allowBuilds:
   workerd: true
   esbuild: true
