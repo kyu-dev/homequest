@@ -71,7 +71,8 @@ export async function planDay(db: Db, household: Household) {
 				completedAt: taskCompletions.completedAt,
 				title: tasks.title,
 				icon: tasks.icon,
-				memberName: members.name
+				memberName: members.name,
+				lastCompletionId
 			})
 			.from(taskCompletions)
 			.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
@@ -85,7 +86,10 @@ export async function planDay(db: Db, household: Household) {
 		overdue: cards.filter((task) => task.nextDueOn < today),
 		dueToday: cards.filter((task) => task.nextDueOn === today),
 		soon: cards.filter((task) => task.nextDueOn > today),
-		doneToday: doneToday.map((completion) => ({ ...completion, undoable: canUndo(completion.completedAt) }))
+		doneToday: doneToday.map(({ lastCompletionId, ...completion }) => ({
+			...completion,
+			undoable: completion.id === lastCompletionId && canUndo(completion.completedAt)
+		}))
 	};
 }
 
@@ -160,10 +164,8 @@ export async function completeTask(db: Db, household: Household, member: Member,
 		addPoints(db, household.id, task.points, recorded)
 	]);
 
-	if (inserted.length > 0) {
-		await refreshStreak(db, household.id);
-		return { completionId: id, title: task.title, points: task.points, credited: true };
-	}
+	await refreshStreak(db, household.id);
+	if (inserted.length > 0) return { completionId: id, title: task.title, points: task.points, credited: true };
 
 	const latest = await findLatestCompletion(db, task.id);
 	if (!latest || latest.id === seenCompletionId) throw new HTTPException(409, { message: 'Cette tâche n’est plus disponible.' });
@@ -174,7 +176,10 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 	const completion = await db.query.taskCompletions.findFirst({
 		where: and(eq(taskCompletions.id, completionId), eq(taskCompletions.householdId, household.id))
 	});
-	if (!completion) throw new HTTPException(404, { message: 'Complétion introuvable.' });
+	if (!completion) {
+		await refreshStreak(db, household.id);
+		throw new HTTPException(404, { message: 'Complétion introuvable.' });
+	}
 	if (!canUndo(completion.completedAt)) throw new HTTPException(409, { message: 'Trop tard pour annuler cette complétion.' });
 
 	const isLatest = exists(
