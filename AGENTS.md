@@ -2,84 +2,84 @@
 
 ## Product vision
 
-HomeQuest is a gamified, shared task manager for the home, built for a couple. It ships as a PWA installed on iOS and Android.
+HomeQuest is a gamified, shared task manager for the home, built for a couple. One Svelte app ships to the App Store and Google Play with Capacitor, and to the web from the same Worker as the API.
 
 - **Tasks**: household chores such as washing the dishes, cleaning the bedroom or cleaning the toilets. Each task is configurable, with its own recurrence (daily, every N days, specific weekdays, monthly…).
 - **Shared**: both partners see the same household, pick up tasks and complete them.
 - **Shared pot**: every completed task credits a common points balance ✨ and keeps the household streak 🔥 alive.
 - **Quests**: cooperative bonus quests (e.g. "5 loads of laundry") advanced with `+1`, crediting bonus points when done.
 - **Rewards**: custom rewards that the couple creates together, pins as a goal and unlocks with the shared pot.
-- **Look & feel**: cute, cozy Duolingo-like style led by five animated mascots. Each member picks one: it is their avatar, and it sets the app colours and the installed icon. Light and dark modes, 3D tap buttons, playful micro-animations.
+- **Look & feel**: cute, cozy Duolingo-like style led by five animated mascots. Each member picks one: it is their avatar, and it sets the app colours and the app icon. Light and dark modes, 3D tap buttons, playful micro-animations.
 
 ## Stack
 
-| Layer      | Choice                                                         |
-| ---------- | -------------------------------------------------------------- |
-| Framework  | SvelteKit 3 + Svelte 5 (runes), TypeScript                     |
-| Styling    | Tailwind CSS 4, brand tokens in `src/lib/brand/brand.css`, Gabarito (display) and Figtree (body) |
-| PWA        | Native SvelteKit service worker + web manifest (no plugin)     |
-| Runtime    | Cloudflare Workers via `@sveltejs/adapter-cloudflare`          |
-| Database   | Cloudflare D1 (SQLite) with Drizzle ORM / drizzle-kit          |
-| Sign-in    | Passkeys with SimpleWebAuthn (`@simplewebauthn/server`, `/browser`) |
-| Tooling    | pnpm, `cf` CLI (Cloudflare), wrangler                          |
+| Layer    | Choice                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| Monorepo | pnpm workspace, TypeScript strict, dependency-cruiser for the boundaries                          |
+| Domain   | Plain TypeScript and Zod                                                                          |
+| API      | Hono on Cloudflare Workers, Drizzle ORM on D1 (SQLite), SimpleWebAuthn for passkeys               |
+| App      | SvelteKit 3 + Svelte 5 (runes) as a static SPA, Capacitor 9, typed client with `hono/client`      |
+| Styling  | Tailwind CSS 4, brand tokens in `brand/brand.css`, Gabarito (display) and Figtree (body)          |
+| Tests    | Vitest, inside workerd with a real D1 for the API (`@cloudflare/vitest-plugin`)                   |
+| Tooling  | pnpm, `cf` CLI (Cloudflare), wrangler                                                             |
 
 ## Architecture
 
 ```
-cloudflare.config.ts        Worker config and bindings (D1 `DB` → homequest-db)
-vite.config.ts              SvelteKit config (adapter, compiler options)
-drizzle.config.ts           drizzle-kit config, migrations output in migrations/
-migrations/                 Generated SQL migrations (committed)
-static/icons/               App icons per mascot: `<mascot>-any|maskable|apple-<size>.png`, exported from AppIcon.svelte
-src/
-  app.html                  HTML shell with PWA and iOS meta tags
-  service-worker/           Service worker (own tsconfig, WebWorker lib)
-  hooks.server.ts           Resolves the session into locals.household / member / passkeyId / mascot, sets `data-mascot`
-  lib/
-    brand/                  Visual identity
-      brand.css             Design tokens: one theme per `data-mascot`, dark mode with `data-mode="dark"`
-      roster.ts             Mascot names, stories and lines per mood
-      Wordmark.svelte       Logo
-      AppIcon.svelte        App icon (`bleed` for the full-square export)
-      mascots/              Mascot.svelte (name + mood), one component per character, shared Face/Volume/Joint
-      icons/                ObjectIcon (illustrated objects), Glyph (interface icons)
-    ui/                     UI kit components, styled only with the brand tokens
-    components/             App-specific blocks built with lib/ui (forms, header, icon choice)
-    constants.ts            Rooms and their icons, icon choices, member colors, task suggestions
-    passkey.ts              Browser side of a passkey request (options, prompt, messages)
-    unlock.ts               Wording per platform (Face ID, fingerprint, device)
-    dates.ts                Timezone-aware date helpers on YYYY-MM-DD strings
-    recurrence.ts           Recurrence rules (next due date, labels), shared client/server
-    server/
-      auth.ts               HMAC-signed tokens and session cookie, PBKDF2 check of legacy passphrases
-      identity.ts           Session → household and member, or nothing if its passkey is gone
-      passkeys.ts           Passkey registration, sign-in and review of new devices
-      invites.ts            Single-use links that let a member in
-      onboarding.ts         Household form parsing
-      db/schema.ts          Drizzle schema
-      db/index.ts           getDb(): Drizzle client bound to env.DB
-      forms.ts              FormData readers, FormError, handleForm()
-      look.ts               Mascot in effect (member, else visitor cookie), platform detection
-      members.ts            Free mascot and color for a new member
-      household.ts          Guards, shared pot, streak computation
-      tasks.ts              Task form parsing, completion and undo
-      rewards.ts            Rewards, redemption, quest progress
-  routes/
-    ui-kit/                 Brand board and living UI kit, no session needed
-    install/                Public page to pick the icon and install the PWA (`?mascot=`)
-    manifest.webmanifest/   Web manifest, icons follow the mascot of the device
-    welcome/                Create a household or sign in
-    welcome/profile/        Legacy households: pick a profile not protected yet
-    join/[token]/           Invite link: first entry of a member, or a new device
-    passkey/options/        Starts a passkey request (`purpose`: create, join, protect, enter)
-    (app)/                  Authenticated app shell (header + bottom nav)
-      +page                 Today: overdue / today / soon, one-tap completion, undo, pinned reward
-      tasks/                Task list with room filters, new/, [id]/ (edit, archive, delete)
-      rewards/              Rewards and quests, new/, [id]/, quests/new/
-      history/              Activity feed and weekly recap per member
-      members/              Own profile, household members, log out, mascot/ (own mascot and app icon),
-                            access/ (own passkey and devices), [id]/ (invite, new link, remove)
+tsconfig.base.json          Strict compiler options, extended by every package
+.dependency-cruiser.mjs     Import boundaries
+scripts/check-source.sh     Boundaries that imports cannot show (no `any`, files of a feature)
+packages/domain/src/        Business rules, no framework, no I/O
+  dates.ts recurrence.ts streak.ts undo.ts pot.ts   Rules, each with its tests
+  schemas.ts                Zod schemas and input types shared by the API and the app
+  catalog.ts icons.ts mascots.ts members.ts invites.ts
+apps/api/                   Cloudflare Worker
+  cloudflare.config.ts      Worker config and bindings, production and staging
+  migrations/               Generated SQL migrations (committed)
+  src/
+    index.ts                Worker entry: `/api/*` → app.ts, anything else → website.ts
+    app.ts                  Mounts the features, exports `AppType`
+    website.ts              Static app, and the link preview of `/join/:token`
+    features/<name>/        auth, household, tasks, rewards, history
+      routes.ts             Zod validation and HTTP only
+      service.ts            Rules applied to the database
+      service.test.ts       Integration tests through the HTTP routes
+    middleware/             Bearer token → household, member, passkey
+    lib/                    db/ (schema, client, pot), session, crypto, origins, validate
+  test/                     Real migrations, test households, software passkey authenticator
+apps/mobile/                Svelte app, static build in build/
+  capacitor.config.ts
+  static/                   App icons per mascot, `_headers`
+  src/
+    lib/brand/              Visual identity: tokens, mascots, icons
+    lib/ui/                 UI kit, props in and events out
+    lib/components/         App blocks built with lib/ui
+    lib/api/                Typed client, session token, account ceremonies, `createAction`
+    lib/native/             Thin facade over Capacitor, each with a web fallback
+    routes/                 Screens: `(app)/` signed in, `welcome/`, `join/[token]/`
+    ui-kit/                 Brand board, served by `pnpm dev` at /ui-kit, left out of production builds
 ```
+
+## Boundaries
+
+`pnpm arch:check` enforces these rules, locally and in CI. Fix the design, never the rule.
+
+- `packages/domain` imports nothing but Zod: no Svelte, Drizzle, Cloudflare, Hono or Capacitor.
+- `apps/api/src/features/<A>` never imports from `features/<B>`. Share through `packages/domain` or `apps/api/src/lib`.
+- A feature holds `routes.ts`, `service.ts` and `service.test.ts`, nothing else.
+- `lib/ui` imports `lib/brand` and pure types. Never `api/`, `native/` or `components/`.
+- `lib/brand` imports only the domain.
+- `lib/native` is the only place that imports Capacitor and its plugins. It knows nothing about the API or the screens.
+- `lib/api` is the only place that knows the Worker, and only through the `AppType` type.
+- No `any`, no import cycle.
+
+## Tests
+
+- Test behaviour through real code. Never mock Drizzle, the database or a service.
+- Domain: unit tests next to each rule, edge cases first (midnight, time zones, month ends, the 24 h limit).
+- API: tests call the HTTP routes inside workerd, on a real D1 with the committed migrations applied. Passkeys use a software authenticator with real signatures.
+- Every new route needs a test that household B can neither read nor change the data of household A.
+- Anything that moves points needs a test with two simultaneous requests.
 
 ## Data model
 
@@ -97,10 +97,12 @@ All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar
 | `rewards`            | Custom rewards with `cost_points`; at most one `pinned`                                        |
 | `reward_redemptions` | Unlocked rewards and points spent                                                              |
 
-`icon_emoji` (tasks, quests, rewards) holds an object name from `brand/icons/objects.ts`. Rows from the MVP hold an emoji: `toObjectName()` maps the known ones, `ItemIcon` renders the others as is.
+`icon_emoji` (tasks, quests, rewards) holds an object name from `packages/domain/src/icons.ts`, drawn in `brand/icons/objects.ts`. Rows from the MVP hold an emoji: `toObjectName()` maps the known ones, `ItemIcon` renders the others as is.
 
 Business rules:
 
+- Completing a task sends the last completion the screen knows (`lastCompletionId`). If another one came first, nothing is credited: a double tap, a network retry or both partners tapping count once.
+- Completing, undoing, redeeming and advancing a quest are each one D1 batch whose statements depend on the first one, never a read followed by a write.
 - Completing a task inserts a completion, credits the pot and sets `next_due_on`: `every_n_days` → completion day + N, `weekly_days` → next configured weekday, `monthly` → same day next month (clamped), `once` → `active = false`.
 - Undo is allowed for the latest completion of a task within 24 h: it restores `previous_due_on`, reactivates the task and removes the points.
 - The streak is recomputed from distinct `completed_on` days; it is displayed as 0 once a full day is missed.
@@ -108,51 +110,68 @@ Business rules:
 
 ## Mascot and app icon
 
-- `members.mascot` belongs to one member and drives their theme, avatar, manifest and icon. Only that member can change it: actions write to `locals.member`, never to an id sent by the form.
-- Before login, the `hq_mascot` cookie set by `/install?mascot=<name>` picks the look.
-- The manifest keeps a single URL and is linked with `crossorigin="use-credentials"` so the cookie is sent. Icon files have one URL per mascot, because Chrome ignores a changed file behind the same URL.
-- An installed icon never changes silently: Chrome offers the update, iOS keeps the icon picked at install time, so the user reinstalls from `/install?mascot=<name>`.
+- `members.mascot` belongs to one member and drives their theme, avatar and app icon. Only that member can change it: `PUT /api/household/me/mascot` takes no member id.
+- Native app: `lib/native/app-icon.ts` switches to the alternate icon named after the mascot.
+- Web: favicon, `apple-touch-icon` and `/manifests/<mascot>.webmanifest` follow the mascot. An icon already on a home screen keeps the mascot it was added with.
+- The last mascot is kept in `localStorage` (`hq_mascot`) so the first paint has the right colours.
 
 ## Auth
 
 - One account per member, opened with a passkey (Face ID, fingerprint, device code). No password, no email.
 - Creating a household registers the creator's passkey. Every other member enters through an invite link sent from Foyer: 7 days for a first entry, 1 hour for a new device, single use. Only the SHA-256 of the token is stored.
 - A device added by link to an account that already has a passkey is flagged `needs_review`. The member sees it on their trusted devices and can disconnect it. A flagged device cannot review devices for 7 days.
-- Passkey request: `/passkey/options` validates the form and sets the signed `hq_passkey` cookie (challenge, purpose, member, 5 minutes), the browser prompts, then the form action verifies the `credential` field. Keep a single `fetch` before the prompt: Safari ties it to the tap.
-- Session: `hq_session` HttpOnly cookie `{ householdId, memberId, passkeyId }` signed with HMAC-SHA256 using `SESSION_SECRET`. It is valid as long as its passkey exists: deleting a passkey signs its devices out.
+- Passkey request: `POST /api/auth/passkey` validates the form and returns the options with a signed `ceremony` (challenge, purpose, member, 5 minutes). The browser prompts, then the final request sends back `ceremony` and `credential`. Keep a single `fetch` before the prompt: Safari ties it to the tap.
+- Session: Bearer token `{ householdId, memberId, passkeyId }` signed with HMAC-SHA256 using `SESSION_SECRET`, valid one year and as long as its passkey exists: deleting a passkey signs its devices out. The app keeps it in the Keychain or Keystore, and in `localStorage` on the web.
+- 401 means no session: the app goes to `/welcome`. 403 means a legacy session without a profile: it goes to `/welcome/profile`.
 - Passkeys are bound to the hostname. Before moving to another domain, serve `/.well-known/webauthn` on the old one (Related Origin Requests) and keep the old hostname as `rpID`, or every member has to be invited again.
 - Legacy households keep their shared passphrase (PBKDF2-SHA256, 100 000 iterations) until every member has a passkey, then `passphrase_hash` is emptied. A protected member can no longer be picked with the passphrase.
-- `SESSION_SECRET` is a Cloudflare secret binding. Local dev reads `.dev.vars` (copy `.dev.vars.example`) and falls back to a dev-only constant if missing. Deployed Workers throw if it is not set (see Environments and deployment).
+- `SESSION_SECRET` is a Cloudflare secret binding. Local dev reads `apps/api/.dev.vars` (copy `.dev.vars.example`, needed by `pnpm preview`) and falls back to a dev-only constant if missing. Deployed Workers throw if it is not set (see Environments and deployment).
 
-Conventions:
+## Conventions
 
-- SvelteKit 3 has no `svelte.config.js`: framework options live in `vite.config.ts`.
-- Cloudflare config lives in `cloudflare.config.ts` (no `wrangler.jsonc`). Bindings types are generated in `.cloudflare/types`.
-- Access bindings with `import { env } from 'cloudflare:workers'`, only in server code (`src/lib/server`, `+page.server.ts`, `+server.ts`, hooks). Not available in prerendered routes.
-- Import from `src/lib` with the `#lib` subpath import and an explicit extension (`#lib/server/auth.ts`, `#lib/components/TaskCard.svelte`).
-- Mutations are SvelteKit form actions enhanced with `{@attach enhance(...)}`; validation errors throw `FormError` inside `handleForm()`.
+- Every route validates its params and body with a Zod schema from the domain, through `validate()`. Expected failures throw `HTTPException` with a message for the user; errors are always `{ error: string }`.
+- Every query is scoped by `household_id`, taken from the session and never from the request.
+- Schema changes: edit `apps/api/src/lib/db/schema.ts`, then `pnpm db:generate`, never hand-edit generated migrations.
+- Bindings reach the code through Hono's `c.env` only.
+- `+page.ts` loads use `load()` from `lib/api/client.ts`, changes use `send()` inside `createAction()` or `SubmitForm`, then `refreshAll()` or `goto(url, { refreshAll: true })`.
+- SvelteKit 3 has no `svelte.config.js`: framework options live in `vite.config.ts`. Import from `src/lib` with `#lib/` and an explicit extension.
 - Use declaration tags (`{const x = $derived(...)}`) instead of `{@const}`.
-- All DB access goes through `src/lib/server/db`. Schema changes: edit `schema.ts`, then `pnpm db:generate`, never hand-edit generated migrations.
+- Svelte 5 runes only (`$state`, `$derived`, `$props`, `$effect`), no legacy stores or `export let`.
 - UI kit: interactive elements have a thick bottom edge, read-only ones are flat. Text on `--hero-500` uses `--on-hero` and stays above WCAG AA (4.5:1).
 - Use `ItemIcon` for stored icons, `ObjectIcon` and `Glyph` elsewhere, no emojis in the UI.
-- Svelte 5 runes only (`$state`, `$derived`, `$props`, `$effect`), no legacy stores or `export let`.
-- Mobile-first UI, designed for standalone PWA mode (safe areas, touch targets).
+- Mobile-first UI: safe areas, touch targets.
 
 ## Commands
 
-| Command                   | Purpose                                                  |
-| ------------------------- | -------------------------------------------------------- |
-| `pnpm dev`                | Dev server (runs in workerd, local D1)                   |
-| `pnpm check`              | svelte-check + service worker type-check                 |
-| `pnpm build`              | Production build (`homequest`)                           |
-| `pnpm build:staging`      | Staging build (`homequest-staging`)                      |
-| `pnpm preview`            | Preview the build in workerd                             |
-| `pnpm db:generate`        | Generate a SQL migration from the Drizzle schema         |
-| `pnpm db:migrate:local`   | Apply migrations to the local D1                         |
-| `pnpm db:migrate:remote`  | Apply migrations to the production D1                    |
-| `pnpm db:migrate:staging` | Apply migrations to the staging D1                       |
-| `pnpm deploy`             | Build and deploy production                              |
-| `pnpm deploy:staging`     | Build and deploy staging                                 |
+Run them from the root.
+
+| Command                   | Purpose                                                          |
+| ------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                | App on http://localhost:5173, API on 8787 (workerd, local D1)     |
+| `pnpm typecheck`          | Type-check every package                                          |
+| `pnpm arch:check`         | Check the boundaries                                              |
+| `pnpm test`               | Domain unit tests and API integration tests                       |
+| `pnpm build`              | Build the app, then the Worker that serves it (`homequest`)       |
+| `pnpm build:staging`      | Same for `homequest-staging`                                      |
+| `pnpm preview`            | Serve the build in workerd on http://localhost:8787               |
+| `pnpm db:generate`        | Generate a SQL migration from the Drizzle schema                  |
+| `pnpm db:migrate:local`   | Apply migrations to the local D1                                  |
+| `pnpm db:migrate:remote`  | Apply migrations to the production D1                             |
+| `pnpm db:migrate:staging` | Apply migrations to the staging D1                                |
+| `pnpm run deploy`         | Build and deploy production                                       |
+| `pnpm deploy:staging`     | Build and deploy staging                                          |
+
+## Native apps
+
+- The iOS and Android projects are not in the repo yet: run `pnpm exec cap add ios` and `pnpm exec cap add android` in `apps/mobile`, then commit them.
+- `pnpm --filter @homequest/mobile native:sync` builds the app against the production API and copies it into the native projects (`native:sync:staging` for staging). `VITE_API_ORIGIN` is empty on the web, where the app and the API share the same origin.
+- `lib/native/push.ts` and `lib/native/biometrics.ts` are ready but no screen uses them, and the Worker has no route to store a push token.
+
+Before the first store build:
+
+- Passkeys on iOS: serve `/.well-known/apple-app-site-association` with `webcredentials` and the Apple team id, and add the associated domain.
+- Passkeys on Android: serve `/.well-known/assetlinks.json`, and add the `android:apk-key-hash:…` origin of the signing key to `relyingParty()` in `apps/api/src/lib/origins.ts`.
+- Icons: add one alternate icon per mascot, named after it, to both native projects.
 
 ## Environments and deployment
 
@@ -161,15 +180,15 @@ Conventions:
 | `main`    | production  | `homequest`         | `homequest-db`         | https://homequest.kyufondation.workers.dev |
 | `staging` | staging     | `homequest-staging` | `homequest-db-staging` | https://homequest-staging.kyufondation.workers.dev |
 
-- `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `vite build --mode staging`, then `cf deploy --prebuilt` deploys the recorded build (`cf deploy --mode` cannot pass the mode to `vite build`).
+- `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `pnpm build:staging`, then `cf deploy --prebuilt` deploys the recorded build (`cf deploy --mode` cannot pass the mode to `vite build`).
 - Work on `staging`, check the staging URL, then merge into `main` to ship to production.
-- `.github/workflows/deploy.yml` runs on every push to `main` or `staging` (and manually): `pnpm check`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
+- `.github/workflows/deploy.yml` runs on every push to `main` or `staging` (and manually): `pnpm typecheck`, `pnpm arch:check`, `pnpm test`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
 - GitHub repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, D1: Edit) and `CLOUDFLARE_ACCOUNT_ID`. No credentials live in the repo.
 - `SESSION_SECRET` is set once per Worker, with a different value for each:
-  `openssl rand -hex 32 | pnpm exec wrangler secret put SESSION_SECRET --name homequest` (and `--name homequest-staging`).
+  `openssl rand -hex 32 | pnpm --filter @homequest/api exec wrangler secret put SESSION_SECRET --name homequest` (and `--name homequest-staging`).
 
 ## Git conventions
 
 - Atomic commits, one logical change each, using [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `style:`, `perf:`, `ci:`, `build:`.
-- `pnpm check` and `pnpm build` must pass before committing.
+- `pnpm typecheck`, `pnpm arch:check`, `pnpm test` and `pnpm build` must pass before committing.
 - Public repository: never commit secrets (tokens, API keys, `.env*`, `.dev.vars`) or personal data (emails, names, real household data). Use Cloudflare secrets for credentials.
