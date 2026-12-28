@@ -270,9 +270,6 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@aparajita/capacitor-biometric-auth':
-        specifier: ^11.0.0
-        version: 11.0.0(@capacitor/app@9.0.3(@capacitor/core@9.2.1))(@capacitor/core@9.2.1)
       '@aparajita/capacitor-secure-storage':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.2.1)
@@ -282,9 +279,6 @@ importers:
       '@capacitor/android':
         specifier: ^9.2.1
         version: 9.2.1(@capacitor/core@9.2.1)
-      '@capacitor/app':
-        specifier: ^9.0.0
-        version: 9.0.3(@capacitor/core@9.2.1)
       '@capacitor/core':
         specifier: ^9.2.1
         version: 9.2.1
@@ -294,9 +288,6 @@ importers:
       '@capacitor/ios':
         specifier: ^9.2.1
         version: 9.2.1(@capacitor/core@9.2.1)
-      '@capacitor/push-notifications':
-        specifier: ^9.0.3
-        version: 9.0.3(@capacitor/core@9.2.1)
       '@capacitor/share':
         specifier: ^9.0.3
         version: 9.0.3(@capacitor/core@9.2.1)
@@ -371,13 +362,6 @@ importers:
 
 packages:
 
-  '@aparajita/capacitor-biometric-auth@11.0.0':
-    resolution: {integrity: sha512-MoQe6nKs19ygPQRrD/hevdlhE1GkEfVhaszqgOuuw/5uHQoG26+s3WZVeENb0h5PoFW7jm243Q/Vc32i+KabiA==}
-    engines: {node: '>=24.0.0'}
-    peerDependencies:
-      '@capacitor/app': '>=9.0.0'
-      '@capacitor/core': '>=9.0.0'
-
   '@aparajita/capacitor-secure-storage@9.0.0':
     resolution: {integrity: sha512-xHF3llt1hAonagmo72eSa2rBRwb8mcZmIstCLzUG5M55uCmjjMhmjcqY3mO0egMiX6jM3qIOGiwLiwdeCELLpg==}
     engines: {node: '>=24.0.0'}
@@ -393,11 +377,6 @@ packages:
     resolution: {integrity: sha512-6U/jg0N04i8FUIYlUOOp6020K4jQm5d57Vv+cq45bdNlMtQ9EbtXBJ2Jt3N+FKMnujU85z1zvo5OReLCApoXmQ==}
     peerDependencies:
       '@capacitor/core': ^9.2.0
-
-  '@capacitor/app@9.0.3':
-    resolution: {integrity: sha512-Ln9rf8k3gjJFNeSy7jReeytLGnZFM6OGvnl5Vh2UMV6o9pg/8ypHz6/yO5Mo6gfFpAZNhpgT5V+d0YthzJLW8w==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/cli@9.2.1':
     resolution: {integrity: sha512-A/8/TcO5Syp3YIwsAat1/dpyokXT15We46xcNvgSaiEQzAFdkwh/kMIRAIsn2NfKUyDYlXcG+jjyOpKBJQI5hw==}
@@ -416,11 +395,6 @@ packages:
     resolution: {integrity: sha512-+BuxY5Q/N85J4MRp94SoUx8F9hjwgWWMLatb+x4Bk9ElEAOGTqsYrWTj8NI8nX5MzAYAbBK66+c4Hhce7p7pGg==}
     peerDependencies:
       '@capacitor/core': ^9.2.0
-
-  '@capacitor/push-notifications@9.0.3':
-    resolution: {integrity: sha512-ekG9QkIi4nigyMdmUGbmJWe4s7ANuupI2+RLnDd8qT5bM5mteB/Y31kAb9+Nj51BlU5mBbAn4hIVrcNTQ5vgXw==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/share@9.0.3':
     resolution: {integrity: sha512-0vpyFfZob0f0dLu2ZnDkVwBb926eqMPg6hrHM2/fJ32XpVMO90PXJZt6QHOjtmU1c8RjM2hSjzLIMlHBi1n0EA==}
@@ -2760,11 +2734,6 @@ packages:
 
 snapshots:
 
-  '@aparajita/capacitor-biometric-auth@11.0.0(@capacitor/app@9.0.3(@capacitor/core@9.2.1))(@capacitor/core@9.2.1)':
-    dependencies:
-      '@capacitor/app': 9.0.3(@capacitor/core@9.2.1)
-      '@capacitor/core': 9.2.1
-
   '@aparajita/capacitor-secure-storage@9.0.0(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
@@ -2774,10 +2743,6 @@ snapshots:
       '@capacitor/core': 9.2.1
 
   '@capacitor/android@9.2.1(@capacitor/core@9.2.1)':
-    dependencies:
-      '@capacitor/core': 9.2.1
-
-  '@capacitor/app@9.0.3(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
 
@@ -2814,10 +2779,6 @@ snapshots:
       '@capacitor/core': 9.2.1
 
   '@capacitor/ios@9.2.1(@capacitor/core@9.2.1)':
-    dependencies:
-      '@capacitor/core': 9.2.1
-
-  '@capacitor/push-notifications@9.0.3(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
 

@@ -7,8 +7,7 @@ const config: CapacitorConfig = {
 	appName: 'HomeQuest',
 	webDir: 'build',
 	plugins: {
-		CapacitorPasskey: { origin: apiOrigin, domains: [new URL(apiOrigin).hostname] },
-		PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] }
+		CapacitorPasskey: { origin: apiOrigin, domains: [new URL(apiOrigin).hostname] }
 	}
 };
 
