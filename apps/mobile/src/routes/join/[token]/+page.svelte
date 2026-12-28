@@ -27,6 +27,7 @@
 			await signUp({ name, email: String(form.get('email')), password: String(form.get('password')) });
 		else if (current === 'login')
 			await signIn({ email: String(form.get('email')), password: String(form.get('password')) });
+		mode = 'join';
 		await acceptInvite(params.token, { profile: { name, mascot: myMascot } });
 		await goto('/', { replace: true });
 	}

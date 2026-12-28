@@ -113,6 +113,19 @@ describe('the household after auth', () => {
 });
 
 describe('creating a household and joining', () => {
+	it('keeps the session when an invite fails after sign-up, so the join can be retried', async () => {
+		server.mockResolvedValueOnce(
+			reply({ token: null, user: { id: 'u1' } }, { headers: { 'set-auth-token': 'bearer-123' } })
+		);
+		await signUp({ name: 'Alex', email: 'alex@exemple.fr', password: 'mot-de-passe' });
+		expect(await readToken()).toBe('bearer-123');
+
+		server.mockResolvedValueOnce(reply({ error: 'Ce lien vient de servir. Demandes-en un nouveau.' }, { status: 409 }));
+		const cause = await acceptInvite('tok-123', { profile: { name: 'Alex', mascot: 'piou' } }).catch((e: unknown) => e);
+
+		expect(cause).toMatchObject({ status: 409 });
+		expect(await readToken()).toBe('bearer-123');
+	});
 	it('posts the household form', async () => {
 		await saveToken('bearer-123');
 		server.mockResolvedValue(reply({ id: 'h1' }, { status: 201 }));
