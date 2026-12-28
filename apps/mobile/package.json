@@ -11,6 +11,7 @@
 		"build": "vite build",
 		"prepare": "svelte-kit sync",
 		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"test": "vitest run",
 		"native:sync": "VITE_API_ORIGIN=https://homequest.kyufondation.workers.dev pnpm native:build",
 		"native:sync:staging": "VITE_API_ORIGIN=https://homequest-staging.kyufondation.workers.dev pnpm native:build",
 		"native:build": "vite build && cap sync"
@@ -42,6 +43,7 @@
 		"svelte-check": "^4.7.8",
 		"tailwindcss": "^4.3.5",
 		"typescript": "catalog:",
-		"vite": "catalog:"
+		"vite": "catalog:",
+		"vitest": "catalog:"
 	}
 }
