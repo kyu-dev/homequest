@@ -18,7 +18,7 @@ Run them from the root.
 - `brand/`: visual identity (tokens, mascots, icons). Imports only the domain.
 - `ui/`: UI kit, props in and events out. Imports `brand/` and pure types, never `api/`, `native/` or `components/`.
 - `components/`: app blocks built with `ui/`.
-- `api/`: typed client, session token, account ceremonies, `createAction`. The only place that knows the Worker, and only through the `AppType` type.
+- `api/`: typed client, session token, account flows (sign-up, sign-in, sign-out, household, invites), `createAction`. The only place that knows the Worker, and only through the `AppType` type.
 - `native/`: thin facade over Capacitor, each with a web fallback. The only place that imports Capacitor and its plugins; it knows nothing about the API or the screens.
 
 ## Svelte
@@ -44,11 +44,11 @@ Run them from the root.
 - Web: favicon, `apple-touch-icon` and `/manifests/<mascot>.webmanifest` follow the mascot. An icon already on a home screen keeps the mascot it was added with.
 - The last mascot is kept in `localStorage` (`hq_mascot`) so the first paint has the right colours.
 
-## Session and passkeys
+## Session and account
 
-- The Bearer token is kept in the Keychain or Keystore, and in `localStorage` on the web.
-- 401 means no session: the app goes to `/welcome`. 403 means a legacy session without a profile: it goes to `/welcome/profile`.
-- Keep a single `fetch` before the passkey prompt: Safari ties it to the tap.
+- Email + password through Better Auth. The bearer token from the `set-auth-token` response header is kept in the Keychain or Keystore, and in `localStorage` on the web; it is sent as `Authorization: Bearer` on every request.
+- 401 means no session: the app goes to `/welcome` (sign up / sign in). 403 means a signed-in account without a household: it goes to `/welcome/household` (create or join).
+- An invite link `/join/[token]` is preserved through sign-up / sign-in: the join page authenticates first, then accepts the invite.
 
 ## Tests
 
@@ -60,6 +60,4 @@ The iOS and Android projects are not in the repo yet: run `pnpm exec cap add ios
 
 Before the first store build:
 
-- [ ] Passkeys on iOS: serve `/.well-known/apple-app-site-association` with `webcredentials` and the Apple team id, and add the associated domain.
-- [ ] Passkeys on Android: serve `/.well-known/assetlinks.json`, and add the `android:apk-key-hash:…` origin of the signing key to `relyingParty()` in `apps/api/src/lib/origins.ts`.
 - [ ] Icons: add one alternate icon per mascot, named after it, to both native projects.

@@ -1,6 +1,6 @@
 # HomeQuest API
 
-Cloudflare Worker: Hono, Drizzle ORM on D1 (SQLite), SimpleWebAuthn for passkeys. It also serves the static build of the app. Commands, boundaries, git and security rules shared by the monorepo are in the [root AGENTS.md](../../AGENTS.md).
+Cloudflare Worker: Hono, Drizzle ORM on D1 (SQLite), Better Auth for email + password sign-in. It also serves the static build of the app. Commands, boundaries, git and security rules shared by the monorepo are in the [root AGENTS.md](../../AGENTS.md).
 
 ## Commands
 
@@ -23,7 +23,7 @@ Run them from the root.
 - `src/index.ts` sends `/api/*` to `app.ts`, which mounts the features and exports `AppType`, and anything else to `website.ts`: the static app and the link preview of `/join/:token`.
 - A feature (`src/features/<name>/`) holds `routes.ts` (Zod validation and HTTP only), `service.ts` (rules applied to the database) and `service.test.ts`, nothing else.
 - A feature never imports from another one. Share through `packages/domain` or `src/lib`.
-- `src/middleware` turns the Bearer token into the household, member and passkey of the request.
+- `src/lib/auth.ts` builds a Better Auth instance per request from the D1 binding; `src/middleware` turns its session into the household and member of the request. Better Auth owns `/api/auth/*`, invites live under `/api/invites`.
 
 ## Conventions
 
@@ -34,19 +34,22 @@ Run them from the root.
 
 ## Tests
 
-- Tests call the HTTP routes inside workerd (`@cloudflare/vitest-plugin`), on a real D1 with the committed migrations applied. Passkeys use a software authenticator with real signatures.
+- Tests call the HTTP routes inside workerd (`@cloudflare/vitest-plugin`), on a real D1 with the committed migrations applied. Accounts are created through the real Better Auth sign-up endpoint.
 - Every new route needs a test that household B can neither read nor change the data of household A.
 - Anything that moves points needs a test with two simultaneous requests.
 
 ## Data model
 
-All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar days are `text` `YYYY-MM-DD` in the household timezone.
+All tables are scoped by `household_id`, except the Better Auth tables (`user`, `session`, `account`, `verification`) which are global. Timestamps are `integer` (ms); calendar days are `text` `YYYY-MM-DD` in the household timezone.
 
 | Table                | Purpose                                                                                                                                                                                                    |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `households`         | Name, unique `name_key` (household id, normalized name for legacy ones), `passphrase_hash` (empty without passphrase), `timezone`, `points_balance`, `streak_count`, `last_activity_date`                  |
-| `members`            | Profiles of a household: name, `mascot`, `color`. `avatar_emoji` is unused since the mascots                                                                                                               |
-| `passkeys`           | Credential id and public key of a member, who linked it, `needs_review` until a trusted device confirms it                                                                                                 |
+| `user`               | Better Auth account: `name`, unique `email`, `email_verified`, `image`                                                                                                                                     |
+| `session`            | Better Auth session: unique `token`, `expires_at`, `user_id`                                                                                                                                               |
+| `account`            | Better Auth credential / OAuth link: `provider_id` (`credential` for email + password), `account_id`, `user_id`, `password` hash, OAuth tokens — ready for Apple / Google later                            |
+| `verification`       | Better Auth verification tokens (email verification, password reset)                                                                                                                                       |
+| `households`         | Name, unique `name_key` (household id, normalized name for legacy ones), `timezone`, `points_balance`, `streak_count`, `last_activity_date`. `passphrase_hash` is legacy, kept inert                       |
+| `members`            | Profiles of a household: name, `mascot`, `color`, unique `user_id` linking the Better Auth account (null until claimed). `avatar_emoji` is unused since the mascots                                        |
 | `invites`            | SHA-256 of a single-use token for one member, deleted when used                                                                                                                                            |
 | `tasks`              | Title, room, emoji, points, `recurrence_type` (`once` \| `every_n_days` \| `weekly_days` \| `monthly`), `recurrence_interval`, `recurrence_days_json` (0 = Sunday … 6 = Saturday), `next_due_on`, `active` |
 | `task_completions`   | Who did what and when; `completed_on` (local day) and `previous_due_on` (for undo)                                                                                                                         |
@@ -54,7 +57,7 @@ All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar
 | `rewards`            | Custom rewards with `cost_points`; at most one `pinned`                                                                                                                                                    |
 | `reward_redemptions` | Unlocked rewards and points spent                                                                                                                                                                          |
 
-`icon_emoji` (tasks, quests, rewards) holds an object name from `packages/domain/src/icons.ts`. Rows from the MVP hold an emoji.
+The `passkeys` table and `households.passphrase_hash` are kept in the schema but no longer read or written: dropping them would risk a destructive rebuild of `households` on D1, so the legacy storage stays inert instead. `icon_emoji` (tasks, quests, rewards) holds an object name from `packages/domain/src/icons.ts`. Rows from the MVP hold an emoji.
 
 ## Business rules
 
@@ -70,14 +73,13 @@ All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar
 
 ## Auth
 
-- One account per member, opened with a passkey (Face ID, fingerprint, device code). No password, no email.
-- Creating a household registers the creator's passkey. Every other member enters through an invite link sent from Foyer: 7 days for a first entry, 1 hour for a new device, single use. Only the SHA-256 of the token is stored.
-- A device added by link to an account that already has a passkey is flagged `needs_review`. The member sees it on their trusted devices and can disconnect it. A flagged device cannot review devices for 7 days.
-- Passkey request: `POST /api/auth/passkey` validates the form and returns the options with a signed `ceremony` (challenge, purpose, member, 5 minutes). The browser prompts, then the final request sends back `ceremony` and `credential`.
-- Session: Bearer token `{ householdId, memberId, passkeyId }` signed with HMAC-SHA256 using `SESSION_SECRET`, valid one year and as long as its passkey exists: deleting a passkey signs its devices out.
-- 401 means no session, 403 a legacy session without a profile.
-- Passkeys are bound to the hostname. Before moving to another domain, serve `/.well-known/webauthn` on the old one (Related Origin Requests) and keep the old hostname as `rpID`, or every member has to be invited again.
-- Legacy households keep their shared passphrase (PBKDF2-SHA256, 100 000 iterations) until every member has a passkey, then `passphrase_hash` is emptied. A protected member can no longer be picked with the passphrase.
+- Email + password through Better Auth (`better-auth/minimal`, Drizzle adapter on D1, `bearer` plugin). One Better Auth `user` per person; `members.user_id` links that account to exactly one household profile (unique).
+- `POST /api/auth/sign-up/email` (name, email, password) creates the account and signs in. `POST /api/auth/sign-in/email` signs in, `POST /api/auth/sign-out` revokes, `GET /api/auth/get-session` reads the session. These are the only Better Auth routes mounted; the standard `account` table is ready for Apple / Google OAuth later.
+- A signed-in account with no household creates one (`POST /api/household`) or joins through an invite. Creating a household makes the creator a member and adds the other names as unclaimed profiles.
+- Invites are sent from Foyer for an unclaimed member: 7 days, single use, only the SHA-256 of the token stored. `GET /api/invites/:token` describes it, `POST /api/invites/:token/accept` links the signed-in account to the member (optional name + mascot). Accepting deletes the invite atomically, so concurrent requests spend it once. A member who already has an account cannot be invited.
+- Session: Better Auth cookie on the web, `Authorization: Bearer <token>` on native (the `bearer` plugin turns it back into the session). The token is kept in the Keychain / Keystore, `localStorage` on the web. Sessions last one year. CSRF protection stays on; `trustedOrigins` lists the web origins, `capacitor://localhost`, `https://localhost` and local dev.
+- 401 means no session, 403 a signed-in account without a household.
+- Every query is scoped by `household_id`, resolved from the session's `user.id` through `members.user_id`, never from the request.
 
 ## Environments and deployment
 
@@ -88,11 +90,12 @@ All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar
 
 - `.github/workflows/deploy.yml` runs on every push to `main` or `staging`: `pnpm verify`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
 - `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `pnpm build:staging`, then `cf deploy --prebuilt` deploys the recorded build: `cf deploy --mode` cannot pass the mode to `vite build`.
-- The first deployment of the monorepo signs everyone out once: the session cookie is replaced by a Bearer token. Passkeys and passphrases stay valid, so each member only signs in again.
+- Migrating to Better Auth signs everyone out once: the old passkey / passphrase sessions are replaced by email + password accounts. Existing households, members, tasks, quests, rewards and points are preserved; each person signs up again and the creator re-links the household profiles through invites.
 
 ## Secrets
 
 - GitHub repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, D1: Edit) and `CLOUDFLARE_ACCOUNT_ID`.
-- `SESSION_SECRET` is a Cloudflare secret binding, set once per Worker with a different value for each. Deployed Workers throw without it.
-  `openssl rand -hex 32 | pnpm --filter @homequest/api exec wrangler secret put SESSION_SECRET --name homequest` (and `--name homequest-staging`)
-- Local dev reads `.dev.vars` (copy `.dev.vars.example`, needed by `pnpm preview`) and falls back to a dev-only constant if it is missing.
+- `BETTER_AUTH_SECRET` is a Cloudflare secret binding, set once per Worker with a different value for each. Deployed Workers throw without it (fail closed).
+  `openssl rand -hex 32 | pnpm --filter @homequest/api exec wrangler secret put BETTER_AUTH_SECRET --name homequest` (and `--name homequest-staging`)
+- `BETTER_AUTH_URL` is a plain text var set per environment in `cloudflare.config.ts` (the staging / production Worker URL). It defaults to `http://localhost:8787` in dev and tests.
+- Local dev reads `.dev.vars` (copy `.dev.vars.example`, needed by `pnpm preview`) and falls back to a dev-only secret if `BETTER_AUTH_SECRET` is missing. Tests use a fixed secret binding.
