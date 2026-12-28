@@ -21,6 +21,7 @@ HomeQuest is a gamified, shared task manager for the home, built for a couple. O
 | App      | SvelteKit 3 + Svelte 5 (runes) as a static SPA, Capacitor 9, typed client with `hono/client` |
 | Styling  | Tailwind CSS 4, brand tokens in `brand/brand.css`, Gabarito (display) and Figtree (body)     |
 | Tests    | Vitest, inside workerd with a real D1 for the API (`@cloudflare/vitest-plugin`)              |
+| Quality  | oxlint, oxfmt, all checks behind `pnpm verify`                                               |
 | Tooling  | pnpm, `cf` CLI (Cloudflare), wrangler                                                        |
 
 ## Architecture
@@ -28,9 +29,11 @@ HomeQuest is a gamified, shared task manager for the home, built for a couple. O
 ```
 tsconfig.base.json          Strict compiler options, extended by every package
 .dependency-cruiser.mjs     Import boundaries
-scripts/check-source.sh     Boundaries that imports cannot show (no `any`, files of a feature)
+.oxlintrc.json              Lint rules
+.oxfmtrc.json               Format options
+scripts/check-source.sh     File names of a feature, which no linter can check
 packages/domain/src/        Business rules, no framework, no I/O
-  dates.ts recurrence.ts streak.ts undo.ts pot.ts   Rules, each with its tests
+  dates.ts recurrence.ts streak.ts undo.ts   Rules, each with its tests
   schemas.ts                Zod schemas and input types shared by the API and the app
   catalog.ts icons.ts mascots.ts members.ts invites.ts
 apps/api/                   Cloudflare Worker
@@ -62,7 +65,7 @@ apps/mobile/                Svelte app, static build in build/
 
 ## Boundaries
 
-`pnpm arch:check` enforces these rules, locally and in CI. Fix the design, never the rule.
+`pnpm arch:check` (dependency-cruiser and `scripts/check-source.sh`) and `pnpm lint` (oxlint) enforce these rules, locally and in CI. Fix the design, never the rule.
 
 - `packages/domain` imports nothing but Zod: no Svelte, Drizzle, Cloudflare, Hono or Capacitor.
 - `apps/api/src/features/<A>` never imports from `features/<B>`. Share through `packages/domain` or `apps/api/src/lib`.
@@ -78,6 +81,7 @@ apps/mobile/                Svelte app, static build in build/
 - Test behaviour through real code. Never mock Drizzle, the database or a service.
 - Domain: unit tests next to each rule, edge cases first (midnight, time zones, month ends, the 24 h limit).
 - API: tests call the HTTP routes inside workerd, on a real D1 with the committed migrations applied. Passkeys use a software authenticator with real signatures.
+- App: tests run `lib/api` against a fake `fetch` and `localStorage`, the only two things replaced.
 - Every new route needs a test that household B can neither read nor change the data of household A.
 - Anything that moves points needs a test with two simultaneous requests.
 
@@ -102,8 +106,10 @@ All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar
 Business rules:
 
 - Completing a task sends the last completion the screen knows (`lastCompletionId`). If another one came first, nothing is credited: a double tap, a network retry or both partners tapping count once.
+- Redeeming a reward sends the last redemption seen (`lastRedemptionId`) and advancing a quest the count seen (`currentCount`), for the same reason.
 - Completing, undoing, redeeming and advancing a quest are each one D1 batch whose statements depend on the first one, never a read followed by a write.
 - Completing a task inserts a completion, credits the pot and sets `next_due_on`: `every_n_days` → completion day + N, `weekly_days` → next configured weekday, `monthly` → same day next month (clamped), `once` → `active = false`.
+- A repeated completion or undo recomputes the streak, so a retry repairs one left behind by an interrupted request.
 - Undo is allowed for the latest completion of a task within 24 h: it restores `previous_due_on`, reactivates the task and removes the points.
 - The streak is recomputed from distinct `completed_on` days; it is displayed as 0 once a full day is missed.
 - Redeeming a reward debits the pot with a conditional update (`points_balance >= cost_points`), so the balance never goes negative.
@@ -145,27 +151,29 @@ Business rules:
 
 Run them from the root.
 
-| Command                   | Purpose                                                       |
-| ------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`                | App on http://localhost:5173, API on 8787 (workerd, local D1) |
-| `pnpm typecheck`          | Type-check every package                                      |
-| `pnpm arch:check`         | Check the boundaries                                          |
-| `pnpm test`               | Domain unit tests and API integration tests                   |
-| `pnpm build`              | Build the app, then the Worker that serves it (`homequest`)   |
-| `pnpm build:staging`      | Same for `homequest-staging`                                  |
-| `pnpm preview`            | Serve the build in workerd on http://localhost:8787           |
-| `pnpm db:generate`        | Generate a SQL migration from the Drizzle schema              |
-| `pnpm db:migrate:local`   | Apply migrations to the local D1                              |
-| `pnpm db:migrate:remote`  | Apply migrations to the production D1                         |
-| `pnpm db:migrate:staging` | Apply migrations to the staging D1                            |
-| `pnpm run deploy`         | Build and deploy production                                   |
-| `pnpm deploy:staging`     | Build and deploy staging                                      |
+| Command                   | Purpose                                                        |
+| ------------------------- | -------------------------------------------------------------- |
+| `pnpm dev`                | App on http://localhost:5173, API on 8787 (workerd, local D1)  |
+| `pnpm verify`             | Format check, lint, types, boundaries and every test, as in CI |
+| `pnpm format`             | Format the repository                                          |
+| `pnpm lint`               | Lint TypeScript and the scripts of Svelte files                |
+| `pnpm typecheck`          | Type-check every package                                       |
+| `pnpm arch:check`         | Check the boundaries                                           |
+| `pnpm test`               | Domain, API and app tests                                      |
+| `pnpm build`              | Build the app, then the Worker that serves it (`homequest`)    |
+| `pnpm build:staging`      | Same for `homequest-staging`                                   |
+| `pnpm preview`            | Serve the build in workerd on http://localhost:8787            |
+| `pnpm db:generate`        | Generate a SQL migration from the Drizzle schema               |
+| `pnpm db:migrate:local`   | Apply migrations to the local D1                               |
+| `pnpm db:migrate:remote`  | Apply migrations to the production D1                          |
+| `pnpm db:migrate:staging` | Apply migrations to the staging D1                             |
+| `pnpm run deploy`         | Build and deploy production                                    |
+| `pnpm deploy:staging`     | Build and deploy staging                                       |
 
 ## Native apps
 
 - The iOS and Android projects are not in the repo yet: run `pnpm exec cap add ios` and `pnpm exec cap add android` in `apps/mobile`, then commit them.
 - `pnpm --filter @homequest/mobile native:sync` builds the app against the production API and copies it into the native projects (`native:sync:staging` for staging). `VITE_API_ORIGIN` is empty on the web, where the app and the API share the same origin.
-- `lib/native/push.ts` and `lib/native/biometrics.ts` are ready but no screen uses them, and the Worker has no route to store a push token.
 
 Before the first store build:
 
@@ -182,7 +190,8 @@ Before the first store build:
 
 - `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `pnpm build:staging`, then `cf deploy --prebuilt` deploys the recorded build (`cf deploy --mode` cannot pass the mode to `vite build`).
 - Work on `staging`, check the staging URL, then merge into `main` to ship to production.
-- `.github/workflows/deploy.yml` runs on every push to `main` or `staging` (and manually): `pnpm typecheck`, `pnpm arch:check`, `pnpm test`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
+- `.github/workflows/deploy.yml` runs on every push to `main` or `staging`: `pnpm verify`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
+- The first deployment of the monorepo signs everyone out once: the session cookie is replaced by a Bearer token. Passkeys and passphrases stay valid, so each member only signs in again.
 - GitHub repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, D1: Edit) and `CLOUDFLARE_ACCOUNT_ID`. No credentials live in the repo.
 - `SESSION_SECRET` is set once per Worker, with a different value for each:
   `openssl rand -hex 32 | pnpm --filter @homequest/api exec wrangler secret put SESSION_SECRET --name homequest` (and `--name homequest-staging`).
@@ -190,5 +199,5 @@ Before the first store build:
 ## Git conventions
 
 - Atomic commits, one logical change each, using [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `style:`, `perf:`, `ci:`, `build:`.
-- `pnpm typecheck`, `pnpm arch:check`, `pnpm test` and `pnpm build` must pass before committing.
+- `pnpm verify` and `pnpm build` must pass before committing.
 - Public repository: never commit secrets (tokens, API keys, `.env*`, `.dev.vars`) or personal data (emails, names, real household data). Use Cloudflare secrets for credentials.
