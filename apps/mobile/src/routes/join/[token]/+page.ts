@@ -1,6 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { api, send } from '#lib/api/client.ts';
-import { readToken } from '#lib/api/session.ts';
+import { api, hasSession, send } from '#lib/api/client.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, parent }) => {
@@ -9,6 +8,6 @@ export const load: PageLoad = async ({ params, parent }) => {
 		parent()
 	]);
 	if (invite?.alreadyYours) redirect(307, '/');
-	const signedIn = Boolean(await readToken());
+	const signedIn = await hasSession();
 	return { invite, signedIn, mascot: invite && !invite.connectedAs ? invite.memberMascot : mascot };
 };

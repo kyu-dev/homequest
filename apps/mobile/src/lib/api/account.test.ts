@@ -1,42 +1,47 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { acceptInvite, createHousehold, homeAfterAuth, signIn, signOut, signUp } from './account.ts';
 import { ApiError } from './client.ts';
-import { forgetToken, readToken, saveToken } from './session.ts';
+import { readToken } from './session.ts';
 
 const stored = new Map<string, string>();
 const server = vi.fn<typeof fetch>();
+const storage = {
+	getItem: vi.fn<(key: string) => string | null>((key) => stored.get(key) ?? null),
+	setItem: vi.fn<(key: string, value: string) => void>((key, value) => stored.set(key, value)),
+	removeItem: vi.fn<(key: string) => void>((key) => stored.delete(key))
+};
 
 vi.stubGlobal('fetch', server);
-vi.stubGlobal('localStorage', {
-	getItem: (key: string) => stored.get(key) ?? null,
-	setItem: (key: string, value: string) => stored.set(key, value),
-	removeItem: (key: string) => stored.delete(key)
-});
+vi.stubGlobal('localStorage', storage);
 
 const reply = (body: unknown, init?: ResponseInit) => Response.json(body, init);
 const lastInit = () => server.mock.calls.at(-1)?.[1];
 const lastUrl = () => String(server.mock.calls.at(-1)?.[0]);
+const sessionCookie = { headers: { 'set-cookie': 'better-auth.session_token=abc; Path=/; HttpOnly; SameSite=Lax' } };
 
-beforeEach(async () => {
+beforeEach(() => {
 	server.mockReset();
 	stored.clear();
-	await forgetToken();
+	storage.getItem.mockClear();
+	storage.setItem.mockClear();
+	storage.removeItem.mockClear();
 });
 
-describe('signing up', () => {
-	it('keeps the bearer token returned in the set-auth-token header', async () => {
-		server.mockResolvedValue(
-			reply({ token: null, user: { id: 'u1' } }, { headers: { 'set-auth-token': 'bearer-123' } })
-		);
+describe('signing up on the web', () => {
+	it('relies on the cookie and persists no token in localStorage', async () => {
+		server.mockResolvedValue(reply({ token: null, user: { id: 'u1' } }, sessionCookie));
 
 		await signUp({ name: 'Alex', email: 'alex@exemple.fr', password: 'mot-de-passe' });
 
-		expect(await readToken()).toBe('bearer-123');
+		expect(await readToken()).toBeNull();
+		expect(stored.size).toBe(0);
+		expect(storage.setItem).not.toHaveBeenCalled();
 		expect(lastUrl()).toContain('/api/auth/sign-up/email');
-		expect(lastInit()?.method).toBe('POST');
+		expect(lastInit()?.credentials).toBe('include');
+		expect(new Headers(lastInit()?.headers).get('Authorization')).toBeNull();
 	});
 
-	it('surfaces the French error and keeps no token on a duplicate email', async () => {
+	it('surfaces the French error on a duplicate email', async () => {
 		server.mockResolvedValue(reply({ error: 'Un compte existe déjà avec cet e-mail.' }, { status: 422 }));
 
 		const cause = await signUp({ name: 'Alex', email: 'alex@exemple.fr', password: 'mot-de-passe' }).catch(
@@ -49,19 +54,19 @@ describe('signing up', () => {
 	});
 });
 
-describe('signing in', () => {
-	it('keeps the bearer token', async () => {
-		server.mockResolvedValue(
-			reply({ redirect: false, token: null, user: { id: 'u1' } }, { headers: { 'set-auth-token': 'bearer-456' } })
-		);
+describe('signing in on the web', () => {
+	it('relies on the cookie and persists no token', async () => {
+		server.mockResolvedValue(reply({ redirect: false, token: null, user: { id: 'u1' } }, sessionCookie));
 
 		await signIn({ email: 'alex@exemple.fr', password: 'mot-de-passe' });
 
-		expect(await readToken()).toBe('bearer-456');
+		expect(await readToken()).toBeNull();
+		expect(stored.size).toBe(0);
 		expect(lastUrl()).toContain('/api/auth/sign-in/email');
+		expect(lastInit()?.credentials).toBe('include');
 	});
 
-	it('refuses a wrong password without saving a token', async () => {
+	it('refuses a wrong password', async () => {
 		server.mockResolvedValue(reply({ error: 'E-mail ou mot de passe incorrect.' }, { status: 401 }));
 
 		const cause = await signIn({ email: 'alex@exemple.fr', password: 'mauvais' }).catch((e: unknown) => e);
@@ -71,19 +76,18 @@ describe('signing in', () => {
 	});
 });
 
-describe('signing out', () => {
-	it('revokes on the server and forgets the token', async () => {
-		await saveToken('bearer-123');
+describe('signing out on the web', () => {
+	it('revokes the session cookie on the server', async () => {
 		server.mockResolvedValue(reply({ success: true }));
 
 		await signOut();
 
 		expect(lastUrl()).toContain('/api/auth/sign-out');
+		expect(lastInit()?.credentials).toBe('include');
 		expect(await readToken()).toBeNull();
 	});
 
-	it('forgets the token even when the server is unreachable', async () => {
-		await saveToken('bearer-123');
+	it('resets client state even when the server is unreachable', async () => {
 		server.mockRejectedValue(new TypeError('Failed to fetch'));
 
 		await signOut();
@@ -94,51 +98,46 @@ describe('signing out', () => {
 
 describe('the household after auth', () => {
 	it('goes home when a household exists', async () => {
-		await saveToken('bearer-123');
 		server.mockResolvedValue(reply({ household: { name: 'La cabane' } }));
 		expect(await homeAfterAuth()).toBe('/');
 	});
 
 	it('goes to the household setup on a 403', async () => {
-		await saveToken('bearer-123');
 		server.mockResolvedValue(reply({ error: 'Crée ou rejoins un foyer.' }, { status: 403 }));
 		expect(await homeAfterAuth()).toBe('/welcome/household');
 	});
 
 	it('goes back to welcome on a 401', async () => {
-		await saveToken('bearer-123');
 		server.mockResolvedValue(reply({ error: 'Reconnecte-toi.' }, { status: 401 }));
 		expect(await homeAfterAuth()).toBe('/welcome');
 	});
 });
 
 describe('creating a household and joining', () => {
-	it('keeps the session when an invite fails after sign-up, so the join can be retried', async () => {
-		server.mockResolvedValueOnce(
-			reply({ token: null, user: { id: 'u1' } }, { headers: { 'set-auth-token': 'bearer-123' } })
-		);
+	it('keeps the cookie session when an invite fails after sign-up', async () => {
+		server.mockResolvedValueOnce(reply({ token: null, user: { id: 'u1' } }, sessionCookie));
 		await signUp({ name: 'Alex', email: 'alex@exemple.fr', password: 'mot-de-passe' });
-		expect(await readToken()).toBe('bearer-123');
 
 		server.mockResolvedValueOnce(reply({ error: 'Ce lien vient de servir. Demandes-en un nouveau.' }, { status: 409 }));
 		const cause = await acceptInvite('tok-123', { profile: { name: 'Alex', mascot: 'piou' } }).catch((e: unknown) => e);
 
 		expect(cause).toMatchObject({ status: 409 });
-		expect(await readToken()).toBe('bearer-123');
+		expect(stored.size).toBe(0);
+		expect(await readToken()).toBeNull();
 	});
+
 	it('posts the household form', async () => {
-		await saveToken('bearer-123');
 		server.mockResolvedValue(reply({ id: 'h1' }, { status: 201 }));
 
 		await createHousehold({ name: 'La cabane', timezone: 'Europe/Paris', mascot: 'piou', otherNames: ['Sam'] });
 
 		expect(lastUrl()).toContain('/api/household');
 		expect(lastInit()?.method).toBe('POST');
+		expect(lastInit()?.credentials).toBe('include');
 		expect(JSON.parse(String(lastInit()?.body))).toMatchObject({ name: 'La cabane', mascot: 'piou' });
 	});
 
 	it('accepts an invite with a profile', async () => {
-		await saveToken('bearer-123');
 		server.mockResolvedValue(reply({ householdId: 'h1', memberId: 'm1' }));
 
 		await acceptInvite('tok-123', { profile: { name: 'Samuel', mascot: 'bzou' } });
