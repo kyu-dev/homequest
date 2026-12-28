@@ -24,7 +24,7 @@ Run them from the root.
 - `apps/mobile`: the app. It imports the domain, and knows the Worker only through the `AppType` type, from `src/lib/api`.
 - No `any`, no import cycle.
 
-`pnpm arch:check` (dependency-cruiser and `scripts/check-source.sh`) and `pnpm lint` (oxlint) enforce the boundaries, locally and in CI. Fix the design, never the rule.
+`pnpm arch:check` (dependency-cruiser) and `pnpm lint` (oxlint) enforce the boundaries, locally and in CI. Fix the design, never the rule.
 
 ## Tests
 

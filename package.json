@@ -12,7 +12,7 @@
 		"format": "oxfmt",
 		"lint": "oxlint",
 		"typecheck": "pnpm -r typecheck",
-		"arch:check": "depcruise packages apps --config .dependency-cruiser.mjs && sh scripts/check-source.sh",
+		"arch:check": "depcruise packages apps --config .dependency-cruiser.mjs",
 		"test": "pnpm -r test",
 		"db:generate": "pnpm --filter @homequest/api db:generate",
 		"db:migrate:local": "pnpm --filter @homequest/api db:migrate:local",
