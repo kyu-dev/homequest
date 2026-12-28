@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { isNativeOrigin } from '../../lib/origins.ts';
 import type { AppEnv } from '../../middleware/context.ts';
 
 const GENERIC = 'Ça a coincé de notre côté. Réessaie dans un instant.';
@@ -41,12 +42,52 @@ export async function normalizeAuthResponse(response: Response): Promise<Respons
 	return new Response(JSON.stringify({ error }), { status: response.status, headers });
 }
 
+function scrubSecrets(body: unknown): unknown {
+	if (typeof body !== 'object' || body === null) return body;
+	const copy: Record<string, unknown> = { ...body };
+	delete copy.token;
+	if (typeof copy.session === 'object' && copy.session !== null) {
+		const session: Record<string, unknown> = { ...(copy.session as Record<string, unknown>) };
+		delete session.token;
+		copy.session = session;
+	}
+	return copy;
+}
+
+async function stripWebSecrets(response: Response): Promise<Response> {
+	const headers = new Headers(response.headers);
+	headers.delete('set-auth-token');
+	const exposed = headers.get('access-control-expose-headers');
+	if (exposed) {
+		const kept = exposed
+			.split(',')
+			.map((header) => header.trim())
+			.filter((header) => header && header.toLowerCase() !== 'set-auth-token');
+		if (kept.length) headers.set('access-control-expose-headers', kept.join(', '));
+		else headers.delete('access-control-expose-headers');
+	}
+
+	const type = headers.get('content-type') ?? '';
+	if (!type.includes('application/json'))
+		return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+
+	const body: unknown = await response.json().catch(() => null);
+	headers.delete('content-length');
+	return new Response(JSON.stringify(scrubSecrets(body)), {
+		status: response.status,
+		statusText: response.statusText,
+		headers
+	});
+}
+
 export async function handleAuth(c: Context<AppEnv>, body?: unknown): Promise<Response> {
 	const auth = c.get('auth');
-	if (body === undefined) return normalizeAuthResponse(await auth.handler(c.req.raw));
-
-	const headers = new Headers(c.req.raw.headers);
-	headers.delete('content-length');
-	const request = new Request(c.req.url, { method: c.req.method, headers, body: JSON.stringify(body) });
-	return normalizeAuthResponse(await auth.handler(request));
+	let request = c.req.raw;
+	if (body !== undefined) {
+		const headers = new Headers(c.req.raw.headers);
+		headers.delete('content-length');
+		request = new Request(c.req.url, { method: c.req.method, headers, body: JSON.stringify(body) });
+	}
+	const response = await normalizeAuthResponse(await auth.handler(request));
+	return isNativeOrigin(c.req.header('Origin')) ? response : stripWebSecrets(response);
 }

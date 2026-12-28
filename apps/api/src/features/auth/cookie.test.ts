@@ -68,6 +68,47 @@ describe('session cookie attributes', () => {
 	});
 });
 
+describe('web responses never expose the session token', () => {
+	it('strips the token from sign-up headers and body, keeping the cookie', async () => {
+		const response = await call('/api/auth/sign-up/email', {
+			method: 'POST',
+			body: { name: 'Alex', email: freshEmail(), password }
+		});
+		expect(response.status).toBe(200);
+		expect(response.headers.get('set-auth-token')).toBeNull();
+		expect(response.headers.getSetCookie().some((cookie) => cookie.includes('session_token'))).toBe(true);
+		const body = (await response.json()) as Record<string, unknown>;
+		expect(body.token).toBeUndefined();
+		expect(body.user).toBeTruthy();
+	});
+
+	it('strips the token from sign-in headers and body', async () => {
+		const { email } = await signUpWeb('Alex');
+		const response = await call('/api/auth/sign-in/email', { method: 'POST', body: { email, password } });
+		expect(response.status).toBe(200);
+		expect(response.headers.get('set-auth-token')).toBeNull();
+		const body = (await response.json()) as Record<string, unknown>;
+		expect(body.token).toBeUndefined();
+	});
+
+	it('strips the token from get-session headers and body', async () => {
+		const { cookie } = await signUpWeb('Alex');
+		const response = await call('/api/auth/get-session', { cookie });
+		expect(response.headers.get('set-auth-token')).toBeNull();
+		const body = (await response.json()) as { session?: Record<string, unknown>; user?: unknown };
+		expect(body.session?.token).toBeUndefined();
+		expect(body.user).toBeTruthy();
+	});
+
+	it('strips the token from sign-out headers and body', async () => {
+		const { cookie } = await signUpWeb('Alex');
+		const response = await call('/api/auth/sign-out', { method: 'POST', cookie, body: {} });
+		expect(response.status).toBe(200);
+		expect(response.headers.get('set-auth-token')).toBeNull();
+		expect(JSON.stringify(await response.json())).not.toContain('token');
+	});
+});
+
 describe('the web cookie session, end to end', () => {
 	it('signs up, creates a household, reads it and signs out', async () => {
 		const { email, cookie } = await signUpWeb('Alex');

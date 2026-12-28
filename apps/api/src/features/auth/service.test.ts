@@ -10,15 +10,17 @@ beforeEach(() => {
 	testIp = `10.0.0.${++ipSequence}`;
 });
 
+const NATIVE_ORIGIN = 'capacitor://localhost';
+
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
 	fetchApi(`${ORIGIN}${path}`, {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': testIp, ...headers },
+		headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': testIp, Origin: NATIVE_ORIGIN, ...headers },
 		body: JSON.stringify(body)
 	});
 
 const get = (path: string, headers: Record<string, string> = {}) =>
-	fetchApi(`${ORIGIN}${path}`, { headers: { 'cf-connecting-ip': testIp, ...headers } });
+	fetchApi(`${ORIGIN}${path}`, { headers: { 'cf-connecting-ip': testIp, Origin: NATIVE_ORIGIN, ...headers } });
 
 const signUp = (name: string, email = uniqueEmail(name)) =>
 	post('/api/auth/sign-up/email', { name, email, password }).then((response) => ({ response, email }));
