@@ -28,7 +28,7 @@ export async function createAuthenticator(origin = ORIGIN) {
 	let counter = 0;
 
 	const publicKey = [0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20, ...fromBase64Url(x), 0x22, 0x58, 0x20, ...fromBase64Url(y)];
-	const credential = { id: toBase64Url(id), rawId: toBase64Url(id), type: 'public-key' as const, clientExtensionResults: {} };
+	const credential = { id: toBase64Url(id), rawId: toBase64Url(id), type: 'public-key' as const };
 
 	const describeClient = (type: string, challenge: string) => encoder.encode(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
 

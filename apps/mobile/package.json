@@ -1,0 +1,50 @@
+{
+	"name": "@homequest/mobile",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"prepare": "svelte-kit sync",
+		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"native:sync": "VITE_API_ORIGIN=https://homequest.kyufondation.workers.dev pnpm native:build",
+		"native:sync:staging": "VITE_API_ORIGIN=https://homequest-staging.kyufondation.workers.dev pnpm native:build",
+		"native:build": "vite build && cap sync"
+	},
+	"dependencies": {
+		"@aparajita/capacitor-biometric-auth": "^11.0.0",
+		"@aparajita/capacitor-secure-storage": "^9.0.0",
+		"@capacitor-community/app-icon": "^8.0.0",
+		"@capacitor/android": "^9.2.1",
+		"@capacitor/app": "^9.0.0",
+		"@capacitor/core": "^9.2.1",
+		"@capacitor/haptics": "^9.0.0",
+		"@capacitor/ios": "^9.2.1",
+		"@capacitor/push-notifications": "^9.0.3",
+		"@capacitor/share": "^9.0.3",
+		"@capgo/capacitor-passkey": "^9.0.2",
+		"@homequest/domain": "workspace:*",
+		"@simplewebauthn/browser": "^14.2.0",
+		"hono": "^5.0.6"
+	},
+	"devDependencies": {
+		"@capacitor/cli": "^9.2.1",
+		"@fontsource-variable/figtree": "^6.0.0",
+		"@fontsource-variable/gabarito": "^6.0.0",
+		"@homequest/api": "workspace:*",
+		"@sveltejs/adapter-static": "^4.0.2",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "catalog:",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"tailwindcss": "^4.3.5",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
+}

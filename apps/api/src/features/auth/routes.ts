@@ -57,7 +57,13 @@ const publicRoutes = new Hono<AppEnv>()
 
 const profileRoutes = new Hono<HouseholdEnv>()
 	.use(requireHousehold)
-	.get('/', async (c) => c.json({ householdName: c.get('household').name, members: await listOpenProfiles(c.get('db'), c.get('household').id) }))
+	.get('/', async (c) =>
+		c.json({
+			householdName: c.get('household').name,
+			members: await listOpenProfiles(c.get('db'), c.get('household').id),
+			isSignedIn: Boolean(c.get('access')?.member)
+		})
+	)
 	.post('/:id', validate('param', idParam), async (c) => c.json({ token: await openProfile(readContext(c), c.get('household').id, c.req.valid('param').id) }));
 
 const memberRoutes = new Hono<MemberEnv>()

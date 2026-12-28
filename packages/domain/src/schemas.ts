@@ -134,8 +134,7 @@ const encoded = z.string(unverifiable).min(1, unverifiable).max(20_000, unverifi
 const credentialFields = {
 	id: encoded.max(MAX_CREDENTIAL_ID_LENGTH, unverifiable),
 	rawId: encoded,
-	type: z.literal('public-key', unverifiable),
-	clientExtensionResults: z.record(z.string(), z.unknown()).default({})
+	type: z.literal('public-key', unverifiable)
 };
 
 export const registrationInput = z.object(
@@ -172,3 +171,4 @@ export type PasskeyRequest = z.output<typeof passkeyRequestInput>;
 export type PasskeyPurpose = PasskeyRequest['purpose'];
 export type RegistrationInput = z.output<typeof registrationInput>;
 export type AuthenticationInput = z.output<typeof authenticationInput>;
+export type RegistrationCredential = z.input<typeof registrationInput>;

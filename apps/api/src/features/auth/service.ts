@@ -85,7 +85,7 @@ async function startAuthentication({ secret, party }: Context) {
 async function finishRegistration({ secret, party }: Context, purpose: PasskeyPurpose, { ceremony, credential }: Registration) {
 	const { challenge, memberId } = await closeCeremony(secret, purpose, ceremony);
 	const { registrationInfo } = await verified(
-		verifyRegistrationResponse({ response: credential, expectedChallenge: challenge, expectedOrigin: party.origins, expectedRPID: party.id })
+		verifyRegistrationResponse({ response: { ...credential, clientExtensionResults: {} }, expectedChallenge: challenge, expectedOrigin: party.origins, expectedRPID: party.id })
 	);
 	if (!memberId || !registrationInfo) throw unverifiable();
 
@@ -162,7 +162,7 @@ export async function signIn({ db, secret, party }: Context, ceremony: string, c
 	const { passkey, member } = found;
 	const { authenticationInfo } = await verified(
 		verifyAuthenticationResponse({
-			response: credential,
+			response: { ...credential, clientExtensionResults: {} },
 			expectedChallenge: challenge,
 			expectedOrigin: party.origins,
 			expectedRPID: party.id,

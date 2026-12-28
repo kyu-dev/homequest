@@ -1,0 +1,54 @@
+import type { AppType } from '@homequest/api';
+import { error, redirect } from '@sveltejs/kit';
+import { hc, type ClientResponse } from 'hono/client';
+import { FriendlyError } from '#lib/errors.ts';
+import { forgetToken, readToken } from './session.ts';
+
+const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? '';
+
+export class ApiError extends FriendlyError {
+	constructor(
+		readonly status: number,
+		message: string
+	) {
+		super(message);
+	}
+}
+
+export const webOrigin = () => API_ORIGIN || location.origin;
+
+export const { api } = hc<AppType>(API_ORIGIN, {
+	headers: async (): Promise<Record<string, string>> => {
+		const token = await readToken();
+		return token ? { Authorization: `Bearer ${token}` } : {};
+	}
+});
+
+async function readError(response: { json(): Promise<unknown> }): Promise<string> {
+	const body = await response.json().catch(() => null);
+	const isExplained = typeof body === 'object' && body !== null && 'error' in body;
+	return isExplained ? String(body.error) : 'Ça a coincé de notre côté. Réessaie dans un instant.';
+}
+
+export async function send<T>(request: Promise<ClientResponse<T, number, 'json'>>): Promise<T> {
+	const response = await request.catch(() => {
+		throw new ApiError(503, 'Pas de connexion. Réessaie dans un instant.');
+	});
+	if (!response.ok) throw new ApiError(response.status, await readError(response));
+	return response.json();
+}
+
+export async function load<T>(request: () => Promise<ClientResponse<T, number, 'json'>>): Promise<T> {
+	if (!(await readToken())) redirect(307, '/welcome');
+	try {
+		return await send(request());
+	} catch (cause) {
+		if (!(cause instanceof ApiError)) throw cause;
+		if (cause.status === 401) {
+			await forgetToken();
+			redirect(307, '/welcome');
+		}
+		if (cause.status === 403) redirect(307, '/welcome/profile');
+		error(cause.status, cause.message);
+	}
+}

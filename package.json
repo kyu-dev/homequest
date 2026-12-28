@@ -3,45 +3,23 @@
 	"version": "0.0.1",
 	"private": true,
 	"type": "module",
-	"imports": {
-		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
-	},
 	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build",
-		"build:staging": "vite build --mode staging",
-		"preview": "vite preview",
-		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"db:generate": "drizzle-kit generate",
-		"db:migrate:local": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71 --local",
-		"db:migrate:remote": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71",
-		"db:migrate:staging": "cf d1 migrations apply 30834f6f-97bd-492c-8261-fe23b9ee6b94",
-		"deploy": "vite build && cf deploy --prebuilt",
-		"deploy:staging": "vite build --mode staging && cf deploy --prebuilt"
+		"dev": "pnpm --parallel --filter @homequest/api --filter @homequest/mobile dev",
+		"build": "pnpm --filter @homequest/mobile build && pnpm --filter @homequest/api build",
+		"build:staging": "pnpm --filter @homequest/mobile build && pnpm --filter @homequest/api build:staging",
+		"preview": "pnpm --filter @homequest/api preview",
+		"typecheck": "pnpm -r typecheck",
+		"test": "pnpm -r test",
+		"db:generate": "pnpm --filter @homequest/api db:generate",
+		"db:migrate:local": "pnpm --filter @homequest/api db:migrate:local",
+		"db:migrate:remote": "pnpm --filter @homequest/api db:migrate:remote",
+		"db:migrate:staging": "pnpm --filter @homequest/api db:migrate:staging",
+		"deploy": "pnpm build && pnpm --filter @homequest/api run deploy",
+		"deploy:staging": "pnpm build:staging && pnpm --filter @homequest/api run deploy"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "^5.20261223.1",
-		"@fontsource-variable/figtree": "^6.0.0",
-		"@fontsource-variable/gabarito": "^6.0.0",
-		"@simplewebauthn/browser": "^14.2.0",
-		"@simplewebauthn/server": "^14.2.1",
-		"@sveltejs/adapter-cloudflare": "^10.0.0",
-		"@sveltejs/kit": "^3.2.0",
-		"@sveltejs/vite-plugin-svelte": "^7.3.1",
-		"@tailwindcss/vite": "^4.3.5",
-		"@types/node": "^26",
-		"cf": "^1.4.0",
-		"drizzle-kit": "^0.31.11",
-		"drizzle-orm": "^0.45.4",
 		"svelte": "^5.57.3",
-		"svelte-check": "^4.7.8",
-		"tailwindcss": "^4.3.5",
-		"typescript": "^6.0.3",
-		"vite": "^8.3.8",
-		"wrangler": "^4.177.0"
+		"typescript": "catalog:"
 	},
 	"devEngines": {
 		"packageManager": {

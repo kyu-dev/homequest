@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr" data-mascot="mousse">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="text-scale" content="scale" />
+		<meta name="description" content="Les tâches de la maison, en équipe." />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="HomeQuest" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<script>
+			const root = document.documentElement;
+			root.dataset.mascot = localStorage.getItem('hq_mascot') ?? root.dataset.mascot;
+			const darkMode = matchMedia('(prefers-color-scheme: dark)');
+			const applyMode = () => (root.dataset.mode = darkMode.matches ? 'dark' : 'light');
+			darkMode.addEventListener('change', applyMode);
+			applyMode();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

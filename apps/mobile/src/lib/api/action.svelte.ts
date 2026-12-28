@@ -1,0 +1,31 @@
+import { refreshAll } from '$app/navigation';
+import { describeFailure } from '#lib/errors.ts';
+import { ApiError } from './client.ts';
+
+const STALE_SCREEN = [401, 404, 409];
+
+export function createAction<Args extends unknown[]>(run: (...args: Args) => Promise<void>) {
+	let pending = $state(false);
+	let error = $state<string | null>(null);
+
+	return {
+		get pending() {
+			return pending;
+		},
+		get error() {
+			return error;
+		},
+		async run(...args: Args) {
+			pending = true;
+			error = null;
+			try {
+				await run(...args);
+			} catch (cause) {
+				error = describeFailure(cause);
+				if (cause instanceof ApiError && STALE_SCREEN.includes(cause.status)) await refreshAll();
+			} finally {
+				pending = false;
+			}
+		}
+	};
+}
