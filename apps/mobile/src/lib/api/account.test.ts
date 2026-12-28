@@ -87,12 +87,21 @@ describe('signing out on the web', () => {
 		expect(await readToken()).toBeNull();
 	});
 
-	it('resets client state even when the server is unreachable', async () => {
+	it('surfaces the error when the server is unreachable, without pretending to be logged out', async () => {
 		server.mockRejectedValue(new TypeError('Failed to fetch'));
 
-		await signOut();
+		const cause = await signOut().catch((e: unknown) => e);
 
-		expect(await readToken()).toBeNull();
+		expect(cause).toBeInstanceOf(ApiError);
+		expect(cause).toMatchObject({ status: 503 });
+	});
+
+	it('surfaces a server error on sign-out', async () => {
+		server.mockResolvedValue(reply({ error: 'Ça a coincé de notre côté. Réessaie dans un instant.' }, { status: 500 }));
+
+		const cause = await signOut().catch((e: unknown) => e);
+
+		expect(cause).toMatchObject({ status: 500 });
 	});
 });
 

@@ -3,6 +3,7 @@
 	import { MAX_MEMBERS, MEMBER_COLORS } from '@homequest/domain';
 	import { api, send } from '#lib/api/client.ts';
 	import { signOut } from '#lib/api/account.ts';
+	import { createAction } from '#lib/api/action.svelte.ts';
 	import AppIcon from '#lib/brand/AppIcon.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
@@ -34,10 +35,10 @@
 		await goto(`/members/${id}`, { refreshAll: true });
 	}
 
-	async function disconnect() {
+	const disconnect = createAction(async () => {
 		await signOut();
 		await goto('/welcome');
-	}
+	});
 
 	function describeAccess(member: { hasAccount: boolean }) {
 		return member.hasAccount ? 'Dans la maison' : 'Pas encore là, envoie son invitation';
@@ -119,7 +120,10 @@
 		{/if}
 	</section>
 
-	<Button variant="ghost" block onclick={disconnect}>Déconnecter cet appareil</Button>
+	{#if disconnect.error}<Notice>{disconnect.error}</Notice>{/if}
+	<Button variant="ghost" block loading={disconnect.pending} onclick={() => disconnect.run()}>
+		Déconnecter cet appareil
+	</Button>
 </div>
 
 <style>

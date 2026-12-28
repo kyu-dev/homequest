@@ -86,6 +86,16 @@ describe('the native bearer session', () => {
 		expect(secrets.has('hq_session')).toBe(false);
 	});
 
+	it('forgets the token even when the server is unreachable', async () => {
+		await saveToken('bearer-native');
+		server.mockRejectedValue(new TypeError('Failed to fetch'));
+
+		await signOut();
+
+		expect(await readToken()).toBeNull();
+		expect(secrets.has('hq_session')).toBe(false);
+	});
+
 	it('forgets the token on a 401', async () => {
 		await saveToken('bearer-native');
 		server.mockResolvedValue(reply({ error: 'Reconnecte-toi.' }, { status: 401 }));
