@@ -9,8 +9,6 @@
 	import type { MascotMood } from '#lib/brand/mascots/types.ts';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import AppHeader from '#lib/components/AppHeader.svelte';
-	import DeviceReview from '#lib/components/DeviceReview.svelte';
-	import { unlockName } from '#lib/components/unlock.ts';
 	import { tapFeedback } from '#lib/native/haptics.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
@@ -40,7 +38,7 @@
 	let cheerTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const mascot = $derived(findMascot(data.mascot));
-	const missing = $derived(data.household.hasPassphrase ? [] : data.members.filter((member) => !member.hasPasskey));
+	const missing = $derived(data.members.filter((member) => !member.hasAccount));
 	const todo = $derived([...data.overdue, ...data.dueToday]);
 	const doneCount = $derived(data.doneToday.length);
 	const plannedCount = $derived(doneCount + todo.length);
@@ -134,16 +132,7 @@
 
 <div class="lists">
 	{#if failure}<Notice>{failure}</Notice>{/if}
-	<DeviceReview devices={data.devicesToReview} memberId={data.member.id} timezone={data.household.timezone} />
 
-	{#if !data.isProtected}
-		<LinkCard
-			href="/members/access"
-			object="key"
-			title="Protège ton compte"
-			detail="Entre avec {unlockName[data.platform]}"
-		/>
-	{/if}
 	{#each missing as member (member.id)}
 		<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
 			{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}

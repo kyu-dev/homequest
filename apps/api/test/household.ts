@@ -1,11 +1,11 @@
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { hc } from 'hono/client';
-import type { ProfileInput, TaskInput } from '@homequest/domain';
+import type { TaskInput } from '@homequest/domain';
 import { app, type AppType } from '../src/app.ts';
+import { createAuth } from '../src/lib/auth.ts';
 import { openDb } from '../src/lib/db/index.ts';
-import { households, members, passkeys } from '../src/lib/db/schema.ts';
-import { issueSession } from '../src/lib/session.ts';
+import { households, members } from '../src/lib/db/schema.ts';
 
 export const ORIGIN = 'https://homequest.test';
 
@@ -21,38 +21,46 @@ export function connect(token?: string) {
 
 export type Client = ReturnType<typeof connect>;
 
-type Options = { points?: number; timezone?: string; names?: string[]; passphraseHash?: string };
+type Options = { points?: number; timezone?: string; names?: string[] };
 
-export async function openHousehold({
-	points = 0,
-	timezone = 'Europe/Paris',
-	names = ['Alex', 'Sam'],
-	passphraseHash = ''
-}: Options = {}) {
+async function signUp(name: string): Promise<{ userId: string; token: string }> {
+	const auth = createAuth(env);
+	const email = `user-${crypto.randomUUID()}@homequest.test`;
+	const response = await auth.api.signUpEmail({
+		body: { name, email, password: 'mot-de-passe-test' },
+		headers: new Headers(),
+		asResponse: true
+	});
+	if (!response.ok) throw new Error(`sign-up failed: ${await response.text()}`);
+	const token = response.headers.get('set-auth-token');
+	if (!token) throw new Error('sign-up returned no bearer token');
+	const { user } = (await response.json()) as { user: { id: string } };
+	return { userId: user.id, token };
+}
+
+export async function signUpUser(name: string) {
+	const { userId, token } = await signUp(name);
+	return { userId, token, client: connect(token) };
+}
+
+export async function openHousehold({ points = 0, timezone = 'Europe/Paris', names = ['Alex', 'Sam'] }: Options = {}) {
 	const householdId = crypto.randomUUID();
 	await db.insert(households).values({
 		id: householdId,
 		name: 'La cabane',
 		nameKey: householdId,
 		timezone,
-		pointsBalance: points,
-		passphraseHash
+		pointsBalance: points
 	});
 
-	const people: { id: string; name: ProfileInput['name']; passkeyId: string; client: Client }[] = [];
+	const people: { id: string; name: string; client: Client }[] = [];
 	for (const [index, name] of names.entries()) {
+		const { userId, token } = await signUp(name);
 		const id = crypto.randomUUID();
-		const passkeyId = `passkey-${id}`;
 		await db
 			.insert(members)
-			.values({ id, householdId, name, color: '#58A57B', createdAt: new Date(Date.now() + index) });
-		await db.insert(passkeys).values({ id: passkeyId, memberId: id, publicKey: '', counter: 0 });
-		people.push({
-			id,
-			name,
-			passkeyId,
-			client: connect(await issueSession(env.SESSION_SECRET, { householdId, memberId: id, passkeyId }))
-		});
+			.values({ id, householdId, name, color: '#58A57B', userId, createdAt: new Date(Date.now() + index) });
+		people.push({ id, name, client: connect(token) });
 	}
 
 	const [alex, sam] = people;

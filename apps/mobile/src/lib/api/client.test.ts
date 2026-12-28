@@ -49,10 +49,10 @@ describe('load', () => {
 		expect([await readToken(), stored.size]).toEqual([null, 0]);
 	});
 
-	it('keeps the session on a 403 and asks for a profile', async () => {
-		server.mockResolvedValue(Response.json({ error: 'Choisis ton profil.' }, { status: 403 }));
+	it('keeps the session on a 403 and asks for a household', async () => {
+		server.mockResolvedValue(Response.json({ error: 'Crée ou rejoins un foyer.' }, { status: 403 }));
 
-		expect(await failure(loadTasks())).toMatchObject({ location: '/welcome/profile' });
+		expect(await failure(loadTasks())).toMatchObject({ location: '/welcome/household' });
 
 		expect(await readToken()).toBe('valid');
 	});

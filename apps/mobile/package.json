@@ -24,9 +24,7 @@
 		"@capacitor/haptics": "^9.0.0",
 		"@capacitor/ios": "^9.2.1",
 		"@capacitor/share": "^9.0.3",
-		"@capgo/capacitor-passkey": "^9.0.2",
 		"@homequest/domain": "workspace:*",
-		"@simplewebauthn/browser": "^14.2.0",
 		"hono": "^5.0.6"
 	},
 	"devDependencies": {

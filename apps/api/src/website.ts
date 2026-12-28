@@ -1,7 +1,7 @@
 import { inviteHeadline, inviteParam } from '@homequest/domain';
 import { Hono } from 'hono';
 import { html } from 'hono/html';
-import { describeInvite } from './features/auth/service.ts';
+import { describeInvite } from './features/invites/service.ts';
 import type { Bindings } from './lib/bindings.ts';
 import { openDb } from './lib/db/index.ts';
 import { validate } from './lib/validate.ts';

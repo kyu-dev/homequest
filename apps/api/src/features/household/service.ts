@@ -4,14 +4,38 @@ import {
 	MAX_MEMBERS,
 	pickAppearance,
 	todayIn,
+	type HouseholdInput,
 	type MascotName,
 	type ProfileInput
 } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
-import { members, passkeys, type Household, type Member } from '../../lib/db/schema.ts';
+import { households, members, type Household, type Member } from '../../lib/db/schema.ts';
+import type { AccessUser } from '../../middleware/context.ts';
 
-export async function readHousehold(db: Db, household: Household, member: Member, passkeyId: string | null) {
+export async function createHousehold(db: Db, user: AccessUser, input: HouseholdInput) {
+	const existing = await db.query.members.findFirst({ where: eq(members.userId, user.id) });
+	if (existing) throw new HTTPException(409, { message: 'Tu es déjà dans un foyer.' });
+
+	const householdId = crypto.randomUUID();
+	const creator = { id: crypto.randomUUID(), name: user.name, mascot: input.mascot, color: pickAppearance([]).color };
+	const people = [creator];
+	for (const name of input.otherNames) people.push({ id: crypto.randomUUID(), name, ...pickAppearance(people) });
+
+	await db.batch([
+		db.insert(households).values({ id: householdId, name: input.name, nameKey: householdId, timezone: input.timezone }),
+		db.insert(members).values(
+			people.map((person, index) => ({
+				...person,
+				householdId,
+				userId: index === 0 ? user.id : null
+			}))
+		)
+	]);
+	return { id: householdId };
+}
+
+export async function readHousehold(db: Db, household: Household, member: Member) {
 	const today = todayIn(household.timezone);
 	const householdMembers = await db
 		.select({
@@ -19,10 +43,9 @@ export async function readHousehold(db: Db, household: Household, member: Member
 			name: members.name,
 			mascot: members.mascot,
 			color: members.color,
-			hasPasskey: sql<number>`count(${passkeys.id})`.mapWith(Boolean)
+			hasAccount: sql<number>`count(${members.userId})`.mapWith(Boolean)
 		})
 		.from(members)
-		.leftJoin(passkeys, eq(passkeys.memberId, members.id))
 		.where(eq(members.householdId, household.id))
 		.groupBy(members.id)
 		.orderBy(asc(members.createdAt), sql`${members}.rowid`);
@@ -32,13 +55,11 @@ export async function readHousehold(db: Db, household: Household, member: Member
 			name: household.name,
 			timezone: household.timezone,
 			pointsBalance: household.pointsBalance,
-			streak: effectiveStreak({ count: household.streakCount, lastDay: household.lastActivityDate }, today),
-			hasPassphrase: household.passphraseHash !== ''
+			streak: effectiveStreak({ count: household.streakCount, lastDay: household.lastActivityDate }, today)
 		},
 		today,
 		member: { id: member.id, name: member.name, mascot: member.mascot, color: member.color },
-		members: householdMembers,
-		isProtected: passkeyId !== null
+		members: householdMembers
 	};
 }
 

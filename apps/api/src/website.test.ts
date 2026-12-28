@@ -10,21 +10,17 @@ const visit = (path: string) => website.request(`https://homequest.test${path}`,
 const open = (token: string) => visit(`/join/${token}`);
 
 it('shows who invites in the link preview, with escaped names', async () => {
-	const { alex, sam } = await openHousehold({ names: ['Alex "<script>', 'Sam'] });
-	const { token } = await (await alex.client.api.auth.account.invites.$post({ json: { memberId: sam.id } })).json();
+	const { alex } = await openHousehold({ names: ['Alex "<script>', 'Sam'] });
+	const { id } = await (await alex.client.api.household.members.$post({ json: { name: 'Lou' } })).json();
+	const { token } = await (await alex.client.api.invites.$post({ json: { memberId: id } })).json();
 
 	const response = await open(token);
 	const page = await response.text();
 
-	expect(page).toContain('content="Te revoilà, Sam"');
-	expect(page).toContain('content="https://homequest.test/icons/mousse-any-512.png"');
+	expect(page).toContain('content="Alex &quot;&lt;script&gt; t’attend dans « La cabane »"');
+	expect(page).toContain('content="https://homequest.test/icons/tison-any-512.png"');
 	expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
-
-	const { id } = await (await alex.client.api.household.members.$post({ json: { name: 'Lou' } })).json();
-	const invite = await (await alex.client.api.auth.account.invites.$post({ json: { memberId: id } })).json();
-	const preview = await (await open(invite.token)).text();
-	expect(preview).toContain('content="Alex &quot;&lt;script&gt; t’attend dans « La cabane »"');
-	expect(preview).not.toContain('<script>');
+	expect(page).not.toContain('<script>');
 });
 
 it('serves the plain app when the link is dead', async () => {

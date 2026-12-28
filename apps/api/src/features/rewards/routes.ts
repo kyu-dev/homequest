@@ -1,8 +1,8 @@
 import { idParam, questInput, questStepInput, redemptionInput, rewardInput, rewardPinInput } from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
-import { requireMember } from '../../middleware/access.ts';
-import type { MemberEnv } from '../../middleware/context.ts';
+import { requireHousehold } from '../../middleware/access.ts';
+import type { HouseholdEnv } from '../../middleware/context.ts';
 import {
 	advanceQuest,
 	createQuest,
@@ -17,8 +17,8 @@ import {
 	updateReward
 } from './service.ts';
 
-export const rewardRoutes = new Hono<MemberEnv>()
-	.use(requireMember)
+export const rewardRoutes = new Hono<HouseholdEnv>()
+	.use(requireHousehold)
 	.get('/', async (c) => c.json(await readPot(c.get('db'), c.get('household'))))
 	.get('/pinned', async (c) => c.json({ reward: await readPinnedReward(c.get('db'), c.get('household').id) }))
 	.get('/:id', validate('param', idParam), async (c) =>

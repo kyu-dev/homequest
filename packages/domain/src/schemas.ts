@@ -6,7 +6,6 @@ import { mascotNames } from './mascots.ts';
 import { MAX_MEMBERS, MEMBER_COLORS } from './members.ts';
 
 const MAX_NAME_LENGTH = 30;
-const MAX_CREDENTIAL_ID_LENGTH = 1400;
 
 function text(label: string, max: number) {
 	const required = `${label} : champ requis.`;
@@ -32,8 +31,27 @@ function icon(fallback: ObjectName) {
 
 const isoDate = z.string('Date invalide.').refine(isIsoDate, 'Date invalide.');
 const mascot = z.enum(mascotNames, 'Choisis une mascotte.');
+const email = z.string().trim().pipe(z.email('E-mail invalide.'));
+const password = z
+	.string('Mot de passe : champ requis.')
+	.min(8, 'Mot de passe : 8 caractères minimum.')
+	.max(128, 'Mot de passe : 128 caractères maximum.');
 
 export const idParam = z.object({ id: z.uuid('Identifiant invalide.') });
+
+export const signUpInput = z.object({
+	name: text('Ton prénom', MAX_NAME_LENGTH),
+	email,
+	password
+});
+
+export const signInInput = z.object({
+	email,
+	password: z
+		.string('Mot de passe : champ requis.')
+		.min(1, 'Mot de passe : champ requis.')
+		.max(128, 'Mot de passe : 128 caractères maximum.')
+});
 
 export const recurrenceInput = z.discriminatedUnion(
 	'type',
@@ -97,7 +115,6 @@ export const joinProfileInput = z.object({ name: text('Ton prénom', MAX_NAME_LE
 export const householdInput = z.object({
 	name: text('Nom du foyer', 40),
 	timezone: z.string().transform((timezone) => (isValidTimezone(timezone) ? timezone : 'UTC')),
-	myName: text('Ton prénom', MAX_NAME_LENGTH),
 	mascot,
 	otherNames: z
 		.array(z.string().trim().max(MAX_NAME_LENGTH, `Prénom : ${MAX_NAME_LENGTH} caractères maximum.`))
@@ -105,74 +122,11 @@ export const householdInput = z.object({
 		.refine((names) => names.length < MAX_MEMBERS, `${MAX_MEMBERS} membres maximum.`)
 });
 
-export const passphraseInput = z.object({
-	householdName: text('Nom du foyer', 40),
-	passphrase: text('Mot de passe', 128)
-});
-
 const inviteToken = z.string().min(1).max(100);
 
 export const inviteParam = z.object({ token: inviteToken });
 export const inviteInput = z.object({ memberId: z.uuid('Identifiant invalide.') });
-
-export const deviceReviewInput = z.object({
-	deviceId: text('Appareil', MAX_CREDENTIAL_ID_LENGTH),
-	verdict: z.enum(['trust', 'evict'])
-});
-
-export const passkeyRequestInput = z.discriminatedUnion(
-	'purpose',
-	[
-		z.object({ purpose: z.literal('enter') }),
-		z.object({ purpose: z.literal('create'), household: householdInput }),
-		z.object({ purpose: z.literal('join'), token: inviteToken, profile: joinProfileInput.optional() }),
-		z.object({ purpose: z.literal('protect') })
-	],
-	'Demande invalide.'
-);
-
-const unverifiable = 'Vérification impossible, réessaie.';
-const encoded = z.string(unverifiable).min(1, unverifiable).max(20_000, unverifiable);
-
-const credentialFields = {
-	id: encoded.max(MAX_CREDENTIAL_ID_LENGTH, unverifiable),
-	rawId: encoded,
-	type: z.literal('public-key', unverifiable)
-};
-
-export const registrationInput = z.object(
-	{
-		...credentialFields,
-		response: z.object(
-			{
-				clientDataJSON: encoded,
-				attestationObject: encoded,
-				transports: z.array(z.string().max(40)).max(10).default([])
-			},
-			unverifiable
-		)
-	},
-	unverifiable
-);
-
-export const authenticationInput = z.object(
-	{
-		...credentialFields,
-		response: z.object({ clientDataJSON: encoded, authenticatorData: encoded, signature: encoded }, unverifiable)
-	},
-	unverifiable
-);
-
-const ceremony = z.string('La demande a expiré, réessaie.');
-
-export const signInInput = z.object({ ceremony, credential: authenticationInput });
-export const protectInput = z.object({ ceremony, credential: registrationInput });
-export const createHouseholdInput = z.object({ ceremony, credential: registrationInput, household: householdInput });
-export const acceptInviteInput = z.object({
-	ceremony,
-	credential: registrationInput,
-	profile: joinProfileInput.optional()
-});
+export const acceptInviteInput = z.object({ profile: joinProfileInput.optional() });
 
 export type RecurrenceInput = z.input<typeof recurrenceInput>;
 export type TaskInput = z.output<typeof taskInput>;
@@ -181,8 +135,6 @@ export type QuestInput = z.output<typeof questInput>;
 export type ProfileInput = z.output<typeof profileInput>;
 export type JoinProfileInput = z.output<typeof joinProfileInput>;
 export type HouseholdInput = z.output<typeof householdInput>;
-export type PasskeyRequest = z.output<typeof passkeyRequestInput>;
-export type PasskeyPurpose = PasskeyRequest['purpose'];
-export type RegistrationInput = z.output<typeof registrationInput>;
-export type AuthenticationInput = z.output<typeof authenticationInput>;
-export type RegistrationCredential = z.input<typeof registrationInput>;
+export type SignUpInput = z.output<typeof signUpInput>;
+export type SignInInput = z.output<typeof signInInput>;
+export type AcceptInviteInput = z.output<typeof acceptInviteInput>;

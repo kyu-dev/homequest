@@ -4,16 +4,27 @@ import { HTTPException } from 'hono/http-exception';
 import { authRoutes } from './features/auth/routes.ts';
 import { historyRoutes } from './features/history/routes.ts';
 import { householdRoutes } from './features/household/routes.ts';
+import { inviteRoutes } from './features/invites/routes.ts';
 import { rewardRoutes } from './features/rewards/routes.ts';
 import { taskRoutes } from './features/tasks/routes.ts';
-import { appOrigins } from './lib/origins.ts';
+import { corsOrigins } from './lib/origins.ts';
 import { readAccess } from './middleware/access.ts';
 import type { AppEnv } from './middleware/context.ts';
 
 export const app = new Hono<AppEnv>()
-	.use('/api/*', cors({ origin: appOrigins, allowHeaders: ['Authorization', 'Content-Type'], maxAge: 86_400 }))
+	.use(
+		'/api/*',
+		cors({
+			origin: corsOrigins,
+			credentials: true,
+			allowHeaders: ['Authorization', 'Content-Type'],
+			exposeHeaders: ['set-auth-token'],
+			maxAge: 86_400
+		})
+	)
 	.use('/api/*', readAccess)
 	.route('/api/auth', authRoutes)
+	.route('/api/invites', inviteRoutes)
 	.route('/api/household', householdRoutes)
 	.route('/api/tasks', taskRoutes)
 	.route('/api/rewards', rewardRoutes)

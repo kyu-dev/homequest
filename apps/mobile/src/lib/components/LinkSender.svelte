@@ -14,7 +14,7 @@
 	let shareable = $state(canShare());
 
 	const create = createAction(async () => {
-		const { token } = await send(api.auth.account.invites.$post({ json: { memberId } }));
+		const { token } = await send(api.invites.$post({ json: { memberId } }));
 		link = `${webOrigin()}/join/${token}`;
 		copied = false;
 		if (shareable) await shareLink(link);

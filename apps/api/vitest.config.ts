@@ -7,7 +7,7 @@ export default defineConfig(async () => ({
 			config: true,
 			miniflare: {
 				bindings: {
-					SESSION_SECRET: 'integration-tests-session-secret',
+					BETTER_AUTH_SECRET: 'integration-tests-better-auth-secret',
 					TEST_MIGRATIONS: await readD1Migrations('./migrations')
 				}
 			}

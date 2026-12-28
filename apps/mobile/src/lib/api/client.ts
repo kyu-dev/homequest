@@ -2,7 +2,7 @@ import type { AppType } from '@homequest/api';
 import { error, redirect } from '@sveltejs/kit';
 import { hc, type ClientResponse } from 'hono/client';
 import { FriendlyError, OFFLINE_MESSAGE } from '#lib/errors.ts';
-import { forgetToken, readToken } from './session.ts';
+import { forgetToken, readToken, saveToken } from './session.ts';
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? '';
 
@@ -38,6 +38,17 @@ export async function send<T>(request: Promise<ClientResponse<T, number, 'json'>
 	return response.json();
 }
 
+export async function rememberSession(response: {
+	ok: boolean;
+	status: number;
+	headers: Headers;
+	json(): Promise<unknown>;
+}): Promise<void> {
+	if (!response.ok) throw new ApiError(response.status, await readError(response));
+	const token = response.headers.get('set-auth-token');
+	if (token) await saveToken(token);
+}
+
 export function isServerUp(): Promise<boolean> {
 	return api.household.$get().then(
 		({ status }) => status < 500,
@@ -55,7 +66,7 @@ export async function load<T>(request: () => Promise<ClientResponse<T, number, '
 			await forgetToken();
 			redirect(307, '/welcome');
 		}
-		if (cause.status === 403) redirect(307, '/welcome/profile');
+		if (cause.status === 403) redirect(307, '/welcome/household');
 		error(cause.status, cause.message);
 	}
 }

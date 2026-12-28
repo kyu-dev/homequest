@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { householdInput, passkeyRequestInput, questInput, recurrenceInput, rewardInput, taskInput } from './schemas.ts';
+import {
+	householdInput,
+	questInput,
+	recurrenceInput,
+	rewardInput,
+	signInInput,
+	signUpInput,
+	taskInput
+} from './schemas.ts';
+import { inviteTokenFrom } from './invites.ts';
 
 function firstError(schema: z.ZodType, value: unknown) {
 	return schema.safeParse(value).error?.issues[0]?.message;
@@ -74,7 +83,6 @@ describe('householdInput', () => {
 	const household = {
 		name: 'La cabane',
 		timezone: 'Europe/Paris',
-		myName: 'Alex',
 		mascot: 'piou',
 		otherNames: ['Sam', ' ']
 	};
@@ -94,6 +102,40 @@ describe('householdInput', () => {
 	});
 });
 
-it('refuses an unknown passkey purpose', () => {
-	expect(firstError(passkeyRequestInput, { purpose: 'steal' })).toBe('Demande invalide.');
+describe('signUpInput', () => {
+	it('trims the name and explains a bad email or a short password in French', () => {
+		expect(signUpInput.parse({ name: '  Alex ', email: ' Alex@Exemple.fr ', password: 'mot-de-passe' })).toMatchObject({
+			name: 'Alex',
+			email: 'Alex@Exemple.fr'
+		});
+		expect(firstError(signUpInput, { name: 'Alex', email: 'pas-un-email', password: 'mot-de-passe' })).toBe(
+			'E-mail invalide.'
+		);
+		expect(firstError(signUpInput, { name: 'Alex', email: 'a@b.fr', password: 'court' })).toBe(
+			'Mot de passe : 8 caractères minimum.'
+		);
+		expect(firstError(signUpInput, { name: '   ', email: 'a@b.fr', password: 'mot-de-passe' })).toBe(
+			'Ton prénom : champ requis.'
+		);
+	});
+});
+
+describe('signInInput', () => {
+	it('requires an email and a non-empty password', () => {
+		expect(firstError(signInInput, { email: 'a@b.fr', password: '' })).toBe('Mot de passe : champ requis.');
+		expect(firstError(signInInput, { email: 'nope', password: 'mot-de-passe' })).toBe('E-mail invalide.');
+	});
+});
+
+describe('inviteTokenFrom', () => {
+	it('reads a raw code or a full invite link', () => {
+		expect(inviteTokenFrom('abc_DEF-123')).toBe('abc_DEF-123');
+		expect(inviteTokenFrom('https://homequest.app/join/abc_DEF-123?x=1')).toBe('abc_DEF-123');
+		expect(inviteTokenFrom('  ')).toBeNull();
+		expect(inviteTokenFrom('pas un code!')).toBeNull();
+	});
+});
+
+it('exposes inviteTokenFrom from the domain barrel', () => {
+	expect(inviteTokenFrom('code')).toBe('code');
 });

@@ -31,18 +31,12 @@
 	<div class="scene" data-mascot={person.mascot}><Mascot name={person.mascot} size={180} /></div>
 
 	<section class="stack">
-		{#if person.hasPasskey}
-			<h2 class="section-title mx-0!">Un téléphone perdu ou changé ?</h2>
-			<p class="soft-text">Envoie un nouveau lien à {person.name}. Ses appareils déjà reliés en seront prévenus.</p>
-			<LinkSender
-				memberId={person.id}
-				label="Créer un nouveau lien"
-				message="Ton nouvel accès HomeQuest"
-				lifetime="Il marche une seule fois, pendant une heure."
-			/>
+		{#if person.hasAccount}
+			<h2 class="section-title mx-0!">{person.name} est dans la maison</h2>
+			<p class="soft-text">Son compte s’ouvre avec son e-mail et son mot de passe, sur tous ses appareils.</p>
 		{:else}
 			<h2 class="section-title mx-0!">Fais entrer {person.name}</h2>
-			<p class="soft-text">Envoie ce lien par message. {person.name} l’ouvre, choisit sa mascotte, et c’est tout.</p>
+			<p class="soft-text">Envoie ce lien par message. {person.name} l’ouvre, crée son compte, et c’est tout.</p>
 			<LinkSender
 				memberId={person.id}
 				label="Inviter {person.name}"

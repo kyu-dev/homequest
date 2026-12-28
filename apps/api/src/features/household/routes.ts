@@ -1,15 +1,19 @@
-import { idParam, mascotInput, newMemberInput, profileInput } from '@homequest/domain';
+import { householdInput, idParam, mascotInput, newMemberInput, profileInput } from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
-import { requireMember } from '../../middleware/access.ts';
-import type { MemberEnv } from '../../middleware/context.ts';
-import { addMember, changeMascot, readHousehold, removeMember, updateProfile } from './service.ts';
+import { requireHousehold, requireSession } from '../../middleware/access.ts';
+import type { AppEnv, HouseholdEnv, SessionEnv } from '../../middleware/context.ts';
+import { addMember, changeMascot, createHousehold, readHousehold, removeMember, updateProfile } from './service.ts';
 
-export const householdRoutes = new Hono<MemberEnv>()
-	.use(requireMember)
-	.get('/', async (c) =>
-		c.json(await readHousehold(c.get('db'), c.get('household'), c.get('member'), c.get('passkeyId')))
-	)
+const createRoute = new Hono<SessionEnv>()
+	.use(requireSession)
+	.post('/', validate('json', householdInput), async (c) =>
+		c.json(await createHousehold(c.get('db'), c.get('user'), c.req.valid('json')), 201)
+	);
+
+const memberRoutes = new Hono<HouseholdEnv>()
+	.use(requireHousehold)
+	.get('/', async (c) => c.json(await readHousehold(c.get('db'), c.get('household'), c.get('member'))))
 	.put('/me', validate('json', profileInput), async (c) => {
 		await updateProfile(c.get('db'), c.get('member').id, c.req.valid('json'));
 		return c.json({ updated: true });
@@ -26,3 +30,5 @@ export const householdRoutes = new Hono<MemberEnv>()
 		await removeMember(c.get('db'), c.get('household').id, c.get('member').id, c.req.valid('param').id);
 		return c.json({ deleted: true });
 	});
+
+export const householdRoutes = new Hono<AppEnv>().route('/', createRoute).route('/', memberRoutes);

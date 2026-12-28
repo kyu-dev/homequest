@@ -1,8 +1,8 @@
 import { completionInput, idParam, taskActivityInput, taskInput } from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
-import { requireMember } from '../../middleware/access.ts';
-import type { MemberEnv } from '../../middleware/context.ts';
+import { requireHousehold } from '../../middleware/access.ts';
+import type { HouseholdEnv } from '../../middleware/context.ts';
 import {
 	completeTask,
 	createTask,
@@ -15,8 +15,8 @@ import {
 	updateTask
 } from './service.ts';
 
-export const taskRoutes = new Hono<MemberEnv>()
-	.use(requireMember)
+export const taskRoutes = new Hono<HouseholdEnv>()
+	.use(requireHousehold)
 	.get('/', async (c) => c.json({ tasks: await listTasks(c.get('db'), c.get('household').id) }))
 	.get('/today', async (c) => c.json(await planDay(c.get('db'), c.get('household'))))
 	.get('/:id', validate('param', idParam), async (c) =>

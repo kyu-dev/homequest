@@ -1,61 +1,43 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { MAX_MEMBERS, type MascotName } from '@homequest/domain';
-	import { createHousehold, enter, enterWithPassphrase } from '#lib/api/account.ts';
+	import type { MascotName } from '@homequest/domain';
+	import { homeAfterAuth, signIn, signUp } from '#lib/api/account.ts';
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import Wordmark from '#lib/brand/Wordmark.svelte';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
-	import { unlockHint, unlockName } from '#lib/components/unlock.ts';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
-	import MascotPicker from '#lib/ui/MascotPicker.svelte';
-	import Notice from '#lib/ui/Notice.svelte';
 	import type { PageProps } from './$types';
 
-	type Step = 'hello' | 'create' | 'enter' | 'passphrase';
+	type Step = 'hello' | 'signup' | 'login';
 
 	let { data }: PageProps = $props();
 
 	let step = $state<Step>('hello');
-	let enterError = $state<string | null>(null);
-	let others = $state([{ key: 0, name: '' }]);
 	let myMascot = $derived<MascotName>(data.mascot);
 
 	const mascot = $derived(findMascot(myMascot));
 
 	const screens: Record<Exclude<Step, 'hello'>, { title: string; line: string }> = {
-		create: { title: 'Notre foyer', line: 'Deux prénoms, un nom de maison, et c’est parti.' },
-		enter: { title: 'Te revoilà', line: 'Montre-moi que c’est bien toi.' },
-		passphrase: { title: 'Avec le mot de passe', line: 'Le nom du foyer et votre mot de passe, s’il te plaît.' }
+		signup: { title: 'Créer un compte', line: 'Un prénom, un e-mail et un mot de passe, et c’est parti.' },
+		login: { title: 'Te revoilà', line: 'Ton e-mail et ton mot de passe pour rentrer à la maison.' }
 	};
 
-	function showEnterError(message: string) {
-		enterError = message;
-		step = 'enter';
-	}
-
-	async function openHousehold(form: FormData) {
-		await createHousehold({
-			name: String(form.get('householdName')),
-			timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-			myName: String(form.get('myName')),
-			mascot: myMascot,
-			otherNames: others.map((other) => other.name)
+	async function openAccount(form: FormData) {
+		await signUp({
+			name: String(form.get('name')),
+			email: String(form.get('email')),
+			password: String(form.get('password'))
 		});
-		await goto('/');
+		await goto(await homeAfterAuth());
 	}
 
-	async function comeBack() {
-		await enter();
-		await goto('/');
-	}
-
-	async function comeBackWithPassphrase(form: FormData) {
-		await enterWithPassphrase(String(form.get('householdName')), String(form.get('passphrase')));
-		await goto('/welcome/profile');
+	async function comeBack(form: FormData) {
+		await signIn({ email: String(form.get('email')), password: String(form.get('password')) });
+		await goto(await homeAfterAuth());
 	}
 </script>
 
@@ -73,15 +55,15 @@
 			<h1>La maison,<br />en équipe.</h1>
 			<p>Partagez les tâches, remplissez la cagnotte à deux, puis faites-vous plaisir.</p>
 			<div class="actions">
-				<Button block size="l" onclick={() => (step = 'create')}>Créer notre foyer</Button>
-				<SubmitForm variant="secondary" label="J’ai déjà un compte" onsubmit={comeBack} onfail={showEnterError} />
+				<Button block size="l" onclick={() => (step = 'signup')}>Créer un compte</Button>
+				<Button block size="l" variant="secondary" onclick={() => (step = 'login')}>J’ai déjà un compte</Button>
 			</div>
 		</div>
 	</main>
 {:else}
 	<main class="app-screen form" data-mascot={myMascot}>
 		<header>
-			<IconButton glyph="back" label="Retour" onclick={() => (step = step === 'passphrase' ? 'enter' : 'hello')} />
+			<IconButton glyph="back" label="Retour" onclick={() => (step = 'hello')} />
 			<h1 class="page-title">{screens[step].title}</h1>
 		</header>
 		<div class="guide">
@@ -89,77 +71,35 @@
 			<Bubble>{screens[step].line}</Bubble>
 		</div>
 
-		{#if step === 'create'}
-			<SubmitForm label="Ouvrir la maison" onsubmit={openHousehold}>
-				<Field label="Ton prénom" name="myName" maxlength={30} required autocomplete="given-name" />
-				<section class="stack">
-					<h2 class="field-title">Ta mascotte</h2>
-					<MascotPicker label="Ta mascotte" bind:value={myMascot} />
-				</section>
-
-				<section class="stack">
-					<h2 class="field-title">Avec qui ?</h2>
-					{#each others as other, index (other.key)}
-						<div class="other">
-							<input
-								name="memberName"
-								bind:value={other.name}
-								maxlength="30"
-								placeholder="Son prénom"
-								aria-label="Prénom {index + 2}"
-								autocomplete="off"
-							/>
-							<IconButton tone="quiet" glyph="close" label="Retirer" onclick={() => others.splice(index, 1)} />
-						</div>
-					{/each}
-					{#if others.length < MAX_MEMBERS - 1}
-						<div>
-							<Button
-								size="s"
-								variant="secondary"
-								glyph="plus"
-								onclick={() => others.push({ key: Date.now(), name: '' })}
-							>
-								Quelqu’un d’autre
-							</Button>
-						</div>
-					{/if}
-					<p class="soft-text">Tu leur enverras un lien juste après.</p>
-				</section>
-
+		{#if step === 'signup'}
+			<SubmitForm label="Créer mon compte" onsubmit={openAccount}>
+				<Field label="Ton prénom" name="name" maxlength={30} required autocomplete="given-name" />
+				<Field label="E-mail" name="email" type="email" required autocomplete="email" />
 				<Field
-					label="Nom du foyer"
-					name="householdName"
-					maxlength={40}
+					label="Mot de passe"
+					name="password"
+					type="password"
+					minlength={8}
+					maxlength={128}
 					required
-					placeholder="La cabane"
-					autocomplete="off"
+					autocomplete="new-password"
+					hint="8 caractères minimum."
 				/>
-				<p class="soft-text">{unlockHint[data.platform]}</p>
 			</SubmitForm>
-		{:else if step === 'enter'}
-			{#if enterError}<Notice>{enterError}</Notice>{/if}
-			<SubmitForm label="Entrer avec {unlockName[data.platform]}" onsubmit={comeBack} onfail={showEnterError} />
-			<section class="stack">
-				<h2 class="section-title mx-0!">Rien ne s’affiche ?</h2>
-				<p class="soft-text">
-					Demande un lien à quelqu’un de ton foyer : ça se passe dans Foyer, en touchant ton prénom. Ouvre-le sur ce
-					téléphone et tu es de retour.
-				</p>
-			</section>
-			<Button variant="ghost" block onclick={() => (step = 'passphrase')}>J’ai un mot de passe de foyer</Button>
+			<Button variant="ghost" block onclick={() => (step = 'login')}>J’ai déjà un compte</Button>
 		{:else}
-			<SubmitForm label="Entrer" onsubmit={comeBackWithPassphrase}>
-				<Field label="Nom du foyer" name="householdName" maxlength={40} required autocomplete="username" />
+			<SubmitForm label="Entrer" onsubmit={comeBack}>
+				<Field label="E-mail" name="email" type="email" required autocomplete="email" />
 				<Field
-					label="Mot de passe partagé"
-					name="passphrase"
+					label="Mot de passe"
+					name="password"
 					type="password"
 					maxlength={128}
 					required
 					autocomplete="current-password"
 				/>
 			</SubmitForm>
+			<Button variant="ghost" block onclick={() => (step = 'signup')}>Créer un compte</Button>
 		{/if}
 	</main>
 {/if}
@@ -236,37 +176,5 @@
 		grid-template-columns: 104px minmax(0, 1fr);
 		align-items: center;
 		gap: 14px;
-	}
-
-	.other {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.other > :global(.quiet) {
-		margin: 0 -8px 0 0;
-	}
-
-	.other input {
-		flex: 1;
-		min-width: 0;
-		min-height: 54px;
-		padding: 0 18px;
-		border: 2px solid var(--line);
-		border-radius: var(--radius-m);
-		background: var(--surface);
-		font: 600 1.0625rem/1.2 var(--type-body);
-	}
-
-	.other input::placeholder {
-		color: var(--ink-soft);
-		opacity: 0.75;
-	}
-
-	.other input:focus {
-		border-color: var(--hero-500);
-		box-shadow: 0 0 0 4px var(--hero-soft);
-		outline: none;
 	}
 </style>

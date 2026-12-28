@@ -1,10 +1,14 @@
+import { redirect } from '@sveltejs/kit';
 import { api, send } from '#lib/api/client.ts';
+import { readToken } from '#lib/api/session.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, parent }) => {
 	const [{ invite }, { mascot }] = await Promise.all([
-		send(api.auth.invites[':token'].$get({ param: { token: params.token } })),
+		send(api.invites[':token'].$get({ param: { token: params.token } })),
 		parent()
 	]);
-	return { invite, mascot: invite && !invite.connectedAs ? invite.memberMascot : mascot };
+	if (invite?.alreadyYours) redirect(307, '/');
+	const signedIn = Boolean(await readToken());
+	return { invite, signedIn, mascot: invite && !invite.connectedAs ? invite.memberMascot : mascot };
 };

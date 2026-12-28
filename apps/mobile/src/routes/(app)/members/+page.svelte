@@ -2,11 +2,10 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import { MAX_MEMBERS, MEMBER_COLORS } from '@homequest/domain';
 	import { api, send } from '#lib/api/client.ts';
-	import { forgetToken } from '#lib/api/session.ts';
+	import { signOut } from '#lib/api/account.ts';
 	import AppIcon from '#lib/brand/AppIcon.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
-	import { unlockName } from '#lib/components/unlock.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -35,16 +34,13 @@
 		await goto(`/members/${id}`, { refreshAll: true });
 	}
 
-	async function signOut() {
-		await forgetToken();
+	async function disconnect() {
+		await signOut();
 		await goto('/welcome');
 	}
 
-	function describeAccess(member: { hasPasskey: boolean }) {
-		if (member.hasPasskey) return 'Dans la maison';
-		return data.household.hasPassphrase
-			? 'Entre avec le mot de passe du foyer'
-			: 'Pas encore là, envoie son invitation';
+	function describeAccess(member: { hasAccount: boolean }) {
+		return member.hasAccount ? 'Dans la maison' : 'Pas encore là, envoie son invitation';
 	}
 </script>
 
@@ -101,12 +97,6 @@
 		>
 			{#snippet lead()}<AppIcon name={data.member.mascot} size={54} />{/snippet}
 		</LinkCard>
-		<LinkCard
-			href="/members/access"
-			object="key"
-			title={data.isProtected ? 'Ton accès' : 'Protège ton compte'}
-			detail={data.isProtected ? 'Relier un autre appareil' : `Entre avec ${unlockName[data.platform]}`}
-		/>
 	</section>
 
 	<section class="stack">
@@ -129,7 +119,7 @@
 		{/if}
 	</section>
 
-	<Button variant="ghost" block onclick={signOut}>Déconnecter cet appareil</Button>
+	<Button variant="ghost" block onclick={disconnect}>Déconnecter cet appareil</Button>
 </div>
 
 <style>

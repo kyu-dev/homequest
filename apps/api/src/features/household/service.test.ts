@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_MEMBERS } from '@homequest/domain';
-import { connect, openHousehold, type Client } from '../../../test/household.ts';
+import { connect, openHousehold, signUpUser, type Client } from '../../../test/household.ts';
 
 const read = async (client: Client) => (await client.api.household.$get()).json();
 const add = (client: Client, name: string) => client.api.household.members.$post({ json: { name } });
@@ -14,15 +14,13 @@ it('shows the shared household to each member', async () => {
 		name: 'La cabane',
 		timezone: 'Europe/Paris',
 		pointsBalance: 42,
-		streak: 0,
-		hasPassphrase: false
+		streak: 0
 	});
 	expect(view.member).toMatchObject({ id: sam.id, name: 'Sam' });
-	expect(view.members.map(({ id, hasPasskey }) => [id, hasPasskey])).toEqual([
+	expect(view.members.map(({ id, hasAccount }) => [id, hasAccount])).toEqual([
 		[alex.id, true],
 		[sam.id, true]
 	]);
-	expect(view.isProtected).toBe(true);
 });
 
 it('lets each member change only their own name, color and mascot', async () => {
@@ -55,16 +53,16 @@ describe('members', () => {
 		expect((await add(alex.client, 'De trop')).status).toBe(409);
 		const { members } = await read(alex.client);
 		expect(members).toHaveLength(MAX_MEMBERS);
-		expect(members[2]).toMatchObject({ name: 'Membre 2', hasPasskey: false, mascot: 'tison' });
+		expect(members[2]).toMatchObject({ name: 'Membre 2', hasAccount: false, mascot: 'tison' });
 	});
 
-	it('lose their session once removed, and cannot remove themselves', async () => {
+	it('lose their household once removed, and cannot remove themselves', async () => {
 		const { alex, sam } = await openHousehold();
 		const remove = (id: string) => alex.client.api.household.members[':id'].$delete({ param: { id } });
 
 		expect((await remove(alex.id)).status).toBe(409);
 		expect((await remove(sam.id)).status).toBe(200);
-		expect((await sam.client.api.household.$get()).status).toBe(401);
+		expect((await sam.client.api.household.$get()).status).toBe(403);
 	});
 });
 
@@ -81,5 +79,33 @@ describe('isolation between households', () => {
 
 	it('answers nothing without a session', async () => {
 		expect((await connect().api.household.$get()).status).toBe(401);
+	});
+});
+
+describe('creating a household', () => {
+	const cabin = { name: 'La cabane', timezone: 'Europe/Paris', mascot: 'piou' as const, otherNames: ['Sam'] };
+
+	it('opens it for the signed-in account and its creator', async () => {
+		const guest = await signUpUser('Alex');
+		const response = await guest.client.api.household.$post({ json: cabin });
+		expect(response.status).toBe(201);
+
+		const view = await read(guest.client);
+		expect(view.household).toMatchObject({ name: 'La cabane', pointsBalance: 0 });
+		expect(view.member).toMatchObject({ name: 'Alex', mascot: 'piou' });
+		expect(view.members.map(({ name, hasAccount }) => [name, hasAccount])).toEqual([
+			['Alex', true],
+			['Sam', false]
+		]);
+	});
+
+	it('refuses a second household for the same account', async () => {
+		const { alex } = await openHousehold();
+		const response = await alex.client.api.household.$post({ json: cabin });
+		expect([response.status, await response.json()]).toEqual([409, { error: 'Tu es déjà dans un foyer.' }]);
+	});
+
+	it('needs a session', async () => {
+		expect((await connect().api.household.$post({ json: cabin })).status).toBe(401);
 	});
 });
