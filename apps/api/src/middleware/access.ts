@@ -1,10 +1,33 @@
 import { eq } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
-import { createAuth } from '../lib/auth.ts';
+import { authBaseUrl, createAuth } from '../lib/auth.ts';
 import { openDb } from '../lib/db/index.ts';
 import { households, members } from '../lib/db/schema.ts';
+import { trustedOrigins } from '../lib/origins.ts';
 import type { Access, AppEnv, HouseholdEnv, SessionEnv } from './context.ts';
+
+const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+function refererOrigin(referer: string | undefined): string | null {
+	if (!referer) return null;
+	try {
+		return new URL(referer).origin;
+	} catch {
+		return null;
+	}
+}
+
+export const csrfGuard = createMiddleware<AppEnv>(async (c, next) => {
+	if (!UNSAFE_METHODS.has(c.req.method)) return next();
+	if (c.req.header('Authorization')?.startsWith('Bearer ')) return next();
+	if (!c.req.header('Cookie')) return next();
+
+	const origin = c.req.header('Origin') ?? refererOrigin(c.req.header('Referer'));
+	if (!origin || !trustedOrigins(authBaseUrl(c.env)).includes(origin))
+		throw new HTTPException(403, { message: 'Requête refusée. Réessaie depuis l’app.' });
+	await next();
+});
 
 export const readAccess = createMiddleware<AppEnv>(async (c, next) => {
 	const db = openDb(c.env.DB);

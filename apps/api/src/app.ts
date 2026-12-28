@@ -8,7 +8,7 @@ import { inviteRoutes } from './features/invites/routes.ts';
 import { rewardRoutes } from './features/rewards/routes.ts';
 import { taskRoutes } from './features/tasks/routes.ts';
 import { corsOrigins } from './lib/origins.ts';
-import { readAccess } from './middleware/access.ts';
+import { csrfGuard, readAccess } from './middleware/access.ts';
 import type { AppEnv } from './middleware/context.ts';
 
 export const app = new Hono<AppEnv>()
@@ -22,6 +22,7 @@ export const app = new Hono<AppEnv>()
 			maxAge: 86_400
 		})
 	)
+	.use('/api/*', csrfGuard)
 	.use('/api/*', readAccess)
 	.route('/api/auth', authRoutes)
 	.route('/api/invites', inviteRoutes)
