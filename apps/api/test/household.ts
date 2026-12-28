@@ -23,17 +23,36 @@ export type Client = ReturnType<typeof connect>;
 
 type Options = { points?: number; timezone?: string; names?: string[]; passphraseHash?: string };
 
-export async function openHousehold({ points = 0, timezone = 'Europe/Paris', names = ['Alex', 'Sam'], passphraseHash = '' }: Options = {}) {
+export async function openHousehold({
+	points = 0,
+	timezone = 'Europe/Paris',
+	names = ['Alex', 'Sam'],
+	passphraseHash = ''
+}: Options = {}) {
 	const householdId = crypto.randomUUID();
-	await db.insert(households).values({ id: householdId, name: 'La cabane', nameKey: householdId, timezone, pointsBalance: points, passphraseHash });
+	await db.insert(households).values({
+		id: householdId,
+		name: 'La cabane',
+		nameKey: householdId,
+		timezone,
+		pointsBalance: points,
+		passphraseHash
+	});
 
 	const people: { id: string; name: ProfileInput['name']; passkeyId: string; client: Client }[] = [];
 	for (const [index, name] of names.entries()) {
 		const id = crypto.randomUUID();
 		const passkeyId = `passkey-${id}`;
-		await db.insert(members).values({ id, householdId, name, color: '#58A57B', createdAt: new Date(Date.now() + index) });
+		await db
+			.insert(members)
+			.values({ id, householdId, name, color: '#58A57B', createdAt: new Date(Date.now() + index) });
 		await db.insert(passkeys).values({ id: passkeyId, memberId: id, publicKey: '', counter: 0 });
-		people.push({ id, name, passkeyId, client: connect(await issueSession(env.SESSION_SECRET, { householdId, memberId: id, passkeyId })) });
+		people.push({
+			id,
+			name,
+			passkeyId,
+			client: connect(await issueSession(env.SESSION_SECRET, { householdId, memberId: id, passkeyId }))
+		});
 	}
 
 	const [alex, sam] = people;

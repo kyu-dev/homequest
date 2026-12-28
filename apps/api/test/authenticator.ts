@@ -23,14 +23,34 @@ function toDer(signature: Uint8Array): Uint8Array {
 
 export async function createAuthenticator(origin = ORIGIN) {
 	const id = crypto.getRandomValues(new Uint8Array(32));
-	const keys = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
+	const keys = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+		'sign',
+		'verify'
+	])) as CryptoKeyPair;
 	const { x = '', y = '' } = (await crypto.subtle.exportKey('jwk', keys.publicKey)) as JsonWebKey;
 	let counter = 0;
 
-	const publicKey = [0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20, ...fromBase64Url(x), 0x22, 0x58, 0x20, ...fromBase64Url(y)];
+	const publicKey = [
+		0xa5,
+		0x01,
+		0x02,
+		0x03,
+		0x26,
+		0x20,
+		0x01,
+		0x21,
+		0x58,
+		0x20,
+		...fromBase64Url(x),
+		0x22,
+		0x58,
+		0x20,
+		...fromBase64Url(y)
+	];
 	const credential = { id: toBase64Url(id), rawId: toBase64Url(id), type: 'public-key' as const };
 
-	const describeClient = (type: string, challenge: string) => encoder.encode(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
+	const describeClient = (type: string, challenge: string) =>
+		encoder.encode(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
 
 	async function describeDevice(rpId: string, flags: number, attested: number[] = []) {
 		return Uint8Array.from([...(await digest(encoder.encode(rpId))), flags, 0, 0, 0, counter, ...attested]);
@@ -41,8 +61,22 @@ export async function createAuthenticator(origin = ORIGIN) {
 
 		async register(options: { challenge: string; rp: { id?: string } }): Promise<RegistrationInput> {
 			const attested = [...new Uint8Array(16), 0, id.length, ...id, ...publicKey];
-			const device = await describeDevice(options.rp.id ?? '', USER_PRESENT_AND_VERIFIED | ATTESTED_CREDENTIAL, attested);
-			const attestation = [0xa3, ...textToken('fmt'), ...textToken('none'), ...textToken('attStmt'), 0xa0, ...textToken('authData'), 0x58, device.length, ...device];
+			const device = await describeDevice(
+				options.rp.id ?? '',
+				USER_PRESENT_AND_VERIFIED | ATTESTED_CREDENTIAL,
+				attested
+			);
+			const attestation = [
+				0xa3,
+				...textToken('fmt'),
+				...textToken('none'),
+				...textToken('attStmt'),
+				0xa0,
+				...textToken('authData'),
+				0x58,
+				device.length,
+				...device
+			];
 			return {
 				...credential,
 				response: {

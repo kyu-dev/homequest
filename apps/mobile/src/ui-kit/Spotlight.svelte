@@ -16,7 +16,12 @@
 		{ id: 'love', label: 'Récompense' },
 		{ id: 'sleep', label: 'Journée finie' }
 	];
-	const ties: { key: keyof RosterEntry['ties']; label: string; object: ObjectName; tone: 'flame' | 'spark' | 'hero' }[] = [
+	const ties: {
+		key: keyof RosterEntry['ties'];
+		label: string;
+		object: ObjectName;
+		tone: 'flame' | 'spark' | 'hero';
+	}[] = [
 		{ key: 'streak', label: 'La série', object: 'flame', tone: 'flame' },
 		{ key: 'pot', label: 'La cagnotte', object: 'spark', tone: 'spark' },
 		{ key: 'quests', label: 'Les quêtes', object: 'trophy', tone: 'hero' }
@@ -40,7 +45,9 @@
 <div class="spotlight">
 	<div class="stage" bind:this={stage}>
 		<Bubble tail="bottom">{mascot.lines[mood]}</Bubble>
-		<div class="figure"><Mascot name={mascot.name} {mood} {gaze} size="100%" label="{mascot.label}, {mascot.species}" /></div>
+		<div class="figure">
+			<Mascot name={mascot.name} {mood} {gaze} size="100%" label="{mascot.label}, {mascot.species}" />
+		</div>
 	</div>
 
 	<div class="text">
@@ -50,7 +57,10 @@
 			{#each ties as tie (tie.key)}
 				<div>
 					<Tile object={tie.object} size={50} tone={tie.tone} />
-					<span><dt>{tie.label}</dt><dd>{mascot.ties[tie.key]}</dd></span>
+					<span>
+						<dt>{tie.label}</dt>
+						<dd>{mascot.ties[tie.key]}</dd>
+					</span>
 				</div>
 			{/each}
 		</dl>

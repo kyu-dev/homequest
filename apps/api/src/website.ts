@@ -12,7 +12,10 @@ export const website = new Hono<{ Bindings: Bindings }>();
 
 website.get('/join/:token', validate('param', inviteParam), async (c) => {
 	const { origin } = new URL(c.req.url);
-	const [page, invite] = await Promise.all([c.env.ASSETS.fetch(origin), describeInvite(openDb(c.env.DB), c.req.valid('param').token, null)]);
+	const [page, invite] = await Promise.all([
+		c.env.ASSETS.fetch(origin),
+		describeInvite(openDb(c.env.DB), c.req.valid('param').token, null)
+	]);
 
 	const response = new Response(page.body, page);
 	response.headers.set('Cache-Control', 'no-store');
@@ -23,10 +26,14 @@ website.get('/join/:token', validate('param', inviteParam), async (c) => {
 	const preview = html`<meta property="og:title" content="${inviteHeadline(invite)}" />
 		<meta property="og:description" content="${PITCH}" />
 		<meta property="og:image" content="${origin}/icons/${invite.memberMascot}-any-512.png" />`;
-	return new HTMLRewriter().on('head', { element: (head) => void head.append(String(preview), { html: true }) }).transform(response);
+	return new HTMLRewriter()
+		.on('head', { element: (head) => void head.append(String(preview), { html: true }) })
+		.transform(response);
 });
 
 website.get('*', (c) => {
 	const isFile = c.req.path.includes('.');
-	return isFile ? c.text('Not found', 404, { 'Cache-Control': 'no-store' }) : c.env.ASSETS.fetch(new URL(c.req.url).origin);
+	return isFile
+		? c.text('Not found', 404, { 'Cache-Control': 'no-store' })
+		: c.env.ASSETS.fetch(new URL(c.req.url).origin);
 });

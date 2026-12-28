@@ -44,9 +44,7 @@ export function addMonthsClamped(date: string, months: number): string {
 	const source = parseDate(date);
 	const day = source.getUTCDate();
 	const target = new Date(Date.UTC(source.getUTCFullYear(), source.getUTCMonth() + months, 1));
-	const lastDay = new Date(
-		Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)
-	).getUTCDate();
+	const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
 	target.setUTCDate(Math.min(day, lastDay));
 	return formatDate(target);
 }
@@ -84,9 +82,7 @@ export function formatDueLabel(date: string, today: string): string {
 	if (diff === 0) return 'Aujourd’hui';
 	if (diff === 1) return 'Demain';
 	if (diff < 7) return `Dans ${diff} jours`;
-	return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-		parseDate(date)
-	);
+	return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(parseDate(date));
 }
 
 export function formatTime(date: Date, timezone: string): string {

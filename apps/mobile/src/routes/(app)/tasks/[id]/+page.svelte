@@ -49,13 +49,22 @@
 
 	<div class="stack">
 		{#if toggleActive.error}<Notice>{toggleActive.error}</Notice>{/if}
-		<Button variant="secondary" block loading={toggleActive.pending} onclick={() => toggleActive.run()}>{data.task.active ? 'Archiver' : 'Réactiver'}</Button>
+		<Button variant="secondary" block loading={toggleActive.pending} onclick={() => toggleActive.run()}>
+			{data.task.active ? 'Archiver' : 'Réactiver'}
+		</Button>
 		<Button variant="ghost" glyph="trash" block onclick={() => (confirming = true)}>Supprimer</Button>
 	</div>
 </div>
 
-<Sheet bind:open={confirming} mascot={data.mascot} title="Supprimer « {data.task.title} » ?" text="Son historique partira avec elle. Archive-la si tu veux le garder.">
+<Sheet
+	bind:open={confirming}
+	mascot={data.mascot}
+	title="Supprimer « {data.task.title} » ?"
+	text="Son historique partira avec elle. Archive-la si tu veux le garder."
+>
 	{#if remove.error}<Notice>{remove.error}</Notice>{/if}
-	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>Supprimer pour de bon</Button>
+	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>
+		Supprimer pour de bon
+	</Button>
 	<Button variant="ghost" block onclick={() => (confirming = false)}>Non, on la garde</Button>
 </Sheet>

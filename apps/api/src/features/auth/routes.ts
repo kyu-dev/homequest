@@ -36,7 +36,9 @@ function readContext<E extends AppEnv>(c: Context<E>) {
 }
 
 const publicRoutes = new Hono<AppEnv>()
-	.post('/passkey', validate('json', passkeyRequestInput), async (c) => c.json(await startPasskey(readContext(c), c.get('access'), c.req.valid('json'))))
+	.post('/passkey', validate('json', passkeyRequestInput), async (c) =>
+		c.json(await startPasskey(readContext(c), c.get('access'), c.req.valid('json')))
+	)
 	.post('/households', validate('json', createHouseholdInput), async (c) => {
 		const { household, ...registration } = c.req.valid('json');
 		return c.json({ token: await createHousehold(readContext(c), registration, household) }, 201);
@@ -49,10 +51,14 @@ const publicRoutes = new Hono<AppEnv>()
 		const { householdName, passphrase } = c.req.valid('json');
 		return c.json({ token: await signInWithPassphrase(readContext(c), householdName, passphrase) });
 	})
-	.get('/invites/:token', validate('param', inviteParam), async (c) => c.json({ invite: await describeInvite(c.get('db'), c.req.valid('param').token, c.get('access')) }))
+	.get('/invites/:token', validate('param', inviteParam), async (c) =>
+		c.json({ invite: await describeInvite(c.get('db'), c.req.valid('param').token, c.get('access')) })
+	)
 	.post('/invites/:token/accept', validate('param', inviteParam), validate('json', acceptInviteInput), async (c) => {
 		const { profile, ...registration } = c.req.valid('json');
-		return c.json({ token: await acceptInvite(readContext(c), c.get('access'), c.req.valid('param').token, registration, profile) });
+		return c.json({
+			token: await acceptInvite(readContext(c), c.get('access'), c.req.valid('param').token, registration, profile)
+		});
 	});
 
 const profileRoutes = new Hono<HouseholdEnv>()
@@ -64,17 +70,28 @@ const profileRoutes = new Hono<HouseholdEnv>()
 			isSignedIn: Boolean(c.get('access')?.member)
 		})
 	)
-	.post('/:id', validate('param', idParam), async (c) => c.json({ token: await openProfile(readContext(c), c.get('household').id, c.req.valid('param').id) }));
+	.post('/:id', validate('param', idParam), async (c) =>
+		c.json({ token: await openProfile(readContext(c), c.get('household').id, c.req.valid('param').id) })
+	);
 
 const memberRoutes = new Hono<MemberEnv>()
 	.use(requireMember)
-	.post('/protect', validate('json', protectInput), async (c) => c.json({ token: await protectMember(readContext(c), c.get('member'), c.get('passkeyId'), c.req.valid('json')) }))
-	.post('/invites', validate('json', inviteInput), async (c) => c.json(await createInvite(c.get('db'), c.get('household'), c.get('member'), c.req.valid('json').memberId), 201))
-	.get('/devices', async (c) => c.json({ devices: await listDevicesToReview(c.get('db'), c.get('member').id, c.get('passkeyId')) }))
+	.post('/protect', validate('json', protectInput), async (c) =>
+		c.json({ token: await protectMember(readContext(c), c.get('member'), c.get('passkeyId'), c.req.valid('json')) })
+	)
+	.post('/invites', validate('json', inviteInput), async (c) =>
+		c.json(await createInvite(c.get('db'), c.get('household'), c.get('member'), c.req.valid('json').memberId), 201)
+	)
+	.get('/devices', async (c) =>
+		c.json({ devices: await listDevicesToReview(c.get('db'), c.get('member').id, c.get('passkeyId')) })
+	)
 	.post('/devices/review', validate('json', deviceReviewInput), async (c) => {
 		const { deviceId, verdict } = c.req.valid('json');
 		await reviewDevice(c.get('db'), c.get('member').id, c.get('passkeyId'), deviceId, verdict);
 		return c.json({ verdict });
 	});
 
-export const authRoutes = new Hono<AppEnv>().route('/', publicRoutes).route('/profiles', profileRoutes).route('/account', memberRoutes);
+export const authRoutes = new Hono<AppEnv>()
+	.route('/', publicRoutes)
+	.route('/profiles', profileRoutes)
+	.route('/account', memberRoutes);

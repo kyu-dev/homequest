@@ -6,7 +6,8 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 
-	let { memberId, label, message, lifetime }: { memberId: string; label: string; message: string; lifetime: string } = $props();
+	let { memberId, label, message, lifetime }: { memberId: string; label: string; message: string; lifetime: string } =
+		$props();
 
 	let link = $state<string | null>(null);
 	let copied = $state(false);
@@ -41,7 +42,14 @@
 	{#if copy.error}<Notice>{copy.error}</Notice>{/if}
 	<div class="actions">
 		{#if shareable}<Button block size="l" onclick={() => shareLink(url)}>Envoyer le lien</Button>{/if}
-		<Button block variant={shareable ? 'secondary' : 'primary'} glyph={copied ? 'check' : undefined} onclick={() => copy.run(url)}>{copied ? 'Lien copié' : 'Copier le lien'}</Button>
+		<Button
+			block
+			variant={shareable ? 'secondary' : 'primary'}
+			glyph={copied ? 'check' : undefined}
+			onclick={() => copy.run(url)}
+		>
+			{copied ? 'Lien copié' : 'Copier le lien'}
+		</Button>
 	</div>
 {:else}
 	<div class="actions">

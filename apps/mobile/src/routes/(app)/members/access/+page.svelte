@@ -31,14 +31,25 @@
 
 		<section class="stack">
 			<h2 class="section-title mx-0!">Un autre appareil ?</h2>
-			<p class="soft-text">S’il partage ton compte iCloud ou Google, ton accès y est déjà : touche « J’ai déjà un compte ». Sinon, ouvre ce lien dessus.</p>
-			<LinkSender memberId={data.member.id} label="Créer un lien pour moi" message="Mon accès HomeQuest" lifetime="Il marche une seule fois, pendant une heure. Ne l’envoie qu’à toi." />
+			<p class="soft-text">
+				S’il partage ton compte iCloud ou Google, ton accès y est déjà : touche « J’ai déjà un compte ». Sinon, ouvre ce
+				lien dessus.
+			</p>
+			<LinkSender
+				memberId={data.member.id}
+				label="Créer un lien pour moi"
+				message="Mon accès HomeQuest"
+				lifetime="Il marche une seule fois, pendant une heure. Ne l’envoie qu’à toi."
+			/>
 		</section>
 	{:else}
 		<div class="scene"><Mascot name={data.member.mascot} size={180} /></div>
 		<section class="stack">
 			<h2 class="page-title">Entre avec {unlockName[data.platform]}</h2>
-			<p class="soft-text">Aujourd’hui, le mot de passe du foyer ouvre tous les comptes. Une fois ton accès activé, le tien ne s’ouvre plus que par toi. Tes autres appareils seront déconnectés.</p>
+			<p class="soft-text">
+				Aujourd’hui, le mot de passe du foyer ouvre tous les comptes. Une fois ton accès activé, le tien ne s’ouvre plus
+				que par toi. Tes autres appareils seront déconnectés.
+			</p>
 		</section>
 		<SubmitForm label="Activer mon accès" onsubmit={protect}>
 			<p class="soft-text">{unlockHint[data.platform]}</p>

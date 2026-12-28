@@ -55,7 +55,10 @@
 				<li><span style:background="var({swatch.token})"></span>{swatch.role}</li>
 			{/each}
 		</ul>
-		<p>Une seule couleur d’action par écran. Texte sur bouton : contraste {contrast[name]}:1, au-dessus du seuil AA de 4,5.</p>
+		<p>
+			Une seule couleur d’action par écran. Texte sur bouton : contraste {contrast[name]}:1, au-dessus du seuil AA de
+			4,5.
+		</p>
 	</div>
 
 	<div class="panel type">
@@ -67,14 +70,21 @@
 
 	<div class="panel objects">
 		<ul>
-			{#each objectNames as object (object)}<li><ObjectIcon name={object} size={52} /></li>{/each}
+			{#each objectNames as object (object)}
+				<li><ObjectIcon name={object} size={52} /></li>
+			{/each}
 		</ul>
-		<p>{objectNames.length} objets dessinés comme la mascotte : même lumière en haut, même ombre franche en bas. Ils remplacent les emojis, qui changent d’un téléphone à l’autre.</p>
+		<p>
+			{objectNames.length} objets dessinés comme la mascotte : même lumière en haut, même ombre franche en bas. Ils
+			remplacent les emojis, qui changent d’un téléphone à l’autre.
+		</p>
 	</div>
 
 	<div class="panel glyphs">
 		<ul>
-			{#each glyphNames as glyph (glyph)}<li><Glyph name={glyph} size={28} tinted /></li>{/each}
+			{#each glyphNames as glyph (glyph)}
+				<li><Glyph name={glyph} size={28} tinted /></li>
+			{/each}
 		</ul>
 		<p>{glyphNames.length} pictos d’interface, trait rond de 2,6 sur une grille de 24.</p>
 	</div>

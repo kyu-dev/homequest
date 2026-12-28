@@ -12,7 +12,15 @@
 		muted = false,
 		lead,
 		trail
-	}: { href: string; title: string; detail?: string; object?: ItemIconName; muted?: boolean; lead?: Snippet; trail?: Snippet } = $props();
+	}: {
+		href: string;
+		title: string;
+		detail?: string;
+		object?: ItemIconName;
+		muted?: boolean;
+		lead?: Snippet;
+		trail?: Snippet;
+	} = $props();
 </script>
 
 <a {href} class={['link-card', muted && 'muted']}>

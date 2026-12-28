@@ -15,7 +15,9 @@
 		{#each days as day, index (index)}
 			<li class={[done[index] && 'lit', index === today && 'today']}>
 				<span>{day}</span>
-				<i>{#if done[index]}<ObjectIcon name="flame" size={24} />{/if}</i>
+				<i>
+					{#if done[index]}<ObjectIcon name="flame" size={24} />{/if}
+				</i>
 			</li>
 		{/each}
 	</ol>

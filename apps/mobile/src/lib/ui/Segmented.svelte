@@ -7,7 +7,12 @@
 	}: { options: { value: string; label: string }[]; value: string; label: string; name?: string } = $props();
 
 	const uid = $props.id();
-	const index = $derived(Math.max(0, options.findIndex((option) => option.value === value)));
+	const index = $derived(
+		Math.max(
+			0,
+			options.findIndex((option) => option.value === value)
+		)
+	);
 </script>
 
 <div class="segmented" role="radiogroup" aria-label={label} style:--count={options.length} style:--index={index}>

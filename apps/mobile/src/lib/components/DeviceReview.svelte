@@ -10,9 +10,17 @@
 	let { devices, memberId, timezone }: { devices: Device[]; memberId: string; timezone: string } = $props();
 
 	const formatMoment = (date: string) =>
-		new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(date));
+		new Intl.DateTimeFormat('fr-FR', {
+			weekday: 'long',
+			day: 'numeric',
+			month: 'long',
+			hour: '2-digit',
+			minute: '2-digit',
+			timeZone: timezone
+		}).format(new Date(date));
 
-	const origin = (device: Device) => (device.linkedByMemberId === memberId ? 'depuis ton compte' : `par ${device.linkedBy ?? 'un ancien membre'}`);
+	const origin = (device: Device) =>
+		device.linkedByMemberId === memberId ? 'depuis ton compte' : `par ${device.linkedBy ?? 'un ancien membre'}`;
 
 	const review = createAction(async (deviceId: string, verdict: 'trust' | 'evict') => {
 		await send(api.auth.account.devices.review.$post({ json: { deviceId, verdict } }));
@@ -27,7 +35,9 @@
 		<p>{formatMoment(device.createdAt)}, avec un lien créé {origin(device)}.</p>
 		<div class="actions">
 			<Button size="s" disabled={review.pending} onclick={() => review.run(device.id, 'trust')}>C’était moi</Button>
-			<Button size="s" variant="secondary" disabled={review.pending} onclick={() => review.run(device.id, 'evict')}>Pas moi, le déconnecter</Button>
+			<Button size="s" variant="secondary" disabled={review.pending} onclick={() => review.run(device.id, 'evict')}>
+				Pas moi, le déconnecter
+			</Button>
 		</div>
 	</section>
 {/each}

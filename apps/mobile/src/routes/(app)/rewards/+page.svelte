@@ -46,14 +46,18 @@
 
 	const redeem = createAction(({ id, lastRedemptionId }: { id: string; lastRedemptionId: string | null }) =>
 		whilePending(id, async () => {
-			const { debited, ...reward } = await send(api.rewards[':id'].redeem.$post({ param: { id }, json: { lastRedemptionId } }));
+			const { debited, ...reward } = await send(
+				api.rewards[':id'].redeem.$post({ param: { id }, json: { lastRedemptionId } })
+			);
 			return debited ? { kind: 'reward', ...reward } : null;
 		})
 	);
 
 	const advance = createAction(({ id, currentCount }: { id: string; currentCount: number }) =>
 		whilePending(id, async () => {
-			const { completed } = await send(api.rewards.quests[':id'].advance.$post({ param: { id }, json: { currentCount } }));
+			const { completed } = await send(
+				api.rewards.quests[':id'].advance.$post({ param: { id }, json: { currentCount } })
+			);
 			return completed && { kind: 'quest', ...completed };
 		})
 	);
@@ -93,7 +97,9 @@
 	<section class="stack">
 		<header class="flex items-center justify-between gap-3">
 			<h2 class="section-title">Récompenses</h2>
-			{#if data.rewards.length > 0}<Button href="/rewards/new" size="s" variant="secondary" glyph="plus">Récompense</Button>{/if}
+			{#if data.rewards.length > 0}
+				<Button href="/rewards/new" size="s" variant="secondary" glyph="plus">Récompense</Button>
+			{/if}
 		</header>
 		{#each data.rewards as reward (reward.id)}
 			<RewardCard
@@ -116,11 +122,17 @@
 					/>
 				{/snippet}
 				{#snippet action()}
-					<Button variant="spark" size="s" block loading={pendingId === reward.id} onclick={() => redeem.run(reward)}>Débloquer pour {reward.costPoints}</Button>
+					<Button variant="spark" size="s" block loading={pendingId === reward.id} onclick={() => redeem.run(reward)}>
+						Débloquer pour {reward.costPoints}
+					</Button>
 				{/snippet}
 			</RewardCard>
 		{:else}
-			<EmptyState mascot={mascot.name} title="Vous économisez pour quoi ?" text="Soirée pizza, grasse mat’, week-end… Vos points servent à ça.">
+			<EmptyState
+				mascot={mascot.name}
+				title="Vous économisez pour quoi ?"
+				text="Soirée pizza, grasse mat’, week-end… Vos points servent à ça."
+			>
 				<Button href="/rewards/new" glyph="plus">Créer une récompense</Button>
 			</EmptyState>
 		{/each}
@@ -132,14 +144,30 @@
 			<Button href="/rewards/quests/new" size="s" variant="secondary" glyph="plus">Quête</Button>
 		</header>
 		{#each data.activeQuests as quest (quest.id)}
-			<QuestCard title={quest.title} detail={quest.description} object={quest.icon} current={quest.currentCount} target={quest.targetCount} bonus={quest.bonusPoints}>
-				{#snippet corner()}<IconButton tone="quiet" glyph="trash" label="Abandonner « {quest.title} »" onclick={() => askRemoval(quest)} />{/snippet}
+			<QuestCard
+				title={quest.title}
+				detail={quest.description}
+				object={quest.icon}
+				current={quest.currentCount}
+				target={quest.targetCount}
+				bonus={quest.bonusPoints}
+			>
+				{#snippet corner()}
+					<IconButton
+						tone="quiet"
+						glyph="trash"
+						label="Abandonner « {quest.title} »"
+						onclick={() => askRemoval(quest)}
+					/>
+				{/snippet}
 				{#snippet action()}
 					<Button size="s" glyph="plus" loading={pendingId === quest.id} onclick={() => advance.run(quest)}>1</Button>
 				{/snippet}
 			</QuestCard>
 		{:else}
-			<p class="soft-text mx-1">Un défi à relever à deux, comme « 5 lessives cette semaine », avec un bonus de points à la clé.</p>
+			<p class="soft-text mx-1">
+				Un défi à relever à deux, comme « 5 lessives cette semaine », avec un bonus de points à la clé.
+			</p>
 		{/each}
 	</section>
 
@@ -159,21 +187,40 @@
 	{/if}
 </div>
 
-<Sheet bind:open={sheetOpen} mascot={mascot.name} title="Abandonner « {removing?.title} » ?" text="L’avancement de la quête sera perdu, vos points restent.">
-	<Button variant="danger" size="l" block onclick={() => removing && removeQuest.run(removing.id)}>Abandonner la quête</Button>
+<Sheet
+	bind:open={sheetOpen}
+	mascot={mascot.name}
+	title="Abandonner « {removing?.title} » ?"
+	text="L’avancement de la quête sera perdu, vos points restent."
+>
+	<Button variant="danger" size="l" block onclick={() => removing && removeQuest.run(removing.id)}>
+		Abandonner la quête
+	</Button>
 	<Button variant="ghost" block onclick={() => (sheetOpen = false)}>Non, on continue</Button>
 </Sheet>
 
 {#if celebration}
-	<div class="celebration" role="dialog" aria-modal="true" aria-label={celebration.title} transition:fade={{ duration: 180 }}>
+	<div
+		class="celebration"
+		role="dialog"
+		aria-modal="true"
+		aria-label={celebration.title}
+		transition:fade={{ duration: 180 }}
+	>
 		<Celebration
 			mascot={mascot.name}
 			object={celebration.icon}
 			title={celebration.title}
 			text={celebration.kind === 'reward' ? mascot.lines.love : mascot.lines.cheer}
-			note={celebration.kind === 'reward' ? `${celebration.points} dépensés, reste ${balance}` : `+${celebration.points} dans la cagnotte`}
+			note={
+				celebration.kind === 'reward'
+					? `${celebration.points} dépensés, reste ${balance}`
+					: `+${celebration.points} dans la cagnotte`
+			}
 		>
-			<Button block size="l" variant="spark" onclick={() => (celebration = null)}>{celebration.kind === 'reward' ? 'On en profite' : 'Quête réussie'}</Button>
+			<Button block size="l" variant="spark" onclick={() => (celebration = null)}>
+				{celebration.kind === 'reward' ? 'On en profite' : 'Quête réussie'}
+			</Button>
 		</Celebration>
 	</div>
 {/if}

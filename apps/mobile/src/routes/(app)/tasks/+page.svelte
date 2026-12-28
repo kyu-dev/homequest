@@ -29,7 +29,11 @@
 			<LinkCard
 				href="/tasks/{task.id}"
 				title={task.title}
-				detail={task.active ? `${formatDueLabel(task.nextDueOn, data.today)}, ${task.recurrenceLabel.toLowerCase()}` : task.recurrenceLabel}
+				detail={
+					task.active
+						? `${formatDueLabel(task.nextDueOn, data.today)}, ${task.recurrenceLabel.toLowerCase()}`
+						: task.recurrenceLabel
+				}
 				object={task.icon}
 				muted={!task.active}
 			>
@@ -48,7 +52,12 @@
 	</header>
 
 	{#if data.tasks.length === 0}
-		<EmptyState mascot={data.mascot} mood="nudge" title="Aucune tâche pour l’instant" text="Vaisselle, poubelles, lessive… À vous de choisir ce qui compte.">
+		<EmptyState
+			mascot={data.mascot}
+			mood="nudge"
+			title="Aucune tâche pour l’instant"
+			text="Vaisselle, poubelles, lessive… À vous de choisir ce qui compte."
+		>
 			<Button href="/tasks/new" glyph="plus">Créer la première</Button>
 		</EmptyState>
 	{:else}
@@ -56,7 +65,9 @@
 			<div class="-mx-4 flex gap-2 overflow-x-auto px-4 *:shrink-0" style:scrollbar-width="none">
 				<Chip active={!selectedRoom} onclick={() => (selectedRoom = null)}>Toutes</Chip>
 				{#each rooms as room (room)}
-					<Chip object={ROOM_ICONS[room]} active={selectedRoom === room} onclick={() => (selectedRoom = room)}>{room}</Chip>
+					<Chip object={ROOM_ICONS[room]} active={selectedRoom === room} onclick={() => (selectedRoom = room)}>
+						{room}
+					</Chip>
 				{/each}
 			</div>
 		{/if}

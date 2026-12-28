@@ -12,11 +12,17 @@ describe('computeStreak', () => {
 	});
 
 	it('stops at the first missed day', () => {
-		expect(computeStreak(['2026-03-10', '2026-03-09', '2026-03-07', '2026-03-06'])).toEqual({ count: 2, lastDay: '2026-03-10' });
+		expect(computeStreak(['2026-03-10', '2026-03-09', '2026-03-07', '2026-03-06'])).toEqual({
+			count: 2,
+			lastDay: '2026-03-10'
+		});
 	});
 
 	it('counts a day once, whatever the order', () => {
-		expect(computeStreak(['2026-03-09', '2026-03-10', '2026-03-10', '2026-03-09'])).toEqual({ count: 2, lastDay: '2026-03-10' });
+		expect(computeStreak(['2026-03-09', '2026-03-10', '2026-03-10', '2026-03-09'])).toEqual({
+			count: 2,
+			lastDay: '2026-03-10'
+		});
 	});
 
 	it('goes beyond a year', () => {

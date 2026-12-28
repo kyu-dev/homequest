@@ -12,9 +12,24 @@
 	const uid = $props.id();
 	const tilt = { happy: 3, cheer: 0, nudge: -5, love: 4, sleep: 6 } as const;
 
-	const rest: Curve = [[92, 262], [68, 266], [52, 278], [44, 296]];
-	const raised: Curve = [[96, 266], [48, 272], [18, 246], [20, 194]];
-	const onCheek: Curve = [[84, 292], [52, 280], [58, 242], [92, 236]];
+	const rest: Curve = [
+		[92, 262],
+		[68, 266],
+		[52, 278],
+		[44, 296]
+	];
+	const raised: Curve = [
+		[96, 266],
+		[48, 272],
+		[18, 246],
+		[20, 194]
+	];
+	const onCheek: Curve = [
+		[84, 292],
+		[52, 280],
+		[58, 242],
+		[92, 236]
+	];
 	const leftArm = $derived(mood === 'cheer' ? raised : rest);
 	const rightArm = $derived(mood === 'cheer' || mood === 'nudge' ? raised : rest);
 
@@ -66,9 +81,22 @@
 		{#each [1, -1] as side (side)}
 			<g transform="matrix({side} 0 0 1 {side === 1 ? 0 : 400} 0)">
 				<Joint at={[168, 84]} motion="twitch">
-					<path d="M168 88C162 54 144 36 118 32" fill="none" stroke="#6E3C67" stroke-width="12" stroke-linecap="round" />
+					<path
+						d="M168 88C162 54 144 36 118 32"
+						fill="none"
+						stroke="#6E3C67"
+						stroke-width="12"
+						stroke-linecap="round"
+					/>
 					<g transform="rotate(-24 104 28)">
-						<Volume d={heart(104, 26, 25)} fill="#FF5C7A" shade="#E23A62" shift={[-4 * side, -5]} rim={0.85} rimWidth={5} />
+						<Volume
+							d={heart(104, 26, 25)}
+							fill="#FF5C7A"
+							shade="#E23A62"
+							shift={[-4 * side, -5]}
+							rim={0.85}
+							rimWidth={5}
+						/>
 					</g>
 				</Joint>
 			</g>
@@ -82,7 +110,19 @@
 
 		<path d={body} fill="none" stroke="#5C2F58" stroke-width="2.5" clip-path="url(#{uid}-bands)" />
 
-		<Face {mood} {gaze} y={160} gap={96} eye={[76, 92]} pupil={[50, 66]} mouth={{ y: 228, width: 64 }} ink="#34163A" cheek="#FF8A6B" cheekAt={[104, 52]} stroke={12} />
+		<Face
+			{mood}
+			{gaze}
+			y={160}
+			gap={96}
+			eye={[76, 92]}
+			pupil={[50, 66]}
+			mouth={{ y: 228, width: 64 }}
+			ink="#34163A"
+			cheek="#FF8A6B"
+			cheekAt={[104, 52]}
+			stroke={12}
+		/>
 		{#if mood === 'love'}
 			{@render arm(onCheek)}
 			<g transform="matrix(-1 0 0 1 400 0)">{@render arm(onCheek)}</g>

@@ -21,7 +21,10 @@ export async function sha256(value: string): Promise<string> {
 }
 
 function hmacKey(secret: string) {
-	return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+	return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
+		'sign',
+		'verify'
+	]);
 }
 
 export async function signToken(secret: string, scope: string, payload: object): Promise<string> {
@@ -30,12 +33,24 @@ export async function signToken(secret: string, scope: string, payload: object):
 	return `${encoded}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
-export async function verifyToken<T extends z.ZodType>(secret: string, scope: string, token: string, payload: T): Promise<z.output<T> | null> {
+export async function verifyToken<T extends z.ZodType>(
+	secret: string,
+	scope: string,
+	token: string,
+	payload: T
+): Promise<z.output<T> | null> {
 	const [encoded, signature] = token.split('.');
 	if (!encoded || !signature) return null;
 	try {
-		const valid = await crypto.subtle.verify('HMAC', await hmacKey(secret), fromBase64Url(signature), encoder.encode(scope + encoded));
-		return valid ? (payload.safeParse(JSON.parse(new TextDecoder().decode(fromBase64Url(encoded)))).data ?? null) : null;
+		const valid = await crypto.subtle.verify(
+			'HMAC',
+			await hmacKey(secret),
+			fromBase64Url(signature),
+			encoder.encode(scope + encoded)
+		);
+		return valid
+			? (payload.safeParse(JSON.parse(new TextDecoder().decode(fromBase64Url(encoded)))).data ?? null)
+			: null;
 	} catch {
 		return null;
 	}
@@ -52,6 +67,10 @@ export async function verifyPassphrase(passphrase: string, stored: string): Prom
 	const [scheme, iterations, salt, hash] = stored.split('$');
 	if (scheme !== 'pbkdf2-sha256' || !iterations || !salt || !hash) return false;
 	const key = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveBits']);
-	const derived = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: fromBase64Url(salt), iterations: Number(iterations) }, key, 256);
+	const derived = await crypto.subtle.deriveBits(
+		{ name: 'PBKDF2', hash: 'SHA-256', salt: fromBase64Url(salt), iterations: Number(iterations) },
+		key,
+		256
+	);
 	return sameBytes(new Uint8Array(derived), fromBase64Url(hash));
 }

@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { describeRecurrence, ROOM_ICONS, ROOMS, TASK_ICONS, type Recurrence, type RecurrenceType, type TaskSuggestion } from '@homequest/domain';
+	import {
+		describeRecurrence,
+		ROOM_ICONS,
+		ROOMS,
+		TASK_ICONS,
+		type Recurrence,
+		type RecurrenceType,
+		type TaskSuggestion
+	} from '@homequest/domain';
 	import Chip from '#lib/ui/Chip.svelte';
 	import DayPicker from '#lib/ui/DayPicker.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -64,7 +72,9 @@
 		<h2 class="field-title">Pour aller vite</h2>
 		<div class="scroller">
 			{#each suggestions as suggestion (suggestion.title)}
-				<Chip object={suggestion.icon} active={title === suggestion.title} onclick={() => applySuggestion(suggestion)}>{suggestion.title}</Chip>
+				<Chip object={suggestion.icon} active={title === suggestion.title} onclick={() => applySuggestion(suggestion)}>
+					{suggestion.title}
+				</Chip>
 			{/each}
 		</div>
 	</section>

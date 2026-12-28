@@ -37,13 +37,17 @@
 		{#if glyph}<Glyph name={glyph} size={size === 's' ? 18 : 22} weight={3} />{/if}
 		{@render children()}
 	</span>
-	{#if loading}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
+	{#if loading}
+		<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+	{/if}
 {/snippet}
 
 {#if href}
 	<a {href} class={classes} {onclick}>{@render content()}</a>
 {:else}
-	<button {type} class={classes} disabled={disabled || loading} aria-busy={loading} {onclick} {...rest}>{@render content()}</button>
+	<button {type} class={classes} disabled={disabled || loading} aria-busy={loading} {onclick} {...rest}>
+		{@render content()}
+	</button>
 {/if}
 
 <style>

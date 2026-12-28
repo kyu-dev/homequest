@@ -13,15 +13,15 @@ HomeQuest is a gamified, shared task manager for the home, built for a couple. O
 
 ## Stack
 
-| Layer    | Choice                                                                                           |
-| -------- | ------------------------------------------------------------------------------------------------ |
-| Monorepo | pnpm workspace, TypeScript strict, dependency-cruiser for the boundaries                          |
-| Domain   | Plain TypeScript and Zod                                                                          |
-| API      | Hono on Cloudflare Workers, Drizzle ORM on D1 (SQLite), SimpleWebAuthn for passkeys               |
-| App      | SvelteKit 3 + Svelte 5 (runes) as a static SPA, Capacitor 9, typed client with `hono/client`      |
-| Styling  | Tailwind CSS 4, brand tokens in `brand/brand.css`, Gabarito (display) and Figtree (body)          |
-| Tests    | Vitest, inside workerd with a real D1 for the API (`@cloudflare/vitest-plugin`)                   |
-| Tooling  | pnpm, `cf` CLI (Cloudflare), wrangler                                                             |
+| Layer    | Choice                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------- |
+| Monorepo | pnpm workspace, TypeScript strict, dependency-cruiser for the boundaries                     |
+| Domain   | Plain TypeScript and Zod                                                                     |
+| API      | Hono on Cloudflare Workers, Drizzle ORM on D1 (SQLite), SimpleWebAuthn for passkeys          |
+| App      | SvelteKit 3 + Svelte 5 (runes) as a static SPA, Capacitor 9, typed client with `hono/client` |
+| Styling  | Tailwind CSS 4, brand tokens in `brand/brand.css`, Gabarito (display) and Figtree (body)     |
+| Tests    | Vitest, inside workerd with a real D1 for the API (`@cloudflare/vitest-plugin`)              |
+| Tooling  | pnpm, `cf` CLI (Cloudflare), wrangler                                                        |
 
 ## Architecture
 
@@ -85,17 +85,17 @@ apps/mobile/                Svelte app, static build in build/
 
 All tables are scoped by `household_id`. Timestamps are `integer` (ms); calendar days are `text` `YYYY-MM-DD` in the household timezone.
 
-| Table                | Purpose                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| `households`         | Name, unique `name_key` (household id, normalized name for legacy ones), `passphrase_hash` (empty without passphrase), `timezone`, `points_balance`, `streak_count`, `last_activity_date` |
-| `members`            | Profiles of a household: name, `mascot`, `color`. `avatar_emoji` is unused since the mascots    |
-| `passkeys`           | Credential id and public key of a member, who linked it, `needs_review` until a trusted device confirms it |
-| `invites`            | SHA-256 of a single-use token for one member, deleted when used                                |
+| Table                | Purpose                                                                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `households`         | Name, unique `name_key` (household id, normalized name for legacy ones), `passphrase_hash` (empty without passphrase), `timezone`, `points_balance`, `streak_count`, `last_activity_date`                  |
+| `members`            | Profiles of a household: name, `mascot`, `color`. `avatar_emoji` is unused since the mascots                                                                                                               |
+| `passkeys`           | Credential id and public key of a member, who linked it, `needs_review` until a trusted device confirms it                                                                                                 |
+| `invites`            | SHA-256 of a single-use token for one member, deleted when used                                                                                                                                            |
 | `tasks`              | Title, room, emoji, points, `recurrence_type` (`once` \| `every_n_days` \| `weekly_days` \| `monthly`), `recurrence_interval`, `recurrence_days_json` (0 = Sunday … 6 = Saturday), `next_due_on`, `active` |
-| `task_completions`   | Who did what and when; `completed_on` (local day) and `previous_due_on` (for undo)             |
-| `quests`             | Cooperative goals: `target_count`, `current_count`, `bonus_points`, `status` (`active` \| `completed`) |
-| `rewards`            | Custom rewards with `cost_points`; at most one `pinned`                                        |
-| `reward_redemptions` | Unlocked rewards and points spent                                                              |
+| `task_completions`   | Who did what and when; `completed_on` (local day) and `previous_due_on` (for undo)                                                                                                                         |
+| `quests`             | Cooperative goals: `target_count`, `current_count`, `bonus_points`, `status` (`active` \| `completed`)                                                                                                     |
+| `rewards`            | Custom rewards with `cost_points`; at most one `pinned`                                                                                                                                                    |
+| `reward_redemptions` | Unlocked rewards and points spent                                                                                                                                                                          |
 
 `icon_emoji` (tasks, quests, rewards) holds an object name from `packages/domain/src/icons.ts`, drawn in `brand/icons/objects.ts`. Rows from the MVP hold an emoji: `toObjectName()` maps the known ones, `ItemIcon` renders the others as is.
 
@@ -145,21 +145,21 @@ Business rules:
 
 Run them from the root.
 
-| Command                   | Purpose                                                          |
-| ------------------------- | ---------------------------------------------------------------- |
-| `pnpm dev`                | App on http://localhost:5173, API on 8787 (workerd, local D1)     |
-| `pnpm typecheck`          | Type-check every package                                          |
-| `pnpm arch:check`         | Check the boundaries                                              |
-| `pnpm test`               | Domain unit tests and API integration tests                       |
-| `pnpm build`              | Build the app, then the Worker that serves it (`homequest`)       |
-| `pnpm build:staging`      | Same for `homequest-staging`                                      |
-| `pnpm preview`            | Serve the build in workerd on http://localhost:8787               |
-| `pnpm db:generate`        | Generate a SQL migration from the Drizzle schema                  |
-| `pnpm db:migrate:local`   | Apply migrations to the local D1                                  |
-| `pnpm db:migrate:remote`  | Apply migrations to the production D1                             |
-| `pnpm db:migrate:staging` | Apply migrations to the staging D1                                |
-| `pnpm run deploy`         | Build and deploy production                                       |
-| `pnpm deploy:staging`     | Build and deploy staging                                          |
+| Command                   | Purpose                                                       |
+| ------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                | App on http://localhost:5173, API on 8787 (workerd, local D1) |
+| `pnpm typecheck`          | Type-check every package                                      |
+| `pnpm arch:check`         | Check the boundaries                                          |
+| `pnpm test`               | Domain unit tests and API integration tests                   |
+| `pnpm build`              | Build the app, then the Worker that serves it (`homequest`)   |
+| `pnpm build:staging`      | Same for `homequest-staging`                                  |
+| `pnpm preview`            | Serve the build in workerd on http://localhost:8787           |
+| `pnpm db:generate`        | Generate a SQL migration from the Drizzle schema              |
+| `pnpm db:migrate:local`   | Apply migrations to the local D1                              |
+| `pnpm db:migrate:remote`  | Apply migrations to the production D1                         |
+| `pnpm db:migrate:staging` | Apply migrations to the staging D1                            |
+| `pnpm run deploy`         | Build and deploy production                                   |
+| `pnpm deploy:staging`     | Build and deploy staging                                      |
 
 ## Native apps
 
@@ -175,9 +175,9 @@ Before the first store build:
 
 ## Environments and deployment
 
-| Branch    | Environment | Worker              | D1                     | URL                                         |
-| --------- | ----------- | ------------------- | ---------------------- | ------------------------------------------- |
-| `main`    | production  | `homequest`         | `homequest-db`         | https://homequest.kyufondation.workers.dev |
+| Branch    | Environment | Worker              | D1                     | URL                                                |
+| --------- | ----------- | ------------------- | ---------------------- | -------------------------------------------------- |
+| `main`    | production  | `homequest`         | `homequest-db`         | https://homequest.kyufondation.workers.dev         |
 | `staging` | staging     | `homequest-staging` | `homequest-db-staging` | https://homequest-staging.kyufondation.workers.dev |
 
 - `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `pnpm build:staging`, then `cf deploy --prebuilt` deploys the recorded build (`cf deploy --mode` cannot pass the mode to `vite build`).

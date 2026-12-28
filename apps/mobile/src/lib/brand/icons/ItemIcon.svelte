@@ -10,7 +10,15 @@
 {#if object}
 	<ObjectIcon name={object} {size} />
 {:else}
-	<span class="emoji" style:font-size="{size * 0.8}px" style:width="{size}px" style:height="{size}px" aria-hidden="true">{icon}</span>
+	<span
+		class="emoji"
+		style:font-size="{size * 0.8}px"
+		style:width="{size}px"
+		style:height="{size}px"
+		aria-hidden="true"
+	>
+		{icon}
+	</span>
 {/if}
 
 <style>

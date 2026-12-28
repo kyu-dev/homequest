@@ -42,7 +42,9 @@
 
 	function describeAccess(member: { hasPasskey: boolean }) {
 		if (member.hasPasskey) return 'Dans la maison';
-		return data.household.hasPassphrase ? 'Entre avec le mot de passe du foyer' : 'Pas encore là, envoie son invitation';
+		return data.household.hasPassphrase
+			? 'Entre avec le mot de passe du foyer'
+			: 'Pas encore là, envoie son invitation';
 	}
 </script>
 
@@ -61,7 +63,11 @@
 			<div class="row">
 				<Avatar name={data.member.mascot} size={50} />
 				<h3>{data.member.name}</h3>
-				<IconButton glyph={editing ? 'close' : 'edit'} label={editing ? 'Fermer' : 'Modifier mon profil'} onclick={() => (editing = !editing)} />
+				<IconButton
+					glyph={editing ? 'close' : 'edit'}
+					label={editing ? 'Fermer' : 'Modifier mon profil'}
+					onclick={() => (editing = !editing)}
+				/>
 			</div>
 
 			{#if editing}
@@ -73,7 +79,13 @@
 							<div class="colors">
 								{#each MEMBER_COLORS as color, index (color)}
 									<label style:--color={color}>
-										<input type="radio" name="color" value={color} checked={color === data.member.color} aria-label="Couleur {index + 1}" />
+										<input
+											type="radio"
+											name="color"
+											value={color}
+											checked={color === data.member.color}
+											aria-label="Couleur {index + 1}"
+										/>
 									</label>
 								{/each}
 							</div>
@@ -82,7 +94,11 @@
 				</div>
 			{/if}
 		</article>
-		<LinkCard href="/members/mascot" title="Ta mascotte, c’est {findMascot(data.member.mascot).label}" detail="Tes couleurs et ton icône">
+		<LinkCard
+			href="/members/mascot"
+			title="Ta mascotte, c’est {findMascot(data.member.mascot).label}"
+			detail="Tes couleurs et ton icône"
+		>
 			{#snippet lead()}<AppIcon name={data.member.mascot} size={54} />{/snippet}
 		</LinkCard>
 		<LinkCard

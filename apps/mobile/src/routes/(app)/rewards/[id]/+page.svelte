@@ -39,8 +39,15 @@
 	<Button variant="ghost" glyph="trash" block onclick={() => (confirming = true)}>Supprimer</Button>
 </div>
 
-<Sheet bind:open={confirming} mascot={data.mascot} title="Supprimer « {data.reward.title} » ?" text="Ses déblocages passés disparaîtront aussi du journal.">
+<Sheet
+	bind:open={confirming}
+	mascot={data.mascot}
+	title="Supprimer « {data.reward.title} » ?"
+	text="Ses déblocages passés disparaîtront aussi du journal."
+>
 	{#if remove.error}<Notice>{remove.error}</Notice>{/if}
-	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>Supprimer pour de bon</Button>
+	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>
+		Supprimer pour de bon
+	</Button>
 	<Button variant="ghost" block onclick={() => (confirming = false)}>Non, on la garde</Button>
 </Sheet>

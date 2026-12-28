@@ -23,7 +23,8 @@ async function addTask(client: Client, changes: Partial<TaskInput> = {}) {
 	return (await response.json()).id;
 }
 
-const readTask = async (client: Client, id: string) => (await (await client.api.tasks[':id'].$get({ param: { id } })).json()).task;
+const readTask = async (client: Client, id: string) =>
+	(await (await client.api.tasks[':id'].$get({ param: { id } })).json()).task;
 const readDay = async (client: Client) => (await client.api.tasks.today.$get()).json();
 const readStreak = async (client: Client) => (await (await client.api.household.$get()).json()).household.streak;
 
@@ -37,12 +38,18 @@ describe('completing a task', () => {
 		const { alex, sam, readPot } = await openHousehold();
 		const id = await addTask(alex.client, { recurrence: { type: 'every_n_days', interval: 3 } });
 
-		expect(await (await complete(alex.client, id)).json()).toMatchObject({ title: 'Vaisselle', points: 10, credited: true });
+		expect(await (await complete(alex.client, id)).json()).toMatchObject({
+			title: 'Vaisselle',
+			points: 10,
+			credited: true
+		});
 
 		expect(await readPot()).toBe(10);
 		expect((await readTask(sam.client, id)).nextDueOn).toBe('2026-03-13');
 		expect(await readStreak(sam.client)).toBe(1);
-		expect((await readDay(sam.client)).doneToday).toMatchObject([{ title: 'Vaisselle', memberName: 'Alex', undoable: true }]);
+		expect((await readDay(sam.client)).doneToday).toMatchObject([
+			{ title: 'Vaisselle', memberName: 'Alex', undoable: true }
+		]);
 	});
 
 	it('credits once when the same request is sent twice', async () => {
@@ -61,7 +68,9 @@ describe('completing a task', () => {
 		const { alex, sam, readPot } = await openHousehold();
 		const id = await addTask(alex.client);
 
-		const replies = await Promise.all([alex, sam, alex, sam].map(async ({ client }) => (await complete(client, id)).json()));
+		const replies = await Promise.all(
+			[alex, sam, alex, sam].map(async ({ client }) => (await complete(client, id)).json())
+		);
 
 		expect(replies.filter((reply) => reply.credited)).toHaveLength(1);
 		expect(new Set(replies.map((reply) => reply.completionId)).size).toBe(1);
@@ -87,7 +96,9 @@ describe('completing a task', () => {
 
 		const [seen] = (await readDay(alex.client)).soon;
 		expect(seen?.lastCompletionId).toBeTypeOf('string');
-		expect(await (await complete(alex.client, id, seen?.lastCompletionId ?? null)).json()).toMatchObject({ credited: true });
+		expect(await (await complete(alex.client, id, seen?.lastCompletionId ?? null)).json()).toMatchObject({
+			credited: true
+		});
 		expect(await readPot()).toBe(20);
 	});
 
@@ -233,7 +244,9 @@ describe('undoing a completion', () => {
 		const { alex, readPot } = await openHousehold();
 		const id = await addTask(alex.client);
 		const { completionId } = await (await complete(alex.client, id)).json();
-		const reward = await (await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 8 } })).json();
+		const reward = await (
+			await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 8 } })
+		).json();
 		await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id }, json: { lastRedemptionId: null } });
 		expect(await readPot()).toBe(2);
 
@@ -277,7 +290,9 @@ describe('isolation between households', () => {
 
 it('explains an invalid form instead of saving it', async () => {
 	const { alex } = await openHousehold();
-	const response = await alex.client.api.tasks.$post({ json: { ...dishes, recurrence: { type: 'weekly_days', days: [] } } });
+	const response = await alex.client.api.tasks.$post({
+		json: { ...dishes, recurrence: { type: 'weekly_days', days: [] } }
+	});
 	expect(response.status).toBe(400);
 	expect(await response.json()).toEqual({ error: 'Choisis au moins un jour de la semaine.' });
 	expect((await (await alex.client.api.tasks.$get()).json()).tasks).toEqual([]);

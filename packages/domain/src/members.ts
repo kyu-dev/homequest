@@ -14,7 +14,15 @@ function firstFree<T>(options: readonly T[], taken: T[], fallback: T): T {
 
 export function pickAppearance(taken: Appearance[]): Appearance {
 	return {
-		mascot: firstFree(mascotNames, taken.map((member) => member.mascot), DEFAULT_MASCOT),
-		color: firstFree(MEMBER_COLORS, taken.map((member) => member.color), FIRST_COLOR)
+		mascot: firstFree(
+			mascotNames,
+			taken.map((member) => member.mascot),
+			DEFAULT_MASCOT
+		),
+		color: firstFree(
+			MEMBER_COLORS,
+			taken.map((member) => member.color),
+			FIRST_COLOR
+		)
 	};
 }

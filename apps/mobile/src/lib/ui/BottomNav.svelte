@@ -6,7 +6,11 @@
 		items,
 		current,
 		onselect
-	}: { items: { id: string; label: string; glyph: GlyphName; href?: string }[]; current: string; onselect?: (id: string) => void } = $props();
+	}: {
+		items: { id: string; label: string; glyph: GlyphName; href?: string }[];
+		current: string;
+		onselect?: (id: string) => void;
+	} = $props();
 </script>
 
 {#snippet content(item: { label: string; glyph: GlyphName }, active: boolean)}
@@ -18,9 +22,18 @@
 	{#each items as item (item.id)}
 		{const active = $derived(item.id === current)}
 		{#if item.href}
-			<a href={item.href} class={['item', active && 'active']} aria-current={active ? 'page' : undefined}>{@render content(item, active)}</a>
+			<a href={item.href} class={['item', active && 'active']} aria-current={active ? 'page' : undefined}>
+				{@render content(item, active)}
+			</a>
 		{:else}
-			<button type="button" class={['item', active && 'active']} aria-current={active ? 'page' : undefined} onclick={() => onselect?.(item.id)}>{@render content(item, active)}</button>
+			<button
+				type="button"
+				class={['item', active && 'active']}
+				aria-current={active ? 'page' : undefined}
+				onclick={() => onselect?.(item.id)}
+			>
+				{@render content(item, active)}
+			</button>
 		{/if}
 	{/each}
 </nav>

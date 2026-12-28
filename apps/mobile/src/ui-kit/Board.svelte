@@ -43,12 +43,21 @@
 		<span class="brand"><Wordmark height={30} /></span>
 		<div class="picker" role="group" aria-label="Mascotte affichée">
 			{#each roster as entry (entry.name)}
-				<button type="button" aria-label={entry.label} aria-pressed={entry.name === selected} onclick={() => choose(entry.name)}>
+				<button
+					type="button"
+					aria-label={entry.label}
+					aria-pressed={entry.name === selected}
+					onclick={() => choose(entry.name)}
+				>
 					<Avatar name={entry.name} size={40} />
 				</button>
 			{/each}
 		</div>
-		<IconButton glyph={dark ? 'sun' : 'moon'} label={dark ? 'Passer en clair' : 'Passer en sombre'} onclick={() => (dark = !dark)} />
+		<IconButton
+			glyph={dark ? 'sun' : 'moon'}
+			label={dark ? 'Passer en clair' : 'Passer en sombre'}
+			onclick={() => (dark = !dark)}
+		/>
 	</header>
 
 	<main>

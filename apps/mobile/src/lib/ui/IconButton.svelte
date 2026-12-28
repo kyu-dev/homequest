@@ -26,7 +26,14 @@
 {#if href}
 	<a {href} class={['icon-button', tone]} aria-label={label}><Glyph name={glyph} size={22} weight={3} /></a>
 {:else}
-	<button {type} class={['icon-button', tone, pressed && 'pressed']} aria-label={label} aria-pressed={pressed} {disabled} {onclick}>
+	<button
+		{type}
+		class={['icon-button', tone, pressed && 'pressed']}
+		aria-label={label}
+		aria-pressed={pressed}
+		{disabled}
+		{onclick}
+	>
 		<Glyph name={glyph} size={22} weight={tone === 'quiet' ? 2.5 : 3} tinted={pressed} />
 	</button>
 {/if}

@@ -37,13 +37,21 @@
 	<div class="stub"><ItemIcon icon={object} size={62} /></div>
 	<div class="body">
 		<div class="head">
-			<h3>{#if href}<a {href}>{title}</a>{:else}{title}{/if}</h3>
+			<h3>
+				{#if href}<a {href}>{title}</a>{:else}{title}{/if}
+			</h3>
 			{@render corner?.()}
 		</div>
 		{#if detail}<p class="detail">{detail}</p>{/if}
-		{#if pinned}<p class="pin"><Glyph name="pin" size={16} weight={2.8} tinted />Objectif commun</p>{/if}
+		{#if pinned}
+			<p class="pin"><Glyph name="pin" size={16} weight={2.8} tinted />Objectif commun</p>
+		{/if}
 		{#if ready}
-			{#if action}{@render action()}{:else}<Button variant="spark" size="s" block onclick={onredeem}>Débloquer pour {cost}</Button>{/if}
+			{#if action}
+				{@render action()}
+			{:else}
+				<Button variant="spark" size="s" block onclick={onredeem}>Débloquer pour {cost}</Button>
+			{/if}
 		{:else}
 			<Progress value={balance} max={cost} tone="spark" label="Progression vers {title}" />
 			<p class="count"><b>{balance}</b> / {cost}<span>encore {cost - balance}</span></p>
@@ -71,7 +79,9 @@
 		border-top-right-radius: 0;
 		border-bottom-right-radius: 0;
 		background: var(--spark-soft);
-		mask: radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
+		mask:
+			radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat,
+			radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
 	}
 
 	.body {
@@ -83,7 +93,9 @@
 		border-left: 3px dashed var(--line-strong);
 		border-top-left-radius: 0;
 		border-bottom-left-radius: 0;
-		mask: radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
+		mask:
+			radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat,
+			radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
 	}
 
 	h3 {

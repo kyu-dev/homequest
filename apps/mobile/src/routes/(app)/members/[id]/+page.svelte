@@ -34,20 +34,37 @@
 		{#if person.hasPasskey}
 			<h2 class="section-title mx-0!">Un téléphone perdu ou changé ?</h2>
 			<p class="soft-text">Envoie un nouveau lien à {person.name}. Ses appareils déjà reliés en seront prévenus.</p>
-			<LinkSender memberId={person.id} label="Créer un nouveau lien" message="Ton nouvel accès HomeQuest" lifetime="Il marche une seule fois, pendant une heure." />
+			<LinkSender
+				memberId={person.id}
+				label="Créer un nouveau lien"
+				message="Ton nouvel accès HomeQuest"
+				lifetime="Il marche une seule fois, pendant une heure."
+			/>
 		{:else}
 			<h2 class="section-title mx-0!">Fais entrer {person.name}</h2>
 			<p class="soft-text">Envoie ce lien par message. {person.name} l’ouvre, choisit sa mascotte, et c’est tout.</p>
-			<LinkSender memberId={person.id} label="Inviter {person.name}" message="Rejoins-moi sur HomeQuest, notre maison t’attend" lifetime="Il marche une seule fois, pendant 7 jours." />
+			<LinkSender
+				memberId={person.id}
+				label="Inviter {person.name}"
+				message="Rejoins-moi sur HomeQuest, notre maison t’attend"
+				lifetime="Il marche une seule fois, pendant 7 jours."
+			/>
 		{/if}
 	</section>
 
 	<Button variant="ghost" block onclick={() => (sheetOpen = true)}>Retirer {person.name} du foyer</Button>
 </div>
 
-<Sheet bind:open={sheetOpen} mascot={data.mascot} title="Retirer {person.name} du foyer ?" text="Ses tâches faites restent dans le journal, sans son nom.">
+<Sheet
+	bind:open={sheetOpen}
+	mascot={data.mascot}
+	title="Retirer {person.name} du foyer ?"
+	text="Ses tâches faites restent dans le journal, sans son nom."
+>
 	{#if remove.error}<Notice>{remove.error}</Notice>{/if}
-	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>Retirer du foyer</Button>
+	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>
+		Retirer du foyer
+	</Button>
 	<Button variant="ghost" block onclick={() => (sheetOpen = false)}>Annuler</Button>
 </Sheet>
 

@@ -15,7 +15,13 @@
 	async function create(form: FormData) {
 		await send(
 			api.rewards.quests.$post({
-				json: { title: String(form.get('title')), description: String(form.get('description')), icon, targetCount, bonusPoints }
+				json: {
+					title: String(form.get('title')),
+					description: String(form.get('description')),
+					icon,
+					targetCount,
+					bonusPoints
+				}
 			})
 		);
 		await goto('/rewards', { refreshAll: true });

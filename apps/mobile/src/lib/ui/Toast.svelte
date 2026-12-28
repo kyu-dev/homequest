@@ -3,7 +3,12 @@
 	import type { MascotName } from '../brand/mascots/types.ts';
 	import Avatar from './Avatar.svelte';
 
-	let { mascot, action, onaction, children }: { mascot: MascotName; action?: string; onaction?: () => void; children: Snippet } = $props();
+	let {
+		mascot,
+		action,
+		onaction,
+		children
+	}: { mascot: MascotName; action?: string; onaction?: () => void; children: Snippet } = $props();
 </script>
 
 <div class="toast" role="status">

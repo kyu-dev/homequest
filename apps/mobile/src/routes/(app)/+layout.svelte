@@ -15,7 +15,9 @@
 		{ id: 'members', href: '/members', label: 'Foyer', glyph: 'couple' }
 	];
 
-	const current = $derived(tabs.find((tab) => tab.href !== '/' && page.url.pathname.startsWith(tab.href))?.id ?? 'today');
+	const current = $derived(
+		tabs.find((tab) => tab.href !== '/' && page.url.pathname.startsWith(tab.href))?.id ?? 'today'
+	);
 
 	$effect(() => void matchAppIcon(data.mascot));
 </script>

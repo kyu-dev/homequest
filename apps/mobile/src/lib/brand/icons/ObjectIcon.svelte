@@ -8,10 +8,21 @@
 </script>
 
 <svg viewBox="0 0 64 64" width={size} height={size} class={['object', className]} aria-hidden="true">
-	<g transform={drawing.turn ? `rotate(${drawing.turn} 32 32) translate(32 32) scale(0.94) translate(-32 -32)` : undefined}>
+	<g
+		transform={
+			drawing.turn ? `rotate(${drawing.turn} 32 32) translate(32 32) scale(0.94) translate(-32 -32)` : undefined
+		}
+	>
 		{#each drawing.layers as layer, index (index)}
 			{#if 'line' in layer}
-				<path d={layer.line} fill="none" stroke={layer.color} stroke-width={layer.width} stroke-linecap="round" stroke-linejoin="round" />
+				<path
+					d={layer.line}
+					fill="none"
+					stroke={layer.color}
+					stroke-width={layer.width}
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/>
 			{:else if layer.flat}
 				<path d={layer.d} fill={layer.fill} />
 			{:else}

@@ -19,7 +19,14 @@
 	const steps = $derived(Array.from({ length: max }, (_, index) => index < value));
 </script>
 
-<div class={['progress', tone, size, segmented && 'segmented']} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
+<div
+	class={['progress', tone, size, segmented && 'segmented']}
+	role="progressbar"
+	aria-label={label}
+	aria-valuemin={0}
+	aria-valuemax={max}
+	aria-valuenow={value}
+>
 	{#if segmented}
 		{#each steps as done, index (index)}<span class={['step', done && 'done']}></span>{/each}
 	{:else}

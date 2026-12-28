@@ -1,9 +1,27 @@
 import { and, asc, desc, eq, exists, lte, sql } from 'drizzle-orm';
-import { addDays, canUndo, computeStreak, describeRecurrence, firstDueOn, nextDueAfterCompletion, todayIn, type Recurrence, type TaskInput } from '@homequest/domain';
+import {
+	addDays,
+	canUndo,
+	computeStreak,
+	describeRecurrence,
+	firstDueOn,
+	nextDueAfterCompletion,
+	todayIn,
+	type Recurrence,
+	type TaskInput
+} from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
 import { addPoints } from '../../lib/db/pot.ts';
-import { households, members, taskCompletions, tasks, type Household, type Member, type Task } from '../../lib/db/schema.ts';
+import {
+	households,
+	members,
+	taskCompletions,
+	tasks,
+	type Household,
+	type Member,
+	type Task
+} from '../../lib/db/schema.ts';
 
 const SOON_DAYS = 7;
 
@@ -52,7 +70,11 @@ async function requireTask(db: Db, householdId: string, taskId: string): Promise
 }
 
 export async function listTasks(db: Db, householdId: string) {
-	const rows = await db.select().from(tasks).where(eq(tasks.householdId, householdId)).orderBy(desc(tasks.active), asc(tasks.nextDueOn), asc(tasks.title));
+	const rows = await db
+		.select()
+		.from(tasks)
+		.where(eq(tasks.householdId, householdId))
+		.orderBy(desc(tasks.active), asc(tasks.nextDueOn), asc(tasks.title));
 	return rows.map(toCard);
 }
 
@@ -62,7 +84,13 @@ export async function planDay(db: Db, household: Household) {
 		db
 			.select({ task: tasks, lastCompletionId })
 			.from(tasks)
-			.where(and(eq(tasks.householdId, household.id), eq(tasks.active, true), lte(tasks.nextDueOn, addDays(today, SOON_DAYS))))
+			.where(
+				and(
+					eq(tasks.householdId, household.id),
+					eq(tasks.active, true),
+					lte(tasks.nextDueOn, addDays(today, SOON_DAYS))
+				)
+			)
 			.orderBy(asc(tasks.nextDueOn), asc(tasks.title)),
 		db
 			.select({
@@ -122,21 +150,38 @@ export async function deleteTask(db: Db, householdId: string, taskId: string) {
 }
 
 async function refreshStreak(db: Db, householdId: string) {
-	const rows = await db.selectDistinct({ day: taskCompletions.completedOn }).from(taskCompletions).where(eq(taskCompletions.householdId, householdId));
+	const rows = await db
+		.selectDistinct({ day: taskCompletions.completedOn })
+		.from(taskCompletions)
+		.where(eq(taskCompletions.householdId, householdId));
 	const { count, lastDay } = computeStreak(rows.map(({ day }) => day));
-	await db.update(households).set({ streakCount: count, lastActivityDate: lastDay }).where(eq(households.id, householdId));
+	await db
+		.update(households)
+		.set({ streakCount: count, lastActivityDate: lastDay })
+		.where(eq(households.id, householdId));
 }
 
 function findLatestCompletion(db: Db, taskId: string) {
-	return db.query.taskCompletions.findFirst({ where: eq(taskCompletions.taskId, taskId), orderBy: desc(taskCompletions.completedAt) });
+	return db.query.taskCompletions.findFirst({
+		where: eq(taskCompletions.taskId, taskId),
+		orderBy: desc(taskCompletions.completedAt)
+	});
 }
 
-export async function completeTask(db: Db, household: Household, member: Member, taskId: string, seenCompletionId: string | null) {
+export async function completeTask(
+	db: Db,
+	household: Household,
+	member: Member,
+	taskId: string,
+	seenCompletionId: string | null
+) {
 	const task = await requireTask(db, household.id, taskId);
 	const today = todayIn(household.timezone);
 	const nextDueOn = nextDueAfterCompletion(toRecurrence(task), today);
 	const id = crypto.randomUUID();
-	const recorded = exists(db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, id)));
+	const recorded = exists(
+		db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, id))
+	);
 
 	const [inserted] = await db.batch([
 		db
@@ -168,7 +213,8 @@ export async function completeTask(db: Db, household: Household, member: Member,
 	if (inserted.length > 0) return { completionId: id, title: task.title, points: task.points, credited: true };
 
 	const latest = await findLatestCompletion(db, task.id);
-	if (!latest || latest.id === seenCompletionId) throw new HTTPException(409, { message: 'Cette tâche n’est plus disponible.' });
+	if (!latest || latest.id === seenCompletionId)
+		throw new HTTPException(409, { message: 'Cette tâche n’est plus disponible.' });
 	return { completionId: latest.id, title: task.title, points: latest.pointsAwarded, credited: false };
 }
 
@@ -180,7 +226,8 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 		await refreshStreak(db, household.id);
 		throw new HTTPException(404, { message: 'Complétion introuvable.' });
 	}
-	if (!canUndo(completion.completedAt)) throw new HTTPException(409, { message: 'Trop tard pour annuler cette complétion.' });
+	if (!canUndo(completion.completedAt))
+		throw new HTTPException(409, { message: 'Trop tard pour annuler cette complétion.' });
 
 	const isLatest = exists(
 		db
@@ -199,6 +246,7 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 			.where(and(eq(taskCompletions.id, completion.id), isLatest))
 			.returning({ id: taskCompletions.id })
 	]);
-	if (undone.length === 0) throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
+	if (undone.length === 0)
+		throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
 	await refreshStreak(db, household.id);
 }

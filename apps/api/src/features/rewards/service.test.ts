@@ -14,11 +14,14 @@ async function addQuest(client: Client, changes: Partial<typeof laundry> = {}) {
 
 const redeem = (client: Client, id: string, lastRedemptionId: string | null = null) =>
 	client.api.rewards[':id'].redeem.$post({ param: { id }, json: { lastRedemptionId } });
-const advance = (client: Client, id: string, currentCount = 0) => client.api.rewards.quests[':id'].advance.$post({ param: { id }, json: { currentCount } });
-const pin = (client: Client, id: string, pinned: boolean) => client.api.rewards[':id'].pin.$put({ param: { id }, json: { pinned } });
+const advance = (client: Client, id: string, currentCount = 0) =>
+	client.api.rewards.quests[':id'].advance.$post({ param: { id }, json: { currentCount } });
+const pin = (client: Client, id: string, pinned: boolean) =>
+	client.api.rewards[':id'].pin.$put({ param: { id }, json: { pinned } });
 const readPinned = async (client: Client) => (await (await client.api.rewards.pinned.$get()).json()).reward;
 const readRewards = async (client: Client) => (await client.api.rewards.$get()).json();
-const readFeed = async (client: Client) => (await (await client.api.history.$get()).json()).days.flatMap((day) => day.events);
+const readFeed = async (client: Client) =>
+	(await (await client.api.history.$get()).json()).days.flatMap((day) => day.events);
 
 describe('unlocking a reward', () => {
 	it('debits its exact cost and writes it in the journal', async () => {
@@ -29,7 +32,9 @@ describe('unlocking a reward', () => {
 
 		expect(await response.json()).toEqual({ title: 'Soirée pizza', icon: 'pizza', points: 100, debited: true });
 		expect(await readPot()).toBe(0);
-		expect(await readFeed(alex.client)).toMatchObject([{ kind: 'reward', title: 'Soirée pizza', points: -100, memberName: 'Alex' }]);
+		expect(await readFeed(alex.client)).toMatchObject([
+			{ kind: 'reward', title: 'Soirée pizza', points: -100, memberName: 'Alex' }
+		]);
 	});
 
 	it('is refused when one point is missing', async () => {
@@ -81,7 +86,9 @@ describe('unlocking a reward', () => {
 		const { alex, sam, readPot } = await openHousehold({ points: 150 });
 		const [first, second] = [await addReward(alex.client), await addReward(alex.client)];
 
-		const statuses = (await Promise.all([redeem(alex.client, first), redeem(sam.client, second)])).map((response) => response.status);
+		const statuses = (await Promise.all([redeem(alex.client, first), redeem(sam.client, second)])).map(
+			(response) => response.status
+		);
 
 		expect(statuses.sort()).toEqual([200, 409]);
 		expect(await readPot()).toBe(50);
@@ -94,7 +101,9 @@ describe('unlocking a reward', () => {
 
 		const [seen] = (await readRewards(alex.client)).rewards;
 		expect(seen?.lastRedemptionId).toBeTypeOf('string');
-		expect(await (await redeem(alex.client, id, seen?.lastRedemptionId ?? null)).json()).toMatchObject({ debited: true });
+		expect(await (await redeem(alex.client, id, seen?.lastRedemptionId ?? null)).json()).toMatchObject({
+			debited: true
+		});
 		expect(await readPot()).toBe(0);
 	});
 });
@@ -123,7 +132,10 @@ describe('a quest', () => {
 		expect(await (await advance(alex.client, id, 0)).json()).toEqual({ advanced: true, completed: null });
 		await advance(sam.client, id, 1);
 		expect(await readPot()).toBe(0);
-		expect(await (await advance(alex.client, id, 2)).json()).toEqual({ advanced: true, completed: { title: '3 lessives', icon: 'laundry', points: 50 } });
+		expect(await (await advance(alex.client, id, 2)).json()).toEqual({
+			advanced: true,
+			completed: { title: '3 lessives', icon: 'laundry', points: 50 }
+		});
 		expect((await advance(sam.client, id, 3)).status).toBe(409);
 
 		expect(await readPot()).toBe(50);

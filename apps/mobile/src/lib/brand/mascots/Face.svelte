@@ -69,7 +69,14 @@
 			<rect x={cx - w} y={y - h} width={w * 2} height={h * 2} fill="#fff" />
 			{#if mood === 'love'}
 				<path d={heart(cx, y + 2, w * 0.4)} fill="#FF3D6E" />
-				<ellipse cx={cx - w * 0.17} cy={y - h * 0.12} rx={w * 0.075} ry={w * 0.1} fill="#fff" transform="rotate(28 {cx - w * 0.17} {y - h * 0.12})" />
+				<ellipse
+					cx={cx - w * 0.17}
+					cy={y - h * 0.12}
+					rx={w * 0.075}
+					ry={w * 0.1}
+					fill="#fff"
+					transform="rotate(28 {cx - w * 0.17} {y - h * 0.12})"
+				/>
 			{:else}
 				<g class="pupil" style:transform="translate({lookX}px, {lookY}px)">
 					<rect x={cx - pw / 2} y={y - ph / 2} width={pw} height={ph} rx={pw / 2} fill={ink} />
@@ -115,10 +122,14 @@
 	{const my = $derived(mouth.y)}
 	{#if mood === 'cheer' || mood === 'love'}
 		<clipPath id="{uid}-mouth">
-			<path d="M{mx - mw * 0.62} {my - 6}Q{mx} {my + 4} {mx + mw * 0.62} {my - 6}C{mx + mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my - 6}Z" />
+			<path
+				d="M{mx - mw * 0.62} {my - 6}Q{mx} {my + 4} {mx + mw * 0.62} {my - 6}C{mx + mw * 0.62} {my + mw * 0.72} {mx -
+				mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my - 6}Z"
+			/>
 		</clipPath>
 		<path
-			d="M{mx - mw * 0.62} {my - 6}Q{mx} {my + 4} {mx + mw * 0.62} {my - 6}C{mx + mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my - 6}Z"
+			d="M{mx - mw * 0.62} {my - 6}Q{mx} {my + 4} {mx + mw * 0.62} {my - 6}C{mx + mw * 0.62} {my + mw * 0.72} {mx -
+			mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my - 6}Z"
 			fill={mouthInk}
 			stroke={mouthInk}
 			stroke-width="7"
@@ -128,10 +139,29 @@
 			<ellipse cx={mx} cy={my + mw * 0.5} rx={mw * 0.4} ry={mw * 0.26} fill="#FF6B81" />
 		</g>
 	{:else if mood === 'nudge'}
-		<path d="M{mx - mw * 0.34} {my + 4}Q{mx + mw * 0.16} {my + 12} {mx + mw * 0.46} {my - 6}" fill="none" stroke={mouthInk} stroke-width={stroke} stroke-linecap="round" />
+		<path
+			d="M{mx - mw * 0.34} {my + 4}Q{mx + mw * 0.16} {my + 12} {mx + mw * 0.46} {my - 6}"
+			fill="none"
+			stroke={mouthInk}
+			stroke-width={stroke}
+			stroke-linecap="round"
+		/>
 	{:else if mood === 'sleep'}
-		<path d="M{mx - mw * 0.2} {my + 2}Q{mx} {my + 12} {mx + mw * 0.2} {my + 2}" fill="none" stroke={mouthInk} stroke-width={stroke - 1} stroke-linecap="round" />
+		<path
+			d="M{mx - mw * 0.2} {my + 2}Q{mx} {my + 12} {mx + mw * 0.2} {my + 2}"
+			fill="none"
+			stroke={mouthInk}
+			stroke-width={stroke - 1}
+			stroke-linecap="round"
+		/>
 	{:else}
-		<path d="M{mx - mw * 0.6} {my - mw * 0.22}C{mx - mw * 0.5} {my + mw * 0.3} {mx + mw * 0.02} {my + mw * 0.4} {mx + mw * 0.46} {my + mw * 0.1}" fill="none" stroke={mouthInk} stroke-width={stroke} stroke-linecap="round" />
+		<path
+			d="M{mx - mw * 0.6} {my - mw * 0.22}C{mx - mw * 0.5} {my + mw * 0.3} {mx + mw * 0.02} {my + mw * 0.4} {mx +
+			mw * 0.46} {my + mw * 0.1}"
+			fill="none"
+			stroke={mouthInk}
+			stroke-width={stroke}
+			stroke-linecap="round"
+		/>
 	{/if}
 {/if}

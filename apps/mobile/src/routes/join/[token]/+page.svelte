@@ -21,7 +21,10 @@
 	const mascot = $derived(findMascot(myMascot));
 
 	async function join(form: FormData) {
-		await acceptInvite(params.token, invite?.isNewDevice ? undefined : { name: String(form.get('myName')), mascot: myMascot });
+		await acceptInvite(
+			params.token,
+			invite?.isNewDevice ? undefined : { name: String(form.get('myName')), mascot: myMascot }
+		);
 		await goto('/', { replace: true });
 	}
 </script>
@@ -34,13 +37,23 @@
 
 {#if !invite}
 	<main class="alone">
-		<EmptyState mascot={data.mascot} mood="nudge" title="Ce lien ne marche plus" text="Il a déjà servi ou il a expiré. Demandes-en un nouveau à ton foyer, ça prend dix secondes.">
+		<EmptyState
+			mascot={data.mascot}
+			mood="nudge"
+			title="Ce lien ne marche plus"
+			text="Il a déjà servi ou il a expiré. Demandes-en un nouveau à ton foyer, ça prend dix secondes."
+		>
 			<Button href="/">J’ai déjà mon accès</Button>
 		</EmptyState>
 	</main>
 {:else if invite.connectedAs}
 	<main class="alone">
-		<EmptyState mascot={data.mascot} mood="nudge" title="Ce lien est pour {invite.memberName}" text="Sur cet appareil, c’est toi, {invite.connectedAs}. Envoie le lien à {invite.memberName} pour qu’il s’ouvre sur le bon téléphone.">
+		<EmptyState
+			mascot={data.mascot}
+			mood="nudge"
+			title="Ce lien est pour {invite.memberName}"
+			text="Sur cet appareil, c’est toi, {invite.connectedAs}. Envoie le lien à {invite.memberName} pour qu’il s’ouvre sur le bon téléphone."
+		>
 			<Button href="/">Retour à l’accueil</Button>
 		</EmptyState>
 	</main>
@@ -53,12 +66,30 @@
 		<div class="body">
 			<header>
 				<h1 class="page-title">{inviteHeadline(invite)}</h1>
-				<p class="soft-text mt-2">{invite.isNewDevice ? 'Relie cet appareil à ton compte, tout est resté en place.' : 'Dis-nous qui tu es et la maison est à toi aussi.'}</p>
+				<p class="soft-text mt-2">
+					{invite.isNewDevice
+						? 'Relie cet appareil à ton compte, tout est resté en place.'
+						: 'Dis-nous qui tu es et la maison est à toi aussi.'}
+				</p>
 			</header>
 
-			<SubmitForm onsubmit={join} label={invite.isNewDevice ? `Entrer avec ${unlockName[data.platform]}` : `Rejoindre avec ${unlockName[data.platform]}`}>
+			<SubmitForm
+				onsubmit={join}
+				label={
+					invite.isNewDevice
+						? `Entrer avec ${unlockName[data.platform]}`
+						: `Rejoindre avec ${unlockName[data.platform]}`
+				}
+			>
 				{#if !invite.isNewDevice}
-					<Field label="Ton prénom" name="myName" value={invite.memberName} maxlength={30} required autocomplete="given-name" />
+					<Field
+						label="Ton prénom"
+						name="myName"
+						value={invite.memberName}
+						maxlength={30}
+						required
+						autocomplete="given-name"
+					/>
 					<section class="stack">
 						<h2 class="field-title">Ta mascotte</h2>
 						<MascotPicker label="Ta mascotte" bind:value={myMascot} />

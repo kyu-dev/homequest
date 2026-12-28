@@ -1,5 +1,12 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { effectiveStreak, MAX_MEMBERS, pickAppearance, todayIn, type MascotName, type ProfileInput } from '@homequest/domain';
+import {
+	effectiveStreak,
+	MAX_MEMBERS,
+	pickAppearance,
+	todayIn,
+	type MascotName,
+	type ProfileInput
+} from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
 import { members, passkeys, type Household, type Member } from '../../lib/db/schema.ts';
@@ -52,7 +59,8 @@ export async function addMember(db: Db, householdId: string, name: string) {
 }
 
 export async function removeMember(db: Db, householdId: string, currentMemberId: string, memberId: string) {
-	if (memberId === currentMemberId) throw new HTTPException(409, { message: 'Tu ne peux pas supprimer ton propre profil.' });
+	if (memberId === currentMemberId)
+		throw new HTTPException(409, { message: 'Tu ne peux pas supprimer ton propre profil.' });
 	const removed = await db
 		.delete(members)
 		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))

@@ -25,7 +25,9 @@ export async function createHousehold(household: HouseholdInput) {
 
 export async function acceptInvite(inviteToken: string, profile: JoinProfileInput | undefined) {
 	const registration = await register({ purpose: 'join', token: inviteToken, profile });
-	const { token } = await send(api.auth.invites[':token'].accept.$post({ param: { token: inviteToken }, json: { ...registration, profile } }));
+	const { token } = await send(
+		api.auth.invites[':token'].accept.$post({ param: { token: inviteToken }, json: { ...registration, profile } })
+	);
 	await saveToken(token);
 }
 

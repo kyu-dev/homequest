@@ -13,9 +13,24 @@
 	const skin = `url(#${uid}-skin)`;
 	const tilt = { happy: 0, cheer: 0, nudge: -3, love: 2, sleep: 3 } as const;
 
-	const raised: Curve = [[124, 270], [64, 288], [30, 244], [44, 186]];
-	const lowered: Curve = [[124, 280], [66, 304], [30, 276], [42, 226]];
-	const hugging: Curve = [[118, 306], [72, 338], [38, 322], [58, 294]];
+	const raised: Curve = [
+		[124, 270],
+		[64, 288],
+		[30, 244],
+		[44, 186]
+	];
+	const lowered: Curve = [
+		[124, 280],
+		[66, 304],
+		[30, 276],
+		[42, 226]
+	];
+	const hugging: Curve = [
+		[118, 306],
+		[72, 338],
+		[38, 322],
+		[58, 294]
+	];
 	const resting = $derived(mood === 'love' || mood === 'sleep');
 
 	const body =
@@ -40,14 +55,34 @@
 </defs>
 
 {#snippet backLeg()}
-	<Volume d={limb([[134, 286], [96, 322], [62, 338], [34, 316]], 48, 26)} fill="url(#{uid}-back)" rim={0.25} />
+	<Volume
+		d={limb(
+			[
+				[134, 286],
+				[96, 322],
+				[62, 338],
+				[34, 316]
+			],
+			48,
+			26
+		)}
+		fill="url(#{uid}-back)"
+		rim={0.25}
+	/>
 {/snippet}
 {@render backLeg()}
 <g transform="matrix(-1 0 0 1 400 0)">{@render backLeg()}</g>
 
 {#snippet hand(side: 1 | -1)}
 	<Volume d={glove} fill="url(#{uid}-glove)" shade="#F29A0B" shift={[-5 * side, -5]} rim={0.95} rimWidth={5} />
-	<Volume d="M-26 -4H26A10 10 0 0 1 26 18H-26A10 10 0 0 1 -26 -4Z" fill="#FFD433" shade="#F29A0B" shift={[0, -7]} rim={0.9} rimWidth={4} />
+	<Volume
+		d="M-26 -4H26A10 10 0 0 1 26 18H-26A10 10 0 0 1 -26 -4Z"
+		fill="#FFD433"
+		shade="#F29A0B"
+		shift={[0, -7]}
+		rim={0.9}
+		rimWidth={4}
+	/>
 {/snippet}
 {#snippet arm(curve: Curve, side: 1 | -1)}
 	<Volume d={limb(curve, 54, 32)} fill={skin} shade="#1558C4" shift={[-5 * side, -8]} rim={0.7} rimWidth={6} />
@@ -66,7 +101,19 @@
 			<ellipse cx="252" cy="76" rx="19" ry="13" fill="#C4E8FF" transform="rotate(30 252 76)" />
 			<ellipse cx="280" cy="106" rx="9" ry="7" fill="#C4E8FF" transform="rotate(44 280 106)" />
 		</Volume>
-		<Face {mood} {gaze} y={176} gap={96} eye={[76, 92]} pupil={[50, 66]} mouth={{ y: 246, width: 60 }} ink="#0B1B45" cheek="#FF8FA6" cheekAt={[94, 54]} stroke={12} />
+		<Face
+			{mood}
+			{gaze}
+			y={176}
+			gap={96}
+			eye={[76, 92]}
+			pupil={[50, 66]}
+			mouth={{ y: 246, width: 60 }}
+			ink="#0B1B45"
+			cheek="#FF8FA6"
+			cheekAt={[94, 54]}
+			stroke={12}
+		/>
 	</g>
 </Joint>
 

@@ -12,7 +12,10 @@
 
 	const recap = $derived(
 		data.members
-			.map((member) => ({ ...member, tasksDone: data.weekly.byMember.find((row) => row.memberId === member.id)?.tasksDone ?? 0 }))
+			.map((member) => ({
+				...member,
+				tasksDone: data.weekly.byMember.find((row) => row.memberId === member.id)?.tasksDone ?? 0
+			}))
 			.sort((a, b) => b.tasksDone - a.tasksDone)
 	);
 	const maxTasks = $derived(Math.max(1, ...recap.map((member) => member.tasksDone)));
@@ -49,7 +52,9 @@
 				<li>
 					<Avatar name={member.mascot} size={36} />
 					<span class="name">{member.name}</span>
-					<span class="track"><i style:width="{(member.tasksDone / maxTasks) * 100}%" style:background={member.color}></i></span>
+					<span class="track">
+						<i style:width="{(member.tasksDone / maxTasks) * 100}%" style:background={member.color}></i>
+					</span>
 					<b>{member.tasksDone}</b>
 				</li>
 			{/each}
@@ -65,15 +70,23 @@
 						<Tile object={event.icon} size={46} tone={kindTones[event.kind]} />
 						<span class="body">
 							<b>{event.title}</b>
-							<small>{event.memberName ?? kindLabels[event.kind]}, {formatTime(new Date(event.at), data.household.timezone)}</small>
+							<small>
+								{event.memberName ?? kindLabels[event.kind]}, {formatTime(new Date(event.at), data.household.timezone)}
+							</small>
 						</span>
-						<Pill size="s" tone={event.points < 0 ? 'neutral' : 'spark'} object="spark">{event.points > 0 ? '+' : '−'}{Math.abs(event.points)}</Pill>
+						<Pill size="s" tone={event.points < 0 ? 'neutral' : 'spark'} object="spark">
+							{event.points > 0 ? '+' : '−'}{Math.abs(event.points)}
+						</Pill>
 					</li>
 				{/each}
 			</ul>
 		</section>
 	{:else}
-		<EmptyState mascot={data.mascot} title="L’aventure commence ici" text="Chaque tâche faite s’écrira dans ce journal." />
+		<EmptyState
+			mascot={data.mascot}
+			title="L’aventure commence ici"
+			text="Chaque tâche faite s’écrira dans ce journal."
+		/>
 	{/each}
 </div>
 

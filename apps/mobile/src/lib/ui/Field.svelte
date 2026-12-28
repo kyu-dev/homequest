@@ -8,14 +8,23 @@
 		error,
 		value = $bindable(''),
 		...rest
-	}: { label: string; hint?: string; error?: string | undefined; value?: string | number } & Omit<HTMLInputAttributes, 'value'> = $props();
+	}: { label: string; hint?: string; error?: string | undefined; value?: string | number } & Omit<
+		HTMLInputAttributes,
+		'value'
+	> = $props();
 
 	const id = $props.id();
 </script>
 
 <div class={['field', error && 'invalid']}>
 	<label for={id}>{label}</label>
-	<input {id} bind:value aria-invalid={error ? 'true' : undefined} aria-describedby={error || hint ? `${id}-note` : undefined} {...rest} />
+	<input
+		{id}
+		bind:value
+		aria-invalid={error ? 'true' : undefined}
+		aria-describedby={error || hint ? `${id}-note` : undefined}
+		{...rest}
+	/>
 	{#if error}
 		<p id="{id}-note" class="note"><Glyph name="close" size={16} weight={3.4} />{error}</p>
 	{:else if hint}

@@ -19,7 +19,11 @@ export function readTaskForm(form: FormData): TaskInput {
 		room: field('room'),
 		icon: field('icon'),
 		points: Number(field('points')),
-		recurrence: toRecurrence(field('recurrenceType'), Number(field('recurrenceInterval')), form.getAll('recurrenceDays').map(Number)),
+		recurrence: toRecurrence(
+			field('recurrenceType'),
+			Number(field('recurrenceInterval')),
+			form.getAll('recurrenceDays').map(Number)
+		),
 		startOn: field('nextDueOn')
 	};
 }

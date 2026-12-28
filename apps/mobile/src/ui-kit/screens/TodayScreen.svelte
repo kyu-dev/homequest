@@ -17,7 +17,14 @@
 	type Item = { title: string; detail: string; object: ObjectName; points: number; late?: string; done: boolean };
 
 	let tasks = $state<Item[]>([
-		{ title: 'Nettoyer les toilettes', detail: 'Le samedi', object: 'toilet', points: 20, late: '1 jour de retard', done: false },
+		{
+			title: 'Nettoyer les toilettes',
+			detail: 'Le samedi',
+			object: 'toilet',
+			points: 20,
+			late: '1 jour de retard',
+			done: false
+		},
 		{ title: 'Vaisselle', detail: 'Tous les jours', object: 'dishes', points: 10, done: false },
 		{ title: 'Arroser les plantes', detail: 'Tous les 3 jours', object: 'plant', points: 5, done: false },
 		{ title: 'Sortir les poubelles', detail: 'Lundi et jeudi', object: 'trash', points: 5, done: true }
@@ -60,7 +67,9 @@
 {#if last}
 	{const task = $derived(last)}
 	<div class="toast" transition:fly={{ y: 30, duration: 260 }}>
-		<Toast mascot={mascot.name} action="Annuler" onaction={() => toggle(task, false)}>{task.title}, +{task.points}</Toast>
+		<Toast mascot={mascot.name} action="Annuler" onaction={() => toggle(task, false)}>
+			{task.title}, +{task.points}
+		</Toast>
 	</div>
 {/if}
 

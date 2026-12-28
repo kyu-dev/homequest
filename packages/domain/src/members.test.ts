@@ -4,7 +4,10 @@ import { mascotNames } from './mascots.ts';
 
 it('gives each member a free mascot and color', () => {
 	expect(pickAppearance([])).toEqual({ mascot: 'tison', color: MEMBER_COLORS[0] });
-	expect(pickAppearance([{ mascot: 'tison', color: '#58A57B' }])).toEqual({ mascot: 'mousse', color: MEMBER_COLORS[1] });
+	expect(pickAppearance([{ mascot: 'tison', color: '#58A57B' }])).toEqual({
+		mascot: 'mousse',
+		color: MEMBER_COLORS[1]
+	});
 });
 
 it('still answers when every mascot is taken', () => {

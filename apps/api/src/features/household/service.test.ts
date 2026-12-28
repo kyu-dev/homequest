@@ -10,7 +10,13 @@ it('shows the shared household to each member', async () => {
 
 	const view = await read(sam.client);
 
-	expect(view.household).toEqual({ name: 'La cabane', timezone: 'Europe/Paris', pointsBalance: 42, streak: 0, hasPassphrase: false });
+	expect(view.household).toEqual({
+		name: 'La cabane',
+		timezone: 'Europe/Paris',
+		pointsBalance: 42,
+		streak: 0,
+		hasPassphrase: false
+	});
 	expect(view.member).toMatchObject({ id: sam.id, name: 'Sam' });
 	expect(view.members.map(({ id, hasPasskey }) => [id, hasPasskey])).toEqual([
 		[alex.id, true],
@@ -43,7 +49,8 @@ it('refuses a color or a mascot that does not exist', async () => {
 describe('members', () => {
 	it('join with their own look until the household is full', async () => {
 		const { alex } = await openHousehold();
-		for (let count = 2; count < MAX_MEMBERS; count++) expect((await add(alex.client, `Membre ${count}`)).status).toBe(201);
+		for (let count = 2; count < MAX_MEMBERS; count++)
+			expect((await add(alex.client, `Membre ${count}`)).status).toBe(201);
 
 		expect((await add(alex.client, 'De trop')).status).toBe(409);
 		const { members } = await read(alex.client);

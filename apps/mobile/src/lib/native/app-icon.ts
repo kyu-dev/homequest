@@ -6,5 +6,9 @@ export async function matchAppIcon(mascot: MascotName): Promise<void> {
 	const { AppIcon } = await import('@capacitor-community/app-icon');
 	const current = (await AppIcon.getName()).value ?? DEFAULT_MASCOT;
 	if (current === mascot || !(await AppIcon.isSupported()).value) return;
-	await AppIcon.change({ name: mascot, disable: mascotNames.filter((name) => name !== mascot), suppressNotification: true });
+	await AppIcon.change({
+		name: mascot,
+		disable: mascotNames.filter((name) => name !== mascot),
+		suppressNotification: true
+	});
 }

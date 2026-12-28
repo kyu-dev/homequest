@@ -1,7 +1,15 @@
 import { and, count, desc, eq, gte, sum } from 'drizzle-orm';
 import { startOfWeek, todayIn, type MascotName } from '@homequest/domain';
 import type { Db } from '../../lib/db/index.ts';
-import { members, quests, rewardRedemptions, rewards, taskCompletions, tasks, type Household } from '../../lib/db/schema.ts';
+import {
+	members,
+	quests,
+	rewardRedemptions,
+	rewards,
+	taskCompletions,
+	tasks,
+	type Household
+} from '../../lib/db/schema.ts';
 
 const FEED_LIMIT = 60;
 
@@ -61,7 +69,11 @@ export async function readHistory(db: Db, household: Household) {
 			.orderBy(desc(rewardRedemptions.redeemedAt))
 			.limit(FEED_LIMIT),
 		db
-			.select({ memberId: taskCompletions.memberId, tasksDone: count(), points: sum(taskCompletions.pointsAwarded).mapWith(Number) })
+			.select({
+				memberId: taskCompletions.memberId,
+				tasksDone: count(),
+				points: sum(taskCompletions.pointsAwarded).mapWith(Number)
+			})
 			.from(taskCompletions)
 			.where(and(eq(taskCompletions.householdId, household.id), gte(taskCompletions.completedOn, weekStart)))
 			.groupBy(taskCompletions.memberId)
@@ -71,7 +83,17 @@ export async function readHistory(db: Db, household: Household) {
 		...completions.map((row) => ({ ...row, kind: 'task' as const, day: dayOf(row.at) })),
 		...completedQuests.map((quest) => {
 			const at = quest.completedAt ?? quest.createdAt;
-			return { id: quest.id, kind: 'quest' as const, at, day: dayOf(at), icon: quest.icon, title: quest.title, memberName: null, memberMascot: null, points: quest.bonusPoints };
+			return {
+				id: quest.id,
+				kind: 'quest' as const,
+				at,
+				day: dayOf(at),
+				icon: quest.icon,
+				title: quest.title,
+				memberName: null,
+				memberMascot: null,
+				points: quest.bonusPoints
+			};
 		}),
 		...redemptions.map((row) => ({ ...row, kind: 'reward' as const, day: dayOf(row.at), points: -row.points }))
 	]

@@ -38,10 +38,14 @@ it('groups the journal by local day, latest first, and restarts the recap on Mon
 it('adds quest bonuses to the week and rewards to the journal', async () => {
 	const { alex } = await openHousehold({ points: 40 });
 	vi.setSystemTime(Date.now() + DAY_MS);
-	const quest = await (await alex.client.api.rewards.quests.$post({ json: { title: 'Défi', icon: '', targetCount: 1, bonusPoints: 30 } })).json();
+	const quest = await (
+		await alex.client.api.rewards.quests.$post({ json: { title: 'Défi', icon: '', targetCount: 1, bonusPoints: 30 } })
+	).json();
 	await alex.client.api.rewards.quests[':id'].advance.$post({ param: { id: quest.id }, json: { currentCount: 0 } });
 	vi.setSystemTime(Date.now() + 1000);
-	const reward = await (await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 60 } })).json();
+	const reward = await (
+		await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 60 } })
+	).json();
 	await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id }, json: { lastRedemptionId: null } });
 
 	const { days, weekly } = await readHistory(alex.client);
@@ -58,7 +62,9 @@ it('keeps the completions of a removed member, without a name', async () => {
 	await completeNewTask(sam.client, 'Vaisselle');
 	await alex.client.api.household.members[':id'].$delete({ param: { id: sam.id } });
 
-	expect((await readHistory(alex.client)).days[0]?.events).toMatchObject([{ title: 'Vaisselle', memberName: null, points: 10 }]);
+	expect((await readHistory(alex.client)).days[0]?.events).toMatchObject([
+		{ title: 'Vaisselle', memberName: null, points: 10 }
+	]);
 });
 
 it('never shows the journal of another household', async () => {
@@ -66,6 +72,9 @@ it('never shows the journal of another household', async () => {
 	const b = await openHousehold();
 	await completeNewTask(a.alex.client, 'Secret');
 
-	expect(await readHistory(b.alex.client)).toEqual({ days: [], weekly: { byMember: [], tasksDone: 0, pointsEarned: 0 } });
+	expect(await readHistory(b.alex.client)).toEqual({
+		days: [],
+		weekly: { byMember: [], tasksDone: 0, pointsEarned: 0 }
+	});
 	expect((await connect().api.history.$get()).status).toBe(401);
 });

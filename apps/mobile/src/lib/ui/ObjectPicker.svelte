@@ -2,7 +2,12 @@
 	import ItemIcon from '../brand/icons/ItemIcon.svelte';
 	import { toObjectName, type ItemIconName } from '../brand/icons/objects.ts';
 
-	let { label, name, options, value = $bindable() }: { label: string; name: string; options: ItemIconName[]; value: ItemIconName } = $props();
+	let {
+		label,
+		name,
+		options,
+		value = $bindable()
+	}: { label: string; name: string; options: ItemIconName[]; value: ItemIconName } = $props();
 
 	const selected = $derived(toObjectName(value) ?? value);
 	const choices = $derived(options.includes(selected) ? options : [selected, ...options]);
@@ -11,7 +16,14 @@
 <div class="picker" role="radiogroup" aria-label={label}>
 	{#each choices as option (option)}
 		<label class={[option === selected && 'active']}>
-			<input type="radio" {name} value={option} checked={option === selected} aria-label={option} onchange={() => (value = option)} />
+			<input
+				type="radio"
+				{name}
+				value={option}
+				checked={option === selected}
+				aria-label={option}
+				onchange={() => (value = option)}
+			/>
 			<ItemIcon icon={option} size={34} />
 		</label>
 	{/each}

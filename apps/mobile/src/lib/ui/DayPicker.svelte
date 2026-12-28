@@ -18,11 +18,19 @@
 
 <div class="days" role="group" aria-label="Jours de la semaine">
 	{#each days as day (day.id)}
-		<button type="button" class={[value.includes(day.id) && 'active']} aria-label={day.long} aria-pressed={value.includes(day.id)} onclick={() => toggle(day.id)}>
+		<button
+			type="button"
+			class={[value.includes(day.id) && 'active']}
+			aria-label={day.long}
+			aria-pressed={value.includes(day.id)}
+			onclick={() => toggle(day.id)}
+		>
 			{day.short}
 		</button>
 	{/each}
-	{#if name}{#each value as day (day)}<input type="hidden" {name} value={day} />{/each}{/if}
+	{#if name}
+		{#each value as day (day)}<input type="hidden" {name} value={day} />{/each}
+	{/if}
 </div>
 
 <style>

@@ -17,7 +17,15 @@ import {
 	type RegistrationInput
 } from '@homequest/domain';
 import { z } from 'zod';
-import { fromBase64Url, randomToken, sha256, signToken, toBase64Url, verifyPassphrase, verifyToken } from '../../lib/crypto.ts';
+import {
+	fromBase64Url,
+	randomToken,
+	sha256,
+	signToken,
+	toBase64Url,
+	verifyPassphrase,
+	verifyToken
+} from '../../lib/crypto.ts';
 import type { Db } from '../../lib/db/index.ts';
 import { households, invites, members, passkeys, type Household, type Member } from '../../lib/db/schema.ts';
 import type { RelyingParty } from '../../lib/origins.ts';
@@ -50,7 +58,8 @@ function openCeremony(secret: string, purpose: PasskeyPurpose, challenge: string
 
 async function closeCeremony(secret: string, purpose: PasskeyPurpose, token: string) {
 	const ceremony = await verifyToken(secret, CEREMONY_SCOPE, token, ceremonyPayload);
-	if (ceremony?.purpose !== purpose || ceremony.expiresAt < Date.now()) throw new HTTPException(400, { message: 'La demande a expiré, réessaie.' });
+	if (ceremony?.purpose !== purpose || ceremony.expiresAt < Date.now())
+		throw new HTTPException(400, { message: 'La demande a expiré, réessaie.' });
 	return ceremony;
 }
 
@@ -63,34 +72,66 @@ async function verified<T extends { verified: boolean }>(verification: Promise<T
 	return result;
 }
 
-async function startRegistration({ db, secret, party }: Context, purpose: PasskeyPurpose, account: { memberId: string; memberName: string; householdName: string }) {
-	const existing = await db.select({ id: passkeys.id, transportsJson: passkeys.transportsJson }).from(passkeys).where(eq(passkeys.memberId, account.memberId));
+async function startRegistration(
+	{ db, secret, party }: Context,
+	purpose: PasskeyPurpose,
+	account: { memberId: string; memberName: string; householdName: string }
+) {
+	const existing = await db
+		.select({ id: passkeys.id, transportsJson: passkeys.transportsJson })
+		.from(passkeys)
+		.where(eq(passkeys.memberId, account.memberId));
 	const options = await generateRegistrationOptions({
 		rpName: 'HomeQuest',
 		rpID: party.id,
 		userID: encoder.encode(account.memberId),
 		userName: `${account.memberName} · ${account.householdName}`,
 		userDisplayName: account.memberName,
-		excludeCredentials: existing.map(({ id, transportsJson }) => ({ id, transports: z.array(z.string()).parse(JSON.parse(transportsJson)) })),
+		excludeCredentials: existing.map(({ id, transportsJson }) => ({
+			id,
+			transports: z.array(z.string()).parse(JSON.parse(transportsJson))
+		})),
 		authenticatorSelection: { residentKey: 'required', userVerification: 'required' }
 	});
-	return { kind: 'registration' as const, options, ceremony: await openCeremony(secret, purpose, options.challenge, account.memberId) };
+	return {
+		kind: 'registration' as const,
+		options,
+		ceremony: await openCeremony(secret, purpose, options.challenge, account.memberId)
+	};
 }
 
 async function startAuthentication({ secret, party }: Context) {
 	const options = await generateAuthenticationOptions({ rpID: party.id, userVerification: 'required' });
-	return { kind: 'authentication' as const, options, ceremony: await openCeremony(secret, 'enter', options.challenge, null) };
+	return {
+		kind: 'authentication' as const,
+		options,
+		ceremony: await openCeremony(secret, 'enter', options.challenge, null)
+	};
 }
 
-async function finishRegistration({ secret, party }: Context, purpose: PasskeyPurpose, { ceremony, credential }: Registration) {
+async function finishRegistration(
+	{ secret, party }: Context,
+	purpose: PasskeyPurpose,
+	{ ceremony, credential }: Registration
+) {
 	const { challenge, memberId } = await closeCeremony(secret, purpose, ceremony);
 	const { registrationInfo } = await verified(
-		verifyRegistrationResponse({ response: { ...credential, clientExtensionResults: {} }, expectedChallenge: challenge, expectedOrigin: party.origins, expectedRPID: party.id })
+		verifyRegistrationResponse({
+			response: { ...credential, clientExtensionResults: {} },
+			expectedChallenge: challenge,
+			expectedOrigin: party.origins,
+			expectedRPID: party.id
+		})
 	);
 	if (!memberId || !registrationInfo) throw unverifiable();
 
 	const { id, publicKey, counter, transports = [] } = registrationInfo.credential;
-	const passkey: NewPasskey = { id, publicKey: toBase64Url(publicKey), counter, transportsJson: JSON.stringify(transports) };
+	const passkey: NewPasskey = {
+		id,
+		publicKey: toBase64Url(publicKey),
+		counter,
+		transportsJson: JSON.stringify(transports)
+	};
 	return { memberId, passkey };
 }
 
@@ -123,14 +164,26 @@ export async function startPasskey(context: Context, access: Access | null, requ
 		case 'enter':
 			return startAuthentication(context);
 		case 'create':
-			return startRegistration(context, 'create', { memberId: crypto.randomUUID(), memberName: request.household.myName, householdName: request.household.name });
+			return startRegistration(context, 'create', {
+				memberId: crypto.randomUUID(),
+				memberName: request.household.myName,
+				householdName: request.household.name
+			});
 		case 'join': {
 			const { member, household } = await requireInvite(context.db, request.token);
-			return startRegistration(context, 'join', { memberId: member.id, memberName: request.profile?.name ?? member.name, householdName: household.name });
+			return startRegistration(context, 'join', {
+				memberId: member.id,
+				memberName: request.profile?.name ?? member.name,
+				householdName: household.name
+			});
 		}
 		case 'protect': {
 			if (!access?.member) throw new HTTPException(401, { message: 'Reconnecte-toi pour continuer.' });
-			return startRegistration(context, 'protect', { memberId: access.member.id, memberName: access.member.name, householdName: access.household.name });
+			return startRegistration(context, 'protect', {
+				memberId: access.member.id,
+				memberName: access.member.name,
+				householdName: access.household.name
+			});
 		}
 	}
 }
@@ -139,7 +192,8 @@ export async function createHousehold(context: Context, registration: Registrati
 	const { memberId, passkey } = await finishRegistration(context, 'create', registration);
 	const householdId = crypto.randomUUID();
 	const newMembers = [{ id: memberId, name: input.myName, mascot: input.mascot, color: pickAppearance([]).color }];
-	for (const name of input.otherNames) newMembers.push({ id: crypto.randomUUID(), name, ...pickAppearance(newMembers) });
+	for (const name of input.otherNames)
+		newMembers.push({ id: crypto.randomUUID(), name, ...pickAppearance(newMembers) });
 
 	const { db, secret } = context;
 	await db.batch([
@@ -157,7 +211,8 @@ export async function signIn({ db, secret, party }: Context, ceremony: string, c
 		.from(passkeys)
 		.innerJoin(members, eq(members.id, passkeys.memberId))
 		.where(eq(passkeys.id, credential.id));
-	if (!found) throw new HTTPException(400, { message: 'Cet accès n’existe plus. Demande un nouveau lien à ton foyer.' });
+	if (!found)
+		throw new HTTPException(400, { message: 'Cet accès n’existe plus. Demande un nouveau lien à ton foyer.' });
 
 	const { passkey, member } = found;
 	const { authenticationInfo } = await verified(
@@ -178,7 +233,9 @@ function householdNameKey(name: string) {
 }
 
 export async function signInWithPassphrase({ db, secret }: Context, householdName: string, passphrase: string) {
-	const household = await db.query.households.findFirst({ where: eq(households.nameKey, householdNameKey(householdName)) });
+	const household = await db.query.households.findFirst({
+		where: eq(households.nameKey, householdNameKey(householdName))
+	});
 	const valid = household ? await verifyPassphrase(passphrase, household.passphraseHash) : false;
 	if (!household || !valid) throw new HTTPException(400, { message: 'Foyer ou mot de passe incorrect.' });
 	return issueSession(secret, { householdId: household.id, memberId: null, passkeyId: null });
@@ -195,11 +252,17 @@ export async function listOpenProfiles(db: Db, householdId: string) {
 
 export async function openProfile({ db, secret }: Context, householdId: string, memberId: string) {
 	const profiles = await listOpenProfiles(db, householdId);
-	if (!profiles.some((profile) => profile.id === memberId)) throw new HTTPException(409, { message: 'Ce compte est protégé. Entre avec ton propre accès.' });
+	if (!profiles.some((profile) => profile.id === memberId))
+		throw new HTTPException(409, { message: 'Ce compte est protégé. Entre avec ton propre accès.' });
 	return issueSession(secret, { householdId, memberId, passkeyId: null });
 }
 
-export async function protectMember(context: Context, member: Member, currentPasskeyId: string | null, registration: Registration) {
+export async function protectMember(
+	context: Context,
+	member: Member,
+	currentPasskeyId: string | null,
+	registration: Registration
+) {
 	if (currentPasskeyId) throw new HTTPException(409, { message: 'Ton accès est déjà activé.' });
 	const { memberId, passkey } = await finishRegistration(context, 'protect', registration);
 	if (memberId !== member.id) throw unverifiable();
@@ -208,7 +271,9 @@ export async function protectMember(context: Context, member: Member, currentPas
 }
 
 export async function createInvite(db: Db, household: Household, creator: Member, memberId: string) {
-	const member = await db.query.members.findFirst({ where: and(eq(members.id, memberId), eq(members.householdId, household.id)) });
+	const member = await db.query.members.findFirst({
+		where: and(eq(members.id, memberId), eq(members.householdId, household.id))
+	});
 	if (!member) throw new HTTPException(404, { message: 'Membre introuvable.' });
 
 	const token = randomToken();
@@ -258,10 +323,17 @@ export async function describeInvite(db: Db, token: string, access: Access | nul
 	};
 }
 
-export async function acceptInvite(context: Context, access: Access | null, token: string, registration: Registration, profile: JoinProfileInput | undefined) {
+export async function acceptInvite(
+	context: Context,
+	access: Access | null,
+	token: string,
+	registration: Registration,
+	profile: JoinProfileInput | undefined
+) {
 	const { db, secret } = context;
 	const { id, member, creator } = await requireInvite(db, token);
-	if (access?.member && access.member.id !== member.id) throw new HTTPException(409, { message: `Ce lien est pour ${member.name}.` });
+	if (access?.member && access.member.id !== member.id)
+		throw new HTTPException(409, { message: `Ce lien est pour ${member.name}.` });
 
 	const isNewDevice = await hasPasskey(db, member.id);
 	if (!isNewDevice && !profile) throw new HTTPException(400, { message: 'Ton prénom : champ requis.' });
@@ -269,7 +341,8 @@ export async function acceptInvite(context: Context, access: Access | null, toke
 	if (memberId !== member.id) throw unverifiable();
 
 	const consumed = await db.delete(invites).where(eq(invites.id, id)).returning({ id: invites.id });
-	if (consumed.length === 0) throw new HTTPException(409, { message: 'Ce lien vient de servir. Demandes-en un nouveau.' });
+	if (consumed.length === 0)
+		throw new HTTPException(409, { message: 'Ce lien vient de servir. Demandes-en un nouveau.' });
 	if (profile && !isNewDevice) await db.update(members).set(profile).where(eq(members.id, member.id));
 	await savePasskey(db, member, passkey, creator.id);
 	return issueSession(secret, { householdId: member.householdId, memberId: member.id, passkeyId: passkey.id });
@@ -293,13 +366,23 @@ export async function listDevicesToReview(db: Db, memberId: string, currentPassk
 	return isTrusted ? devices.filter((device) => device.needsReview && device.id !== current.id) : [];
 }
 
-export async function reviewDevice(db: Db, memberId: string, currentPasskeyId: string | null, deviceId: string, verdict: 'trust' | 'evict') {
+export async function reviewDevice(
+	db: Db,
+	memberId: string,
+	currentPasskeyId: string | null,
+	deviceId: string,
+	verdict: 'trust' | 'evict'
+) {
 	const reviewable = await listDevicesToReview(db, memberId, currentPasskeyId);
-	if (!reviewable.some((device) => device.id === deviceId)) throw new HTTPException(409, { message: 'Cet appareil n’est plus à vérifier.' });
+	if (!reviewable.some((device) => device.id === deviceId))
+		throw new HTTPException(409, { message: 'Cet appareil n’est plus à vérifier.' });
 
 	if (verdict === 'trust') {
 		await db.update(passkeys).set({ needsReview: false }).where(eq(passkeys.id, deviceId));
 	} else {
-		await db.batch([db.delete(passkeys).where(eq(passkeys.id, deviceId)), db.delete(invites).where(eq(invites.memberId, memberId))]);
+		await db.batch([
+			db.delete(passkeys).where(eq(passkeys.id, deviceId)),
+			db.delete(invites).where(eq(invites.memberId, memberId))
+		]);
 	}
 }

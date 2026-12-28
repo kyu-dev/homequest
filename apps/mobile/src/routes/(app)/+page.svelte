@@ -48,7 +48,13 @@
 	const mood: MascotMood = $derived(
 		cheering ? 'cheer' : data.overdue.length > 0 ? 'nudge' : plannedCount > 0 && todo.length === 0 ? 'sleep' : 'happy'
 	);
-	const headline = $derived(todo.length > 0 ? `Encore ${todo.length} aujourd’hui` : doneCount > 0 ? 'Tout est fait' : 'Rien de prévu aujourd’hui');
+	const headline = $derived(
+		todo.length > 0
+			? `Encore ${todo.length} aujourd’hui`
+			: doneCount > 0
+				? 'Tout est fait'
+				: 'Rien de prévu aujourd’hui'
+	);
 
 	function celebrate(completed: CompletedTask) {
 		last = completed;
@@ -102,7 +108,12 @@
 	{const pending = $derived(pendingId === task.id)}
 	<TaskCard title={task.title} {detail} {late} object={task.icon} points={task.points} done={pending}>
 		{#snippet control()}
-			<Check checked={pending} disabled={pending} label="Marquer « {task.title} » comme faite" onchange={() => complete.run(task)} />
+			<Check
+				checked={pending}
+				disabled={pending}
+				label="Marquer « {task.title} » comme faite"
+				onchange={() => complete.run(task)}
+			/>
 		{/snippet}
 	</TaskCard>
 {/snippet}
@@ -126,7 +137,12 @@
 	<DeviceReview devices={data.devicesToReview} memberId={data.member.id} timezone={data.household.timezone} />
 
 	{#if !data.isProtected}
-		<LinkCard href="/members/access" object="key" title="Protège ton compte" detail="Entre avec {unlockName[data.platform]}" />
+		<LinkCard
+			href="/members/access"
+			object="key"
+			title="Protège ton compte"
+			detail="Entre avec {unlockName[data.platform]}"
+		/>
 	{/if}
 	{#each missing as member (member.id)}
 		<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
@@ -135,7 +151,10 @@
 	{/each}
 
 	{#if nothingPlanned}
-		<EmptyState title="La liste est vide" text="Ajoutez une première tâche, elle reviendra ici chaque fois qu’il faut la faire.">
+		<EmptyState
+			title="La liste est vide"
+			text="Ajoutez une première tâche, elle reviendra ici chaque fois qu’il faut la faire."
+		>
 			<Button href="/tasks/new" glyph="plus">Créer une tâche</Button>
 		</EmptyState>
 	{:else}
@@ -143,7 +162,11 @@
 			<h1 class="section-title">{headline}</h1>
 			{#each todo as task (task.id)}
 				<div animate:flip={{ duration: 280 }} out:scale={{ duration: 180, start: 0.94 }}>
-					{@render taskItem(task, task.recurrenceLabel, task.nextDueOn < data.today ? formatDueLabel(task.nextDueOn, data.today) : undefined)}
+					{@render taskItem(
+						task,
+						task.recurrenceLabel,
+						task.nextDueOn < data.today ? formatDueLabel(task.nextDueOn, data.today) : undefined
+					)}
 				</div>
 			{/each}
 		</section>
@@ -151,7 +174,14 @@
 
 	{#if data.pinnedReward}
 		{const reward = $derived(data.pinnedReward)}
-		<RewardCard title={reward.title} object={reward.icon} cost={reward.costPoints} balance={data.household.pointsBalance} href="/rewards" pinned>
+		<RewardCard
+			title={reward.title}
+			object={reward.icon}
+			cost={reward.costPoints}
+			balance={data.household.pointsBalance}
+			href="/rewards"
+			pinned
+		>
 			{#snippet action()}<Button variant="spark" size="s" block href="/rewards">C’est dans la poche</Button>{/snippet}
 		</RewardCard>
 	{/if}
@@ -163,7 +193,10 @@
 				<div animate:flip={{ duration: 280 }}>
 					<TaskCard
 						title={completion.title}
-						detail="{completion.memberName ?? 'Ancien membre'}, {formatTime(new Date(completion.completedAt), data.household.timezone)}"
+						detail="{completion.memberName ?? 'Ancien membre'}, {formatTime(
+							new Date(completion.completedAt),
+							data.household.timezone
+						)}"
 						object={completion.icon}
 						points={completion.pointsAwarded}
 						done
@@ -197,7 +230,9 @@
 {#if last}
 	{const completed = $derived(last)}
 	<div class="toast" transition:fly={{ y: 30, duration: 260 }}>
-		<Toast mascot={mascot.name} action="Annuler" onaction={() => undo.run(completed.completionId)}>{completed.title}, +{completed.points}</Toast>
+		<Toast mascot={mascot.name} action="Annuler" onaction={() => undo.run(completed.completionId)}>
+			{completed.title}, +{completed.points}
+		</Toast>
 	</div>
 {/if}
 

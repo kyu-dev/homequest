@@ -3,7 +3,13 @@
 	import Mascot from '../brand/mascots/Mascot.svelte';
 	import type { MascotMood, MascotName } from '../brand/mascots/types.ts';
 
-	let { mascot, mood = 'happy', title, text, children }: { mascot?: MascotName; mood?: MascotMood; title: string; text: string; children?: Snippet } = $props();
+	let {
+		mascot,
+		mood = 'happy',
+		title,
+		text,
+		children
+	}: { mascot?: MascotName; mood?: MascotMood; title: string; text: string; children?: Snippet } = $props();
 </script>
 
 <div class="empty">

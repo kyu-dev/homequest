@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonthsClamped, daysBetween, formatDueLabel, isIsoDate, isValidTimezone, startOfWeek, todayIn, weekdayOf } from './dates.ts';
+import {
+	addDays,
+	addMonthsClamped,
+	daysBetween,
+	formatDueLabel,
+	isIsoDate,
+	isValidTimezone,
+	startOfWeek,
+	todayIn,
+	weekdayOf
+} from './dates.ts';
 
 describe('todayIn', () => {
 	it('gives two different days at the same instant in two timezones', () => {

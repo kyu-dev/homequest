@@ -3,7 +3,12 @@
 	import Avatar from './Avatar.svelte';
 	import Pill from './Pill.svelte';
 
-	let { members, streak, points, href }: { members: { name: string; avatar: MascotName }[]; streak: number; points: number; href?: string } = $props();
+	let {
+		members,
+		streak,
+		points,
+		href
+	}: { members: { name: string; avatar: MascotName }[]; streak: number; points: number; href?: string } = $props();
 </script>
 
 <header class="bar">

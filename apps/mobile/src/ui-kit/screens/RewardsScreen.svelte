@@ -19,7 +19,14 @@
 	</section>
 	<section>
 		<h2>Quête en cours</h2>
-		<QuestCard title="5 lessives" object="laundry" current={loads} target={5} bonus={50} onadvance={() => (loads = loads >= 5 ? 0 : loads + 1)} />
+		<QuestCard
+			title="5 lessives"
+			object="laundry"
+			current={loads}
+			target={5}
+			bonus={50}
+			onadvance={() => (loads = loads >= 5 ? 0 : loads + 1)}
+		/>
 	</section>
 </div>
 

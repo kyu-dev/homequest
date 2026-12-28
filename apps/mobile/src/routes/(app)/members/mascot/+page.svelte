@@ -47,7 +47,12 @@
 
 	<div class="choices">
 		{#each roster as entry (entry.name)}
-			<button type="button" disabled={choose.pending} aria-pressed={entry.name === mascot.name} onclick={() => choose.run(entry.name)}>
+			<button
+				type="button"
+				disabled={choose.pending}
+				aria-pressed={entry.name === mascot.name}
+				onclick={() => choose.run(entry.name)}
+			>
 				<IconChoice {entry} active={entry.name === mascot.name} />
 			</button>
 		{/each}
@@ -56,7 +61,10 @@
 	{#if !isNative}
 		<section class="stack">
 			<h2 class="section-title mx-0!">L’icône sur ton écran d’accueil</h2>
-			<p class="soft-text">Ton téléphone garde l’icône du jour de l’installation. Pour la changer, retire HomeQuest de l’écran d’accueil puis ajoute-la à nouveau depuis le navigateur.</p>
+			<p class="soft-text">
+				Ton téléphone garde l’icône du jour de l’installation. Pour la changer, retire HomeQuest de l’écran d’accueil
+				puis ajoute-la à nouveau depuis le navigateur.
+			</p>
 		</section>
 	{/if}
 </div>

@@ -7,10 +7,24 @@
 		type = 'button',
 		disabled = false,
 		onchange
-	}: { checked: boolean; label: string; type?: 'button' | 'submit'; disabled?: boolean; onchange?: ((checked: boolean) => void) | undefined } = $props();
+	}: {
+		checked: boolean;
+		label: string;
+		type?: 'button' | 'submit';
+		disabled?: boolean;
+		onchange?: ((checked: boolean) => void) | undefined;
+	} = $props();
 </script>
 
-<button {type} class={['check', checked && 'checked']} role="checkbox" aria-checked={checked} aria-label={label} {disabled} onclick={() => onchange?.(!checked)}>
+<button
+	{type}
+	class={['check', checked && 'checked']}
+	role="checkbox"
+	aria-checked={checked}
+	aria-label={label}
+	{disabled}
+	onclick={() => onchange?.(!checked)}
+>
 	<span class="mark"><Glyph name="check" size={26} weight={3.6} /></span>
 	{#if checked}
 		<svg class="burst" viewBox="0 0 100 100" aria-hidden="true">

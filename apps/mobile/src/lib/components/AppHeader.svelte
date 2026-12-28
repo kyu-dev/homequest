@@ -6,7 +6,9 @@
 
 	let {
 		data
-	}: { data: { member: HouseholdMember; members: HouseholdMember[]; household: { streak: number; pointsBalance: number } } } = $props();
+	}: {
+		data: { member: HouseholdMember; members: HouseholdMember[]; household: { streak: number; pointsBalance: number } };
+	} = $props();
 
 	const avatars = $derived(
 		[data.member, ...data.members.filter((member) => member.id !== data.member.id)]

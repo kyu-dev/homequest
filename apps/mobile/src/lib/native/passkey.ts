@@ -18,20 +18,25 @@ const FAILURES: Record<string, string> = {
 
 const loadNativePasskeys = async () => (await import('@capgo/capacitor-passkey')).CapacitorPasskey;
 
-const toNativeDescriptors = (credentials: { id: string }[] = []) => credentials.map(({ id }) => ({ id, type: 'public-key' as const }));
+const toNativeDescriptors = (credentials: { id: string }[] = []) =>
+	credentials.map(({ id }) => ({ id, type: 'public-key' as const }));
 
 function readFailureName(cause: unknown): string {
 	if (typeof cause !== 'object' || cause === null) return '';
-	if ('data' in cause && typeof cause.data === 'object' && cause.data && 'name' in cause.data) return String(cause.data.name);
+	if ('data' in cause && typeof cause.data === 'object' && cause.data && 'name' in cause.data)
+		return String(cause.data.name);
 	return 'name' in cause ? String(cause.name) : '';
 }
 
 async function prompt<T>(ask: () => Promise<T>): Promise<T> {
-	if (!isNative && !window.PublicKeyCredential) throw new FriendlyError('Ce navigateur ne sait pas le faire. Ouvre cette page dans Safari ou Chrome.');
+	if (!isNative && !window.PublicKeyCredential)
+		throw new FriendlyError('Ce navigateur ne sait pas le faire. Ouvre cette page dans Safari ou Chrome.');
 	try {
 		return await ask();
 	} catch (cause) {
-		throw new FriendlyError(FAILURES[readFailureName(cause)] ?? 'Ça n’a pas marché. Réessaie dans un instant.', { cause });
+		throw new FriendlyError(FAILURES[readFailureName(cause)] ?? 'Ça n’a pas marché. Réessaie dans un instant.', {
+			cause
+		});
 	}
 }
 

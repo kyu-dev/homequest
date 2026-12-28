@@ -48,8 +48,21 @@
 	let avatar = $state<MascotName>('piou');
 	let sheetOpen = $state(false);
 	let tasks = $state([
-		{ title: 'Passer l’aspirateur', detail: 'Mercredi et dimanche', object: 'broom' as ObjectName, points: 20, done: false },
-		{ title: 'Faire les courses', detail: 'Le samedi', object: 'groceries' as ObjectName, points: 15, late: '2 jours de retard', done: false },
+		{
+			title: 'Passer l’aspirateur',
+			detail: 'Mercredi et dimanche',
+			object: 'broom' as ObjectName,
+			points: 20,
+			done: false
+		},
+		{
+			title: 'Faire les courses',
+			detail: 'Le samedi',
+			object: 'groceries' as ObjectName,
+			points: 15,
+			late: '2 jours de retard',
+			done: false
+		},
 		{ title: 'Nettoyer les vitres', detail: 'Tous les mois', object: 'spray' as ObjectName, points: 30, done: true }
 	]);
 </script>
@@ -133,7 +146,14 @@
 {/snippet}
 
 {#snippet quest()}
-	<QuestCard title="5 lessives cette semaine" object="laundry" current={laundry} target={5} bonus={50} onadvance={() => (laundry = laundry >= 5 ? 0 : laundry + 1)} />
+	<QuestCard
+		title="5 lessives cette semaine"
+		object="laundry"
+		current={laundry}
+		target={5}
+		bonus={50}
+		onadvance={() => (laundry = laundry >= 5 ? 0 : laundry + 1)}
+	/>
 {/snippet}
 
 {#snippet rewards()}

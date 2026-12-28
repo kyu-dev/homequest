@@ -13,5 +13,22 @@
 	<h2 class="field-title">Son dessin</h2>
 	<ObjectPicker label="Dessin" name="icon" options={REWARD_ICONS} bind:value={icon} />
 </section>
-<Field label="Un détail ?" name="description" value={initial.description} maxlength={200} hint="Facultatif." placeholder="Celle du coin, avec un film" />
-<Field label="Combien de points ?" name="costPoints" type="number" inputmode="numeric" min={1} max={100000} value={initial.costPoints} required hint="Une journée bien remplie rapporte autour de 50 points." />
+<Field
+	label="Un détail ?"
+	name="description"
+	value={initial.description}
+	maxlength={200}
+	hint="Facultatif."
+	placeholder="Celle du coin, avec un film"
+/>
+<Field
+	label="Combien de points ?"
+	name="costPoints"
+	type="number"
+	inputmode="numeric"
+	min={1}
+	max={100000}
+	value={initial.costPoints}
+	required
+	hint="Une journée bien remplie rapporte autour de 50 points."
+/>

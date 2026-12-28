@@ -101,17 +101,40 @@
 					<h2 class="field-title">Avec qui ?</h2>
 					{#each others as other, index (other.key)}
 						<div class="other">
-							<input name="memberName" bind:value={other.name} maxlength="30" placeholder="Son prénom" aria-label="Prénom {index + 2}" autocomplete="off" />
+							<input
+								name="memberName"
+								bind:value={other.name}
+								maxlength="30"
+								placeholder="Son prénom"
+								aria-label="Prénom {index + 2}"
+								autocomplete="off"
+							/>
 							<IconButton tone="quiet" glyph="close" label="Retirer" onclick={() => others.splice(index, 1)} />
 						</div>
 					{/each}
 					{#if others.length < MAX_MEMBERS - 1}
-						<div><Button size="s" variant="secondary" glyph="plus" onclick={() => others.push({ key: Date.now(), name: '' })}>Quelqu’un d’autre</Button></div>
+						<div>
+							<Button
+								size="s"
+								variant="secondary"
+								glyph="plus"
+								onclick={() => others.push({ key: Date.now(), name: '' })}
+							>
+								Quelqu’un d’autre
+							</Button>
+						</div>
 					{/if}
 					<p class="soft-text">Tu leur enverras un lien juste après.</p>
 				</section>
 
-				<Field label="Nom du foyer" name="householdName" maxlength={40} required placeholder="La cabane" autocomplete="off" />
+				<Field
+					label="Nom du foyer"
+					name="householdName"
+					maxlength={40}
+					required
+					placeholder="La cabane"
+					autocomplete="off"
+				/>
 				<p class="soft-text">{unlockHint[data.platform]}</p>
 			</SubmitForm>
 		{:else if step === 'enter'}
@@ -119,13 +142,23 @@
 			<SubmitForm label="Entrer avec {unlockName[data.platform]}" onsubmit={comeBack} onfail={showEnterError} />
 			<section class="stack">
 				<h2 class="section-title mx-0!">Rien ne s’affiche ?</h2>
-				<p class="soft-text">Demande un lien à quelqu’un de ton foyer : ça se passe dans Foyer, en touchant ton prénom. Ouvre-le sur ce téléphone et tu es de retour.</p>
+				<p class="soft-text">
+					Demande un lien à quelqu’un de ton foyer : ça se passe dans Foyer, en touchant ton prénom. Ouvre-le sur ce
+					téléphone et tu es de retour.
+				</p>
 			</section>
 			<Button variant="ghost" block onclick={() => (step = 'passphrase')}>J’ai un mot de passe de foyer</Button>
 		{:else}
 			<SubmitForm label="Entrer" onsubmit={comeBackWithPassphrase}>
 				<Field label="Nom du foyer" name="householdName" maxlength={40} required autocomplete="username" />
-				<Field label="Mot de passe partagé" name="passphrase" type="password" maxlength={128} required autocomplete="current-password" />
+				<Field
+					label="Mot de passe partagé"
+					name="passphrase"
+					type="password"
+					maxlength={128}
+					required
+					autocomplete="current-password"
+				/>
 			</SubmitForm>
 		{/if}
 	</main>

@@ -13,7 +13,8 @@
 		text,
 		note,
 		children
-	}: { mascot: MascotName; object: ItemIconName; title: string; text: string; note: string; children: Snippet } = $props();
+	}: { mascot: MascotName; object: ItemIconName; title: string; text: string; note: string; children: Snippet } =
+		$props();
 
 	const confetti = Array.from({ length: 26 }, (_, index) => ({
 		x: (index * 61 + 17) % 100,

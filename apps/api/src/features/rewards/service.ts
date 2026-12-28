@@ -3,7 +3,16 @@ import { addDays, daysBetween, startOfWeek, todayIn, type QuestInput, type Rewar
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
 import { addPoints } from '../../lib/db/pot.ts';
-import { households, quests, rewardRedemptions, rewards, taskCompletions, type Household, type Member, type Reward } from '../../lib/db/schema.ts';
+import {
+	households,
+	quests,
+	rewardRedemptions,
+	rewards,
+	taskCompletions,
+	type Household,
+	type Member,
+	type Reward
+} from '../../lib/db/schema.ts';
 
 const COMPLETED_QUESTS_SHOWN = 10;
 
@@ -14,12 +23,21 @@ const lastRedemptionId = sql<string | null>`(
 )`;
 
 async function requireReward(db: Db, householdId: string, rewardId: string): Promise<Reward> {
-	const reward = await db.query.rewards.findFirst({ where: and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId)) });
+	const reward = await db.query.rewards.findFirst({
+		where: and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId))
+	});
 	if (!reward) throw new HTTPException(404, { message: 'Récompense introuvable.' });
 	return reward;
 }
 
-const toReward = ({ id, title, description, icon, costPoints, pinned }: Reward) => ({ id, title, description, icon, costPoints, pinned });
+const toReward = ({ id, title, description, icon, costPoints, pinned }: Reward) => ({
+	id,
+	title,
+	description,
+	icon,
+	costPoints,
+	pinned
+});
 
 async function readWeek(db: Db, household: Household) {
 	const today = todayIn(household.timezone);
@@ -36,18 +54,35 @@ async function readWeek(db: Db, household: Household) {
 }
 
 export async function readPot(db: Db, household: Household) {
-	const questsWith = (status: 'active' | 'completed') => and(eq(quests.householdId, household.id), eq(quests.status, status));
+	const questsWith = (status: 'active' | 'completed') =>
+		and(eq(quests.householdId, household.id), eq(quests.status, status));
 	const [rewardRows, activeQuests, completedQuests, week] = await Promise.all([
-		db.select({ reward: rewards, lastRedemptionId }).from(rewards).where(eq(rewards.householdId, household.id)).orderBy(desc(rewards.pinned), asc(rewards.costPoints)),
+		db
+			.select({ reward: rewards, lastRedemptionId })
+			.from(rewards)
+			.where(eq(rewards.householdId, household.id))
+			.orderBy(desc(rewards.pinned), asc(rewards.costPoints)),
 		db.select().from(quests).where(questsWith('active')).orderBy(asc(quests.createdAt)),
-		db.select().from(quests).where(questsWith('completed')).orderBy(desc(quests.completedAt)).limit(COMPLETED_QUESTS_SHOWN),
+		db
+			.select()
+			.from(quests)
+			.where(questsWith('completed'))
+			.orderBy(desc(quests.completedAt))
+			.limit(COMPLETED_QUESTS_SHOWN),
 		readWeek(db, household)
 	]);
-	return { rewards: rewardRows.map((row) => ({ ...toReward(row.reward), lastRedemptionId: row.lastRedemptionId })), activeQuests, completedQuests, week };
+	return {
+		rewards: rewardRows.map((row) => ({ ...toReward(row.reward), lastRedemptionId: row.lastRedemptionId })),
+		activeQuests,
+		completedQuests,
+		week
+	};
 }
 
 export async function readPinnedReward(db: Db, householdId: string) {
-	const reward = await db.query.rewards.findFirst({ where: and(eq(rewards.householdId, householdId), eq(rewards.pinned, true)) });
+	const reward = await db.query.rewards.findFirst({
+		where: and(eq(rewards.householdId, householdId), eq(rewards.pinned, true))
+	});
 	return reward ? toReward(reward) : null;
 }
 
@@ -82,11 +117,19 @@ export async function pinReward(db: Db, householdId: string, rewardId: string, p
 	]);
 }
 
-export async function redeemReward(db: Db, household: Household, member: Member, rewardId: string, seenRedemptionId: string | null) {
+export async function redeemReward(
+	db: Db,
+	household: Household,
+	member: Member,
+	rewardId: string,
+	seenRedemptionId: string | null
+) {
 	const reward = await requireReward(db, household.id, rewardId);
 	const { title, icon, costPoints } = reward;
 	const id = crypto.randomUUID();
-	const recorded = exists(db.select({ id: rewardRedemptions.id }).from(rewardRedemptions).where(eq(rewardRedemptions.id, id)));
+	const recorded = exists(
+		db.select({ id: rewardRedemptions.id }).from(rewardRedemptions).where(eq(rewardRedemptions.id, id))
+	);
 
 	const [inserted] = await db.batch([
 		db
@@ -103,7 +146,13 @@ export async function redeemReward(db: Db, household: Household, member: Member,
 					})
 					.from(rewards)
 					.innerJoin(households, eq(households.id, rewards.householdId))
-					.where(and(eq(rewards.id, reward.id), gte(households.pointsBalance, costPoints), sql`${lastRedemptionId} is ${seenRedemptionId}`))
+					.where(
+						and(
+							eq(rewards.id, reward.id),
+							gte(households.pointsBalance, costPoints),
+							sql`${lastRedemptionId} is ${seenRedemptionId}`
+						)
+					)
 			)
 			.returning({ id: rewardRedemptions.id }),
 		addPoints(db, household.id, -costPoints, recorded)
@@ -111,7 +160,8 @@ export async function redeemReward(db: Db, household: Household, member: Member,
 	if (inserted.length > 0) return { title, icon, points: costPoints, debited: true };
 
 	const [latest] = await db.select({ id: lastRedemptionId }).from(rewards).where(eq(rewards.id, reward.id));
-	if (!latest?.id || latest.id === seenRedemptionId) throw new HTTPException(409, { message: 'Pas encore assez de points dans la cagnotte.' });
+	if (!latest?.id || latest.id === seenRedemptionId)
+		throw new HTTPException(409, { message: 'Pas encore assez de points dans la cagnotte.' });
 	return { title, icon, points: costPoints, debited: false };
 }
 
@@ -122,7 +172,9 @@ export async function createQuest(db: Db, householdId: string, input: QuestInput
 }
 
 export async function advanceQuest(db: Db, householdId: string, questId: string, seenCount: number) {
-	const quest = await db.query.quests.findFirst({ where: and(eq(quests.id, questId), eq(quests.householdId, householdId)) });
+	const quest = await db.query.quests.findFirst({
+		where: and(eq(quests.id, questId), eq(quests.householdId, householdId))
+	});
 	if (!quest) throw new HTTPException(404, { message: 'Quête introuvable.' });
 	if (seenCount >= quest.targetCount) throw new HTTPException(409, { message: 'Cette quête est déjà terminée.' });
 
@@ -139,7 +191,10 @@ export async function advanceQuest(db: Db, householdId: string, questId: string,
 	]);
 
 	const { title, icon, bonusPoints } = quest;
-	return { advanced: advanced.length > 0, completed: completed.length > 0 ? { title, icon, points: bonusPoints } : null };
+	return {
+		advanced: advanced.length > 0,
+		completed: completed.length > 0 ? { title, icon, points: bonusPoints } : null
+	};
 }
 
 export async function deleteQuest(db: Db, householdId: string, questId: string) {

@@ -35,7 +35,11 @@
 			{#if late && !done}<span class="late">{late}</span>{:else}<span>{detail}</span>{/if}
 		</div>
 	</div>
-	{#if control}{@render control()}{:else}<Check checked={done} label="Marquer « {title} » comme faite" {onchange} />{/if}
+	{#if control}
+		{@render control()}
+	{:else}
+		<Check checked={done} label="Marquer « {title} » comme faite" {onchange} />
+	{/if}
 </article>
 
 <style>

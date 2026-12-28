@@ -3,14 +3,28 @@ import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
 import { requireMember } from '../../middleware/access.ts';
 import type { MemberEnv } from '../../middleware/context.ts';
-import { completeTask, createTask, deleteTask, listTasks, planDay, readTask, setTaskActivity, undoCompletion, updateTask } from './service.ts';
+import {
+	completeTask,
+	createTask,
+	deleteTask,
+	listTasks,
+	planDay,
+	readTask,
+	setTaskActivity,
+	undoCompletion,
+	updateTask
+} from './service.ts';
 
 export const taskRoutes = new Hono<MemberEnv>()
 	.use(requireMember)
 	.get('/', async (c) => c.json({ tasks: await listTasks(c.get('db'), c.get('household').id) }))
 	.get('/today', async (c) => c.json(await planDay(c.get('db'), c.get('household'))))
-	.get('/:id', validate('param', idParam), async (c) => c.json({ task: await readTask(c.get('db'), c.get('household').id, c.req.valid('param').id) }))
-	.post('/', validate('json', taskInput), async (c) => c.json(await createTask(c.get('db'), c.get('household').id, c.req.valid('json')), 201))
+	.get('/:id', validate('param', idParam), async (c) =>
+		c.json({ task: await readTask(c.get('db'), c.get('household').id, c.req.valid('param').id) })
+	)
+	.post('/', validate('json', taskInput), async (c) =>
+		c.json(await createTask(c.get('db'), c.get('household').id, c.req.valid('json')), 201)
+	)
 	.put('/:id', validate('param', idParam), validate('json', taskInput), async (c) => {
 		await updateTask(c.get('db'), c.get('household').id, c.req.valid('param').id, c.req.valid('json'));
 		return c.json({ updated: true });
@@ -25,7 +39,15 @@ export const taskRoutes = new Hono<MemberEnv>()
 		return c.json({ deleted: true });
 	})
 	.post('/:id/complete', validate('param', idParam), validate('json', completionInput), async (c) =>
-		c.json(await completeTask(c.get('db'), c.get('household'), c.get('member'), c.req.valid('param').id, c.req.valid('json').lastCompletionId))
+		c.json(
+			await completeTask(
+				c.get('db'),
+				c.get('household'),
+				c.get('member'),
+				c.req.valid('param').id,
+				c.req.valid('json').lastCompletionId
+			)
+		)
 	)
 	.delete('/completions/:id', validate('param', idParam), async (c) => {
 		await undoCompletion(c.get('db'), c.get('household'), c.req.valid('param').id);

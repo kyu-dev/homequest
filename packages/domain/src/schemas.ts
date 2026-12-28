@@ -143,7 +143,14 @@ const credentialFields = {
 export const registrationInput = z.object(
 	{
 		...credentialFields,
-		response: z.object({ clientDataJSON: encoded, attestationObject: encoded, transports: z.array(z.string().max(40)).max(10).default([]) }, unverifiable)
+		response: z.object(
+			{
+				clientDataJSON: encoded,
+				attestationObject: encoded,
+				transports: z.array(z.string().max(40)).max(10).default([])
+			},
+			unverifiable
+		)
 	},
 	unverifiable
 );
@@ -161,7 +168,11 @@ const ceremony = z.string('La demande a expiré, réessaie.');
 export const signInInput = z.object({ ceremony, credential: authenticationInput });
 export const protectInput = z.object({ ceremony, credential: registrationInput });
 export const createHouseholdInput = z.object({ ceremony, credential: registrationInput, household: householdInput });
-export const acceptInviteInput = z.object({ ceremony, credential: registrationInput, profile: joinProfileInput.optional() });
+export const acceptInviteInput = z.object({
+	ceremony,
+	credential: registrationInput,
+	profile: joinProfileInput.optional()
+});
 
 export type RecurrenceInput = z.input<typeof recurrenceInput>;
 export type TaskInput = z.output<typeof taskInput>;
