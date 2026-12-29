@@ -58,6 +58,17 @@ describe('members', () => {
 		expect(members[2]).toMatchObject({ name: 'Membre 2', hasAccount: false, mascot: 'tison' });
 	});
 
+	it('stops at six members even with two adds at the same moment', async () => {
+		const { alex } = await openHousehold();
+		for (let count = 2; count < MAX_MEMBERS - 1; count++)
+			expect((await add(alex.client, `Membre ${count}`)).status).toBe(201);
+
+		const replies = await Promise.all([add(alex.client, 'Un'), add(alex.client, 'Deux')]);
+
+		expect(replies.map((response) => response.status).sort()).toEqual([201, 409]);
+		expect((await read(alex.client)).members).toHaveLength(MAX_MEMBERS);
+	});
+
 	it('lose their household once removed, and cannot remove themselves', async () => {
 		const { alex, sam } = await openHousehold();
 		const remove = (id: string) => alex.client.api.household.members[':id'].$delete({ param: { id } });

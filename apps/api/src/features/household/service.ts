@@ -73,9 +73,32 @@ export async function changeMascot(db: Db, memberId: string, mascot: MascotName)
 
 export async function addMember(db: Db, householdId: string, name: string) {
 	const current = await db.select().from(members).where(eq(members.householdId, householdId));
-	if (current.length >= MAX_MEMBERS) throw new HTTPException(409, { message: `${MAX_MEMBERS} membres maximum.` });
 	const id = crypto.randomUUID();
-	await db.insert(members).values({ id, householdId, name, ...pickAppearance(current) });
+	const appearance = pickAppearance(current);
+	const inserted = await db
+		.insert(members)
+		.select(
+			db
+				.select({
+					id: sql<string>`${id}`.as('id'),
+					householdId: sql<string>`${householdId}`.as('household_id'),
+					name: sql<string>`${name}`.as('name'),
+					mascot: sql<string>`${appearance.mascot}`.as('mascot'),
+					avatarEmoji: sql<string>`${''}`.as('avatar_emoji'),
+					color: sql<string>`${appearance.color}`.as('color'),
+					userId: sql<null>`null`.as('user_id'),
+					createdAt: sql<number>`${Date.now()}`.as('created_at')
+				})
+				.from(households)
+				.where(
+					and(
+						eq(households.id, householdId),
+						sql`(select count(*) from ${members} where ${members.householdId} = ${householdId}) < ${MAX_MEMBERS}`
+					)
+				)
+		)
+		.returning({ id: members.id });
+	if (inserted.length === 0) throw new HTTPException(409, { message: `${MAX_MEMBERS} membres maximum.` });
 	return { id };
 }
 
