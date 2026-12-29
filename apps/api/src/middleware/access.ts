@@ -32,19 +32,25 @@ export const csrfGuard = createMiddleware<AppEnv>(async (c, next) => {
 export const readAccess = createMiddleware<AppEnv>(async (c, next) => {
 	const db = openDb(c.env.DB);
 	const auth = createAuth(c.env);
-	const session = await auth.api.getSession({ headers: c.req.raw.headers });
-
-	let access: Access | null = null;
-	if (session) {
-		const member = await db.query.members.findFirst({ where: eq(members.userId, session.user.id) });
-		const household = member
-			? await db.query.households.findFirst({ where: eq(households.id, member.householdId) })
-			: null;
-		access = { user: session.user, household: household ?? null, member: member ?? null };
-	}
-
 	c.set('db', db);
 	c.set('auth', auth);
+
+	if (c.req.path.startsWith('/api/auth/')) {
+		c.set('access', null);
+		return next();
+	}
+
+	const session = await auth.api.getSession({ headers: c.req.raw.headers });
+	let access: Access | null = null;
+	if (session) {
+		const [row] = await db
+			.select({ member: members, household: households })
+			.from(members)
+			.leftJoin(households, eq(households.id, members.householdId))
+			.where(eq(members.userId, session.user.id));
+		access = { user: session.user, household: row?.household ?? null, member: row?.member ?? null };
+	}
+
 	c.set('access', access);
 	await next();
 });
