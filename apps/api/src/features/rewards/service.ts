@@ -97,24 +97,38 @@ export async function createReward(db: Db, householdId: string, input: RewardInp
 }
 
 export async function updateReward(db: Db, householdId: string, rewardId: string, input: RewardInput) {
-	const reward = await requireReward(db, householdId, rewardId);
-	await db.update(rewards).set(input).where(eq(rewards.id, reward.id));
+	const updated = await db
+		.update(rewards)
+		.set(input)
+		.where(and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId)))
+		.returning({ id: rewards.id });
+	if (updated.length === 0) throw new HTTPException(404, { message: 'Récompense introuvable.' });
 }
 
 export async function deleteReward(db: Db, householdId: string, rewardId: string) {
-	const reward = await requireReward(db, householdId, rewardId);
-	await db.delete(rewards).where(eq(rewards.id, reward.id));
+	const deleted = await db
+		.delete(rewards)
+		.where(and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId)))
+		.returning({ id: rewards.id });
+	if (deleted.length === 0) throw new HTTPException(404, { message: 'Récompense introuvable.' });
 }
 
 export async function pinReward(db: Db, householdId: string, rewardId: string, pinned: boolean) {
-	const reward = await requireReward(db, householdId, rewardId);
-	await db.batch([
+	const target = and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId));
+	const [set] = await db.batch([
+		db.update(rewards).set({ pinned }).where(target).returning({ id: rewards.id }),
 		db
 			.update(rewards)
 			.set({ pinned: false })
-			.where(and(eq(rewards.householdId, householdId), ne(rewards.id, reward.id))),
-		db.update(rewards).set({ pinned }).where(eq(rewards.id, reward.id))
+			.where(
+				and(
+					eq(rewards.householdId, householdId),
+					ne(rewards.id, rewardId),
+					exists(db.select({ id: rewards.id }).from(rewards).where(target))
+				)
+			)
 	]);
+	if (set.length === 0) throw new HTTPException(404, { message: 'Récompense introuvable.' });
 }
 
 export async function redeemReward(

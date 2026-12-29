@@ -148,10 +148,13 @@ export async function updateTask(db: Db, householdId: string, taskId: string, in
 }
 
 export async function setTaskActivity(db: Db, household: Household, taskId: string, active: boolean) {
-	const task = await requireTask(db, household.id, taskId);
 	const today = todayIn(household.timezone);
-	const nextDueOn = active && task.nextDueOn < today ? today : task.nextDueOn;
-	await db.update(tasks).set({ active, nextDueOn }).where(eq(tasks.id, task.id));
+	const updated = await db
+		.update(tasks)
+		.set(active ? { active, nextDueOn: sql`max(${tasks.nextDueOn}, ${today})` } : { active })
+		.where(and(eq(tasks.id, taskId), eq(tasks.householdId, household.id)))
+		.returning({ id: tasks.id });
+	if (updated.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
 }
 
 export async function deleteTask(db: Db, householdId: string, taskId: string) {

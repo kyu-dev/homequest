@@ -124,6 +124,29 @@ describe('the pinned reward', () => {
 	});
 });
 
+describe('editing and deleting a reward', () => {
+	it('saves the new title and cost', async () => {
+		const { alex } = await openHousehold();
+		const id = await addReward(alex.client);
+
+		const response = await alex.client.api.rewards[':id'].$put({
+			param: { id },
+			json: { ...pizza, title: 'Soirée cinéma', costPoints: 60 }
+		});
+
+		expect(response.status).toBe(200);
+		expect((await readRewards(alex.client)).rewards).toMatchObject([{ id, title: 'Soirée cinéma', costPoints: 60 }]);
+	});
+
+	it('removes a reward', async () => {
+		const { alex } = await openHousehold();
+		const id = await addReward(alex.client);
+
+		expect((await alex.client.api.rewards[':id'].$delete({ param: { id } })).status).toBe(200);
+		expect((await readRewards(alex.client)).rewards).toEqual([]);
+	});
+});
+
 describe('a quest', () => {
 	it('pays its bonus once, at the last step', async () => {
 		const { alex, sam, readPot } = await openHousehold();
