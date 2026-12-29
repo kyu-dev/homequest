@@ -7,7 +7,8 @@ import {
 	rewardInput,
 	signInInput,
 	signUpInput,
-	taskInput
+	taskInput,
+	taskUpdateInput
 } from './schemas.ts';
 import { inviteTokenFrom } from './invites.ts';
 
@@ -45,6 +46,14 @@ describe('taskInput', () => {
 		expect(taskInput.parse({ ...task, icon: '👩‍🍳' }).icon).toBe('👩‍🍳');
 		expect(firstError(taskInput, { ...task, icon: 'x' })).toBe('Icône invalide.');
 		expect(firstError(taskInput, { ...task, icon: '🍕🍕' })).toBe('Icône invalide.');
+	});
+});
+
+describe('taskUpdateInput', () => {
+	it('requires the due date seen when the form was opened', () => {
+		expect(taskUpdateInput.parse({ ...task, seenDueOn: '2026-03-10' }).seenDueOn).toBe('2026-03-10');
+		expect(firstError(taskUpdateInput, task)).toBe('Date invalide.');
+		expect(firstError(taskUpdateInput, { ...task, seenDueOn: '2026-02-30' })).toBe('Date invalide.');
 	});
 });
 

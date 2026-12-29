@@ -8,7 +8,8 @@ import {
 	nextDueAfterCompletion,
 	todayIn,
 	type Recurrence,
-	type TaskInput
+	type TaskInput,
+	type TaskUpdateInput
 } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
@@ -132,9 +133,18 @@ export async function createTask(db: Db, householdId: string, input: TaskInput) 
 	return { id };
 }
 
-export async function updateTask(db: Db, householdId: string, taskId: string, input: TaskInput) {
-	const task = await requireTask(db, householdId, taskId);
-	await db.update(tasks).set(toColumns(input)).where(eq(tasks.id, task.id));
+export async function updateTask(db: Db, householdId: string, taskId: string, input: TaskUpdateInput) {
+	const { seenDueOn, ...task } = input;
+	const updated = await db
+		.update(tasks)
+		.set(toColumns(task))
+		.where(and(eq(tasks.id, taskId), eq(tasks.householdId, householdId), eq(tasks.nextDueOn, seenDueOn)))
+		.returning({ id: tasks.id });
+	if (updated.length > 0) return;
+
+	const kept = await db.$count(tasks, and(eq(tasks.id, taskId), eq(tasks.householdId, householdId)));
+	if (kept === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
+	throw new HTTPException(409, { message: 'Cette tâche a changé entre-temps. Recharge-la avant de la modifier.' });
 }
 
 export async function setTaskActivity(db: Db, household: Household, taskId: string, active: boolean) {

@@ -263,7 +263,13 @@ describe('editing a task', () => {
 
 		const response = await alex.client.api.tasks[':id'].$put({
 			param: { id },
-			json: { ...dishes, title: 'Vaisselle du soir', points: 20, recurrence: { type: 'every_n_days', interval: 2 } }
+			json: {
+				...dishes,
+				title: 'Vaisselle du soir',
+				points: 20,
+				recurrence: { type: 'every_n_days', interval: 2 },
+				seenDueOn: '2026-03-10'
+			}
 		});
 		expect(response.status).toBe(200);
 
@@ -273,6 +279,41 @@ describe('editing a task', () => {
 			nextDueOn: '2026-03-10',
 			recurrenceLabel: 'Tous les 2 jours'
 		});
+	});
+
+	it('refuses an edit from a form opened before the task was done', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const seenDueOn = (await readTask(alex.client, id)).nextDueOn;
+		await complete(alex.client, id);
+
+		const response = await alex.client.api.tasks[':id'].$put({
+			param: { id },
+			json: { ...dishes, title: 'Titre périmé', seenDueOn }
+		});
+		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({
+			error: 'Cette tâche a changé entre-temps. Recharge-la avant de la modifier.'
+		});
+
+		expect(await readTask(alex.client, id)).toMatchObject({ title: 'Vaisselle', nextDueOn: '2026-03-11' });
+		expect(await readPot()).toBe(10);
+	});
+
+	it('never reopens a task completed while the edit was in flight', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+
+		const [edited, completed] = await Promise.all([
+			alex.client.api.tasks[':id'].$put({ param: { id }, json: { ...dishes, seenDueOn: '2026-03-10' } }),
+			complete(sam.client, id)
+		]);
+
+		expect(completed.status).toBe(200);
+		expect([200, 409]).toContain(edited.status);
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(1);
+		expect(await readPot()).toBe(10);
+		expect((await readTask(alex.client, id)).nextDueOn).toBe('2026-03-11');
 	});
 });
 
@@ -359,7 +400,7 @@ describe('isolation between households', () => {
 
 		const attempts = [
 			intruder[':id'].$get({ param: { id } }),
-			intruder[':id'].$put({ param: { id }, json: { ...dishes, title: 'Piratée' } }),
+			intruder[':id'].$put({ param: { id }, json: { ...dishes, title: 'Piratée', seenDueOn: '2026-03-10' } }),
 			intruder[':id'].active.$put({ param: { id }, json: { active: false } }),
 			intruder[':id'].$delete({ param: { id } }),
 			complete(b.alex.client, id, completionId),

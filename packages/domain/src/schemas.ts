@@ -79,6 +79,8 @@ export const taskInput = z.object({
 	startOn: isoDate
 });
 
+export const taskUpdateInput = taskInput.extend({ seenDueOn: isoDate });
+
 export const completionInput = z.object({ lastCompletionId: z.uuid('Identifiant invalide.').nullable() });
 export const taskActivityInput = z.object({ active: z.boolean() });
 
@@ -130,6 +132,7 @@ export const acceptInviteInput = z.object({ profile: joinProfileInput.optional()
 
 export type RecurrenceInput = z.input<typeof recurrenceInput>;
 export type TaskInput = z.output<typeof taskInput>;
+export type TaskUpdateInput = z.output<typeof taskUpdateInput>;
 export type RewardInput = z.output<typeof rewardInput>;
 export type QuestInput = z.output<typeof questInput>;
 export type ProfileInput = z.output<typeof profileInput>;

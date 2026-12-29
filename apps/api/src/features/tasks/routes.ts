@@ -1,4 +1,4 @@
-import { completionInput, idParam, taskActivityInput, taskInput } from '@homequest/domain';
+import { completionInput, idParam, taskActivityInput, taskInput, taskUpdateInput } from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
 import { requireHousehold } from '../../middleware/access.ts';
@@ -25,7 +25,7 @@ export const taskRoutes = new Hono<HouseholdEnv>()
 	.post('/', validate('json', taskInput), async (c) =>
 		c.json(await createTask(c.get('db'), c.get('household').id, c.req.valid('json')), 201)
 	)
-	.put('/:id', validate('param', idParam), validate('json', taskInput), async (c) => {
+	.put('/:id', validate('param', idParam), validate('json', taskUpdateInput), async (c) => {
 		await updateTask(c.get('db'), c.get('household').id, c.req.valid('param').id, c.req.valid('json'));
 		return c.json({ updated: true });
 	})

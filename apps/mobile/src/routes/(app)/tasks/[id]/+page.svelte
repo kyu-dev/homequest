@@ -3,7 +3,7 @@
 	import { createAction } from '#lib/api/action.svelte.ts';
 	import { api, send } from '#lib/api/client.ts';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
-	import { readTaskForm } from '#lib/components/task-form.ts';
+	import { readTaskUpdate } from '#lib/components/task-form.ts';
 	import TaskForm from '#lib/components/TaskForm.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
@@ -18,7 +18,7 @@
 	const param = $derived({ id: data.task.id });
 
 	async function update(form: FormData) {
-		await send(api.tasks[':id'].$put({ param, json: readTaskForm(form) }));
+		await send(api.tasks[':id'].$put({ param, json: readTaskUpdate(form) }));
 		await goto('/tasks', { refreshAll: true });
 	}
 

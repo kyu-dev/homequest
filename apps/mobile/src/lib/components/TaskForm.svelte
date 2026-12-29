@@ -109,6 +109,7 @@
 </section>
 
 <Field label={dueLabel} name="nextDueOn" type="date" value={initial.nextDueOn} required />
+<input type="hidden" name="seenDueOn" value={initial.nextDueOn} />
 
 <section class="stack">
 	<h2 class="field-title">Ça vaut combien ?</h2>

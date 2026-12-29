@@ -1,4 +1,4 @@
-import type { Recurrence, TaskInput } from '@homequest/domain';
+import type { Recurrence, TaskInput, TaskUpdateInput } from '@homequest/domain';
 
 export function toRecurrence(type: string, interval: number, days: number[]): Recurrence {
 	switch (type) {
@@ -26,4 +26,8 @@ export function readTaskForm(form: FormData): TaskInput {
 		),
 		startOn: field('nextDueOn')
 	};
+}
+
+export function readTaskUpdate(form: FormData): TaskUpdateInput {
+	return { ...readTaskForm(form), seenDueOn: String(form.get('seenDueOn') ?? '') };
 }
