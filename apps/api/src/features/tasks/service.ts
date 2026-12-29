@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, lte, notExists, sql } from 'drizzle-orm';
 import {
 	addDays,
 	canUndo,
@@ -145,8 +145,26 @@ export async function setTaskActivity(db: Db, household: Household, taskId: stri
 }
 
 export async function deleteTask(db: Db, householdId: string, taskId: string) {
-	const task = await requireTask(db, householdId, taskId);
-	await db.delete(tasks).where(eq(tasks.id, task.id));
+	const deleted = await db
+		.delete(tasks)
+		.where(
+			and(
+				eq(tasks.id, taskId),
+				eq(tasks.householdId, householdId),
+				notExists(
+					db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.taskId, tasks.id))
+				)
+			)
+		)
+		.returning({ id: tasks.id });
+	if (deleted.length > 0) return;
+
+	const kept = await db.$count(tasks, and(eq(tasks.id, taskId), eq(tasks.householdId, householdId)));
+	if (kept > 0)
+		throw new HTTPException(409, {
+			message: 'Cette tâche a déjà été faite. Archive-la pour garder son historique.'
+		});
+	throw new HTTPException(404, { message: 'Tâche introuvable.' });
 }
 
 async function refreshStreak(db: Db, householdId: string) {

@@ -256,6 +256,96 @@ describe('undoing a completion', () => {
 	});
 });
 
+describe('editing a task', () => {
+	it('saves the new title, points and rhythm', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+
+		const response = await alex.client.api.tasks[':id'].$put({
+			param: { id },
+			json: { ...dishes, title: 'Vaisselle du soir', points: 20, recurrence: { type: 'every_n_days', interval: 2 } }
+		});
+		expect(response.status).toBe(200);
+
+		expect(await readTask(alex.client, id)).toMatchObject({
+			title: 'Vaisselle du soir',
+			points: 20,
+			nextDueOn: '2026-03-10',
+			recurrenceLabel: 'Tous les 2 jours'
+		});
+	});
+});
+
+describe('archiving and reactivating a task', () => {
+	const setActive = (client: Client, id: string, active: boolean) =>
+		client.api.tasks[':id'].active.$put({ param: { id }, json: { active } });
+
+	it('brings an overdue task back to today', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client, { startOn: '2026-03-08' });
+
+		await setActive(alex.client, id, false);
+		expect(await readTask(alex.client, id)).toMatchObject({ active: false, nextDueOn: '2026-03-08' });
+
+		await setActive(alex.client, id, true);
+		expect(await readTask(alex.client, id)).toMatchObject({ active: true, nextDueOn: '2026-03-10' });
+	});
+
+	it('keeps the planned date of a task that is not overdue', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client, { startOn: '2026-03-12' });
+
+		await setActive(alex.client, id, false);
+		await setActive(alex.client, id, true);
+
+		expect(await readTask(alex.client, id)).toMatchObject({ active: true, nextDueOn: '2026-03-12' });
+	});
+});
+
+describe('deleting a task', () => {
+	it('removes a task that was never done', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+
+		expect((await alex.client.api.tasks[':id'].$delete({ param: { id } })).status).toBe(200);
+		expect((await alex.client.api.tasks[':id'].$get({ param: { id } })).status).toBe(404);
+		expect((await (await alex.client.api.tasks.$get()).json()).tasks).toEqual([]);
+	});
+
+	it('refuses to delete a task with completions, keeping its history', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		await complete(alex.client, id);
+
+		const response = await alex.client.api.tasks[':id'].$delete({ param: { id } });
+		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({
+			error: 'Cette tâche a déjà été faite. Archive-la pour garder son historique.'
+		});
+
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(1);
+		expect(await readTask(alex.client, id)).toMatchObject({ title: 'Vaisselle' });
+		expect(await readPot()).toBe(10);
+		expect(await readStreak(alex.client)).toBe(1);
+	});
+
+	it('never erases a completion that lands at the same moment', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+
+		const [removed, completed] = await Promise.all([
+			alex.client.api.tasks[':id'].$delete({ param: { id } }),
+			complete(alex.client, id)
+		]);
+
+		const completions = await db.$count(taskCompletions, eq(taskCompletions.taskId, id));
+		expect([200, 409]).toContain(removed.status);
+		expect(completions).toBe(removed.status === 200 ? 0 : 1);
+		expect(await readPot()).toBe(completions * 10);
+		expect(removed.status === 200 ? [404, 409] : [200]).toContain(completed.status);
+	});
+});
+
 describe('isolation between households', () => {
 	it('hides the tasks of household A from household B', async () => {
 		const a = await openHousehold();
