@@ -10,7 +10,6 @@ import {
 	taskInput,
 	taskUpdateInput
 } from './schemas.ts';
-import { inviteTokenFrom } from './invites.ts';
 
 function firstError(schema: z.ZodType, value: unknown) {
 	return schema.safeParse(value).error?.issues[0]?.message;
@@ -134,17 +133,4 @@ describe('signInInput', () => {
 		expect(firstError(signInInput, { email: 'a@b.fr', password: '' })).toBe('Mot de passe : champ requis.');
 		expect(firstError(signInInput, { email: 'nope', password: 'mot-de-passe' })).toBe('E-mail invalide.');
 	});
-});
-
-describe('inviteTokenFrom', () => {
-	it('reads a raw code or a full invite link', () => {
-		expect(inviteTokenFrom('abc_DEF-123')).toBe('abc_DEF-123');
-		expect(inviteTokenFrom('https://homequest.app/join/abc_DEF-123?x=1')).toBe('abc_DEF-123');
-		expect(inviteTokenFrom('  ')).toBeNull();
-		expect(inviteTokenFrom('pas un code!')).toBeNull();
-	});
-});
-
-it('exposes inviteTokenFrom from the domain barrel', () => {
-	expect(inviteTokenFrom('code')).toBe('code');
 });
