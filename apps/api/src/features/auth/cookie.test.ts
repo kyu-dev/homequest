@@ -13,9 +13,17 @@ beforeEach(() => {
 	testIp = `10.1.0.${++ipSequence}`;
 });
 
-type CallOptions = { method?: string; body?: unknown; cookie?: string; origin?: string };
-function call(path: string, { method = 'GET', body, cookie, origin = TRUSTED }: CallOptions = {}) {
-	const headers: Record<string, string> = { 'cf-connecting-ip': testIp, Origin: origin };
+type CallOptions = {
+	method?: string;
+	body?: unknown;
+	cookie?: string;
+	origin?: string | null;
+	referer?: string;
+};
+function call(path: string, { method = 'GET', body, cookie, origin = TRUSTED, referer }: CallOptions = {}) {
+	const headers: Record<string, string> = { 'cf-connecting-ip': testIp };
+	if (origin) headers.Origin = origin;
+	if (referer) headers.Referer = referer;
 	if (cookie) headers.Cookie = cookie;
 	if (body !== undefined) headers['Content-Type'] = 'application/json';
 	return fetchApi(`${ORIGIN}${path}`, {
@@ -151,6 +159,17 @@ describe('the web cookie session, end to end', () => {
 });
 
 describe('CSRF on cookie-authenticated writes', () => {
+	const webHousehold = async () => {
+		const { cookie } = await signUpWeb('Alex');
+		await call('/api/household', {
+			method: 'POST',
+			cookie,
+			body: { name: 'La cabane', timezone: 'UTC', mascot: 'piou', otherNames: [] }
+		});
+		return cookie;
+	};
+	const profile = { name: 'Alexis', color: '#58A57B' };
+
 	it('refuses a write from an untrusted origin and accepts a trusted one', async () => {
 		const { cookie } = await signUpWeb('Alex');
 		await call('/api/household', {
@@ -175,6 +194,46 @@ describe('CSRF on cookie-authenticated writes', () => {
 		expect(trusted.status).toBe(200);
 		const home = (await (await call('/api/household', { cookie })).json()) as { member: { name: string } };
 		expect(home.member.name).toBe('Alexis');
+	});
+
+	it('refuses a cookie write with neither Origin nor Referer', async () => {
+		const cookie = await webHousehold();
+
+		const response = await call('/api/household/me', { method: 'PUT', cookie, origin: null, body: profile });
+
+		expect(response.status).toBe(403);
+		expect(await response.json()).toEqual({ error: 'Requête refusée. Réessaie depuis l’app.' });
+	});
+
+	it('accepts a cookie write whose trusted Referer stands in for Origin', async () => {
+		const cookie = await webHousehold();
+
+		const response = await call('/api/household/me', {
+			method: 'PUT',
+			cookie,
+			origin: null,
+			referer: `${TRUSTED}/tasks`,
+			body: profile
+		});
+
+		expect(response.status).toBe(200);
+		const home = (await (await call('/api/household', { cookie })).json()) as { member: { name: string } };
+		expect(home.member.name).toBe('Alexis');
+	});
+
+	it('refuses a cookie write whose Referer is untrusted', async () => {
+		const cookie = await webHousehold();
+
+		const response = await call('/api/household/me', {
+			method: 'PUT',
+			cookie,
+			origin: null,
+			referer: 'https://evil.example/attack',
+			body: profile
+		});
+
+		expect(response.status).toBe(403);
+		expect(await response.json()).toEqual({ error: 'Requête refusée. Réessaie depuis l’app.' });
 	});
 
 	it('lets a native bearer write through regardless of origin', async () => {
