@@ -58,7 +58,7 @@ describe('the native bearer session', () => {
 		expect(secrets.get('hq_session')).toBe('bearer-456');
 	});
 
-	it('sends the bearer token and credentials include on API calls', async () => {
+	it('sends the bearer token and omits cookies on API calls', async () => {
 		await saveToken('bearer-native');
 		server.mockResolvedValue(reply({ tasks: [] }));
 
@@ -66,7 +66,7 @@ describe('the native bearer session', () => {
 
 		const init = lastInit();
 		expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer bearer-native');
-		expect(init?.credentials).toBe('include');
+		expect(init?.credentials).toBe('omit');
 	});
 
 	it('goes to welcome without calling the server when there is no token', async () => {

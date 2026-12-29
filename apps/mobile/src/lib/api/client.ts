@@ -23,7 +23,8 @@ export const { api } = hc<AppType>(API_ORIGIN, {
 		const token = await readToken();
 		return token ? { Authorization: `Bearer ${token}` } : {};
 	},
-	fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, credentials: 'include' })
+	fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+		fetch(input, { ...init, credentials: isNative ? 'omit' : 'include' })
 });
 
 async function readError(response: { json(): Promise<unknown> }): Promise<string> {
