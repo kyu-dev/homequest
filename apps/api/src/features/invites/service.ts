@@ -1,4 +1,4 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, exists, gt, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { HTTPException } from 'hono/http-exception';
 import type { AcceptInviteInput, JoinProfileInput } from '@homequest/domain';
@@ -59,6 +59,10 @@ export async function describeInvite(db: Db, token: string, access: Access | nul
 	};
 }
 
+function isUniqueViolation(error: unknown): boolean {
+	return error instanceof Error && /unique constraint failed/i.test(error.message);
+}
+
 export async function acceptInvite(db: Db, user: AccessUser, token: string, input: AcceptInviteInput) {
 	const found = await findInvite(db, token);
 	if (!found) throw new HTTPException(404, { message: 'Ce lien ne marche plus. Demandes-en un nouveau.' });
@@ -69,14 +73,33 @@ export async function acceptInvite(db: Db, user: AccessUser, token: string, inpu
 	const { id, member } = found;
 	if (member.userId) throw new HTTPException(409, { message: `Ce lien est pour ${member.name}.` });
 
-	const consumed = await db.delete(invites).where(eq(invites.id, id)).returning({ id: invites.id });
-	if (consumed.length === 0)
-		throw new HTTPException(409, { message: 'Ce lien vient de servir. Demandes-en un nouveau.' });
-
 	const profile: JoinProfileInput = input.profile ?? { name: member.name, mascot: member.mascot };
-	await db
-		.update(members)
-		.set({ userId: user.id, name: profile.name, mascot: profile.mascot })
-		.where(eq(members.id, member.id));
+	const inviteStillThere = exists(db.select({ id: invites.id }).from(invites).where(eq(invites.id, id)));
+	const linkedToMe = exists(
+		db
+			.select({ id: members.id })
+			.from(members)
+			.where(and(eq(members.id, member.id), eq(members.userId, user.id)))
+	);
+
+	let linked: { id: string }[];
+	try {
+		[linked] = await db.batch([
+			db
+				.update(members)
+				.set({ userId: user.id, name: profile.name, mascot: profile.mascot })
+				.where(and(eq(members.id, member.id), isNull(members.userId), inviteStillThere))
+				.returning({ id: members.id }),
+			db
+				.delete(invites)
+				.where(and(eq(invites.id, id), linkedToMe))
+				.returning({ id: invites.id })
+		]);
+	} catch (error) {
+		if (isUniqueViolation(error)) throw new HTTPException(409, { message: 'Tu es déjà dans un foyer.' });
+		throw error;
+	}
+	if (linked.length === 0)
+		throw new HTTPException(409, { message: 'Ce lien vient de servir. Demandes-en un nouveau.' });
 	return { householdId: member.householdId, memberId: member.id };
 }

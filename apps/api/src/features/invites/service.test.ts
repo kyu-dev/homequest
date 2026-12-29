@@ -98,6 +98,28 @@ describe('accepting an invite', () => {
 		expect(await describeInvite(token)).toBeNull();
 	});
 
+	it('keeps the other link when the same account accepts two invites at once', async () => {
+		const a = await openHousehold();
+		const b = await openHousehold();
+		const memberA = await openUnclaimedMember(a.alex.client);
+		const memberB = await openUnclaimedMember(b.alex.client);
+		const tokenA = await invite(a.alex.client, memberA);
+		const tokenB = await invite(b.alex.client, memberB);
+		const guest = await signUpUser('Samuel');
+
+		const replies = await Promise.all([
+			accept(tokenA, guest.client, { profile }),
+			accept(tokenB, guest.client, { profile })
+		]);
+		expect(replies.map((response) => response.status).sort()).toEqual([200, 409]);
+
+		const loserToken = replies[0].status === 200 ? tokenB : tokenA;
+		const loserMember = replies[0].status === 200 ? memberB : memberA;
+		expect(await describeInvite(loserToken)).not.toBeNull();
+		expect((await db.query.members.findFirst({ where: eq(members.id, loserMember) }))?.userId).toBeNull();
+		expect(await db.$count(members, eq(members.userId, guest.userId))).toBe(1);
+	});
+
 	it('refuses an account that already belongs to a household', async () => {
 		const a = await openHousehold();
 		const b = await openHousehold();
