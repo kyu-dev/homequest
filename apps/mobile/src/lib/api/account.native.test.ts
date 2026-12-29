@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { secrets } = vi.hoisted(() => ({ secrets: new Map<string, string>() }));
 
-vi.mock('#lib/native/platform.ts', () => ({ isNative: true, readPlatform: () => 'ios' }));
+vi.mock('#lib/native/platform.ts', () => ({ isNative: true }));
 vi.mock('#lib/native/storage.ts', () => ({
 	readSecret: async (key: string) => secrets.get(key) ?? null,
 	writeSecret: async (key: string, value: string) => {

@@ -1,5 +1,4 @@
 import type { MascotName } from '@homequest/domain';
-import type { Platform } from '#lib/native/platform.ts';
 
 declare global {
 	interface ImportMetaEnv {
@@ -9,7 +8,6 @@ declare global {
 	namespace App {
 		interface PageData {
 			mascot: MascotName;
-			platform: Platform;
 		}
 		interface Error {
 			message: string;
