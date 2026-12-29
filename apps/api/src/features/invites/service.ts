@@ -53,7 +53,6 @@ export async function describeInvite(db: Db, token: string, access: Access | nul
 		memberMascot: member.mascot,
 		householdName: household.name,
 		creatorName: creator.id === member.id ? null : creator.name,
-		isClaimed: member.userId !== null,
 		alreadyYours: access?.member?.id === member.id,
 		connectedAs: access?.member && access.member.id !== member.id ? access.member.name : null
 	};

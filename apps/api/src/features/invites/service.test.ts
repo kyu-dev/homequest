@@ -38,8 +38,7 @@ describe('creating an invite', () => {
 		expect(await describeInvite(token)).toMatchObject({
 			memberName: 'Lou',
 			householdName: 'La cabane',
-			creatorName: 'Alex',
-			isClaimed: false
+			creatorName: 'Alex'
 		});
 	});
 

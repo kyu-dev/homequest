@@ -61,17 +61,6 @@
 			<Button href="/">Retour à l’accueil</Button>
 		</EmptyState>
 	</main>
-{:else if invite.isClaimed}
-	<main class="alone">
-		<EmptyState
-			mascot={data.mascot}
-			mood="nudge"
-			title="Ce lien a déjà servi"
-			text="{invite.memberName} a déjà rejoint le foyer. Connecte-toi avec ton e-mail et ton mot de passe."
-		>
-			<Button href="/welcome">Me connecter</Button>
-		</EmptyState>
-	</main>
 {:else}
 	<main data-mascot={myMascot}>
 		<div class="scene">
