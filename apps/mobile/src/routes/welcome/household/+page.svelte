@@ -2,10 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { inviteTokenFrom, MAX_MEMBERS, type MascotName } from '@homequest/domain';
 	import { createHousehold } from '#lib/api/account.ts';
-	import Mascot from '#lib/brand/mascots/Mascot.svelte';
-	import { findMascot } from '#lib/brand/roster.ts';
+	import FormIntro from '#lib/components/FormIntro.svelte';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
-	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -20,8 +18,6 @@
 	let others = $state([{ key: 0, name: '' }]);
 	let code = $state('');
 	let codeError = $state<string | null>(null);
-
-	const mascot = $derived(findMascot(myMascot));
 
 	async function openHousehold(form: FormData) {
 		await createHousehold({
@@ -48,18 +44,15 @@
 </svelte:head>
 
 <main class="app-screen form" data-mascot={myMascot}>
-	<header>
-		<IconButton glyph="back" label="Retour" onclick={() => (step = 'create')} />
-		<h1 class="page-title">{step === 'create' ? 'Notre foyer' : 'Rejoindre un foyer'}</h1>
-	</header>
-	<div class="guide">
-		<Mascot name={mascot.name} size={104} />
-		<Bubble>
-			{step === 'create'
-				? 'Un nom de maison, ta mascotte, et c’est parti.'
-				: 'Colle le code ou le lien que ton foyer t’a envoyé.'}
-		</Bubble>
-	</div>
+	<FormIntro
+		title={step === 'create' ? 'Notre foyer' : 'Rejoindre un foyer'}
+		mascot={myMascot}
+		onback={() => (step = 'create')}
+	>
+		{step === 'create'
+			? 'Un nom de maison, ta mascotte, et c’est parti.'
+			: 'Colle le code ou le lien que ton foyer t’a envoyé.'}
+	</FormIntro>
 
 	{#if step === 'create'}
 		<SubmitForm label="Ouvrir la maison" onsubmit={openHousehold}>
@@ -124,19 +117,6 @@
 		color: var(--ink);
 		margin: 0 auto;
 		padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
-	}
-
-	header {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-	}
-
-	.guide {
-		display: grid;
-		grid-template-columns: 104px minmax(0, 1fr);
-		align-items: center;
-		gap: 14px;
 	}
 
 	.other {
