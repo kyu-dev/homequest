@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
 	householdInput,
-	questInput,
 	recurrenceInput,
 	rewardInput,
 	signInInput,
@@ -81,15 +80,11 @@ describe('recurrenceInput', () => {
 	});
 });
 
-describe('rewards and quests', () => {
-	it('refuses a free reward but allows a quest without bonus', () => {
+describe('rewardInput', () => {
+	it('refuses a free reward', () => {
 		expect(firstError(rewardInput, { title: 'Pizza', icon: 'pizza', costPoints: 0 })).toBe(
 			'Coût : nombre entre 1 et 100000.'
 		);
-		expect(questInput.parse({ title: 'Lessives', icon: '', targetCount: 5, bonusPoints: 0 })).toMatchObject({
-			icon: 'trophy',
-			description: ''
-		});
 	});
 });
 

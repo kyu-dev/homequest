@@ -1,8 +1,9 @@
 import { and, desc, eq, exists, gte, isNull, sql } from 'drizzle-orm';
-import { canUndo, nextDueAfterCompletion, todayIn } from '@homequest/domain';
+import { canUndo, countsForQuest, nextDueAfterCompletion, todayIn } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
 import { changePotBalance } from '../../lib/db/pot.ts';
+import { bonusLostWithout, findOpenQuest, reopenQuestWithout, winQuest } from '../../lib/db/quests.ts';
 import { households, taskCompletions, tasks, type Household, type Member } from '../../lib/db/schema.ts';
 import { refreshStreak } from './streak.ts';
 import { toRecurrence } from './task-card.ts';
@@ -26,7 +27,10 @@ export async function completeTask(db: Db, household: Household, member: Member,
 	const { taskId, seenCompletionId, seenDueOn } = request;
 	const task = await requireTask(db, household.id, taskId);
 	const today = todayIn(household.timezone);
-	const now = Date.now();
+	const now = new Date();
+	const quest = await findOpenQuest(db, household.id, now);
+	const questId = quest && countsForQuest(quest, task, today) ? quest.id : null;
+	const { creditBonus, markWon } = winQuest(db, household.id, questId, now);
 	const { title, points } = task;
 	const nextDueOn = nextDueAfterCompletion(toRecurrence(task), today);
 	const completionId = crypto.randomUUID();
@@ -34,12 +38,13 @@ export async function completeTask(db: Db, household: Household, member: Member,
 		db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, completionId))
 	);
 
-	const [inserted] = await db.batch([
+	const [inserted, , , , wonQuests] = await db.batch([
 		insertCompletion(db, {
 			taskId: task.id,
 			memberId: member.id,
 			completionId,
 			points,
+			questId,
 			today,
 			now,
 			seenCompletionId,
@@ -49,16 +54,18 @@ export async function completeTask(db: Db, household: Household, member: Member,
 			.update(tasks)
 			.set({ ...(nextDueOn ? { nextDueOn } : { active: false }), skippedFromOn: null, skippedAt: null })
 			.where(and(eq(tasks.id, task.id), recorded)),
-		changePotBalance(db, household.id, points, recorded)
+		changePotBalance(db, household.id, points, recorded),
+		creditBonus,
+		markWon
 	]);
 
 	await refreshStreak(db, household.id);
-	if (inserted.length > 0) return { completionId, title, points, credited: true };
+	if (inserted.length > 0) return { completionId, title, points, credited: true, wonQuest: wonQuests[0] ?? null };
 
 	const latest = await findLatestCompletion(db, task.id);
 	if (!latest || latest.id === seenCompletionId)
 		throw new HTTPException(409, { message: 'Cette tâche n’est plus disponible.' });
-	return { completionId: latest.id, title, points: latest.pointsAwarded, credited: false };
+	return { completionId: latest.id, title, points: latest.pointsAwarded, credited: false, wonQuest: null };
 }
 
 function insertCompletion(
@@ -68,13 +75,14 @@ function insertCompletion(
 		memberId: string;
 		completionId: string;
 		points: number;
+		questId: string | null;
 		today: string;
-		now: number;
+		now: Date;
 		seenCompletionId: string | null;
 		seenDueOn?: string | undefined;
 	}
 ) {
-	const { taskId, memberId, completionId, points, today, now, seenCompletionId, seenDueOn } = source;
+	const { taskId, memberId, completionId, points, questId, today, now, seenCompletionId, seenDueOn } = source;
 	return db
 		.insert(taskCompletions)
 		.select(
@@ -88,7 +96,8 @@ function insertCompletion(
 					shared: sql<boolean>`${tasks.shared}`.as('shared'),
 					completedOn: sql<string>`${today}`.as('completed_on'),
 					previousDueOn: sql<string>`${tasks.nextDueOn}`.as('previous_due_on'),
-					completedAt: sql<Date>`${now}`.as('completed_at')
+					questId: sql<string | null>`${questId}`.as('quest_id'),
+					completedAt: sql<Date>`${now.getTime()}`.as('completed_at')
 				})
 				.from(tasks)
 				.where(
@@ -144,7 +153,8 @@ async function removeCompletion(db: Db, household: Household, completion: TaskCo
 			.where(and(eq(tasks.id, completion.taskId), sql`${lastCompletionId} is ${completion.id}`))
 	);
 	const potBalance = sql<number>`(select ${households.pointsBalance} from ${households} where ${households.id} = ${household.id})`;
-	const enoughPoints = gte(potBalance, completion.pointsAwarded);
+	const creditedWithout = (id: string) =>
+		sql<number>`${completion.pointsAwarded} + ${bonusLostWithout(completion.questId, id)}`;
 	const marked = exists(
 		db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, undoId))
 	);
@@ -158,11 +168,12 @@ async function removeCompletion(db: Db, household: Household, completion: TaskCo
 					eq(taskCompletions.id, completion.id),
 					eq(taskCompletions.householdId, household.id),
 					isLatest,
-					enoughPoints
+					gte(potBalance, creditedWithout(completion.id))
 				)
 			)
 			.returning({ id: taskCompletions.id }),
-		changePotBalance(db, household.id, -completion.pointsAwarded, marked),
+		changePotBalance(db, household.id, sql`-(${creditedWithout(undoId)})`, marked),
+		reopenQuestWithout(db, completion.questId, undoId),
 		db
 			.update(tasks)
 			.set({ nextDueOn: completion.previousDueOn, active: true, skippedFromOn: null, skippedAt: null })

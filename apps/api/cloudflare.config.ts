@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, triggers } from 'cf/config';
 
 const environments = {
 	production: {
@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
 			compatibilityFlags: ['nodejs_compat'],
 			workersDev: true,
 			previewUrls: false,
+			triggers: [triggers.scheduled({ schedule: '*/15 * * * *' })],
 			env: {
 				DB: bindings.d1({ name: environment.databaseName, id: environment.databaseId }),
 				BETTER_AUTH_URL: bindings.text(environment.url),

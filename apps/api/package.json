@@ -15,6 +15,7 @@
 		"preview": "vite preview",
 		"typecheck": "tsc && tsc -p tsconfig.node.json",
 		"test": "vitest run",
+		"quest:now": "node scripts/start-quest.ts",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:local": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71 --local",
 		"db:migrate:remote": "cf d1 migrations apply 88c06f36-e0d2-4031-91db-3120289f7a71",

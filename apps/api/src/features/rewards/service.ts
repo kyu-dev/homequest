@@ -5,7 +5,6 @@ import type { Db } from '../../lib/db/index.ts';
 import { changePotBalance } from '../../lib/db/pot.ts';
 import {
 	households,
-	quests,
 	rewardRedemptions,
 	rewards,
 	taskCompletions,
@@ -13,8 +12,6 @@ import {
 	type Member,
 	type Reward
 } from '../../lib/db/schema.ts';
-
-const COMPLETED_QUESTS_SHOWN = 10;
 
 const rewardNotFound = () => new HTTPException(404, { message: 'Récompense introuvable.' });
 
@@ -57,22 +54,6 @@ async function readWeek(db: Db, household: Household) {
 	};
 }
 
-const questsWithStatus = (householdId: string, status: 'active' | 'completed') =>
-	and(eq(quests.householdId, householdId), eq(quests.status, status));
-
-function readActiveQuests(db: Db, householdId: string) {
-	return db.select().from(quests).where(questsWithStatus(householdId, 'active')).orderBy(asc(quests.createdAt));
-}
-
-function readCompletedQuests(db: Db, householdId: string) {
-	return db
-		.select()
-		.from(quests)
-		.where(questsWithStatus(householdId, 'completed'))
-		.orderBy(desc(quests.completedAt))
-		.limit(COMPLETED_QUESTS_SHOWN);
-}
-
 async function readRewards(db: Db, householdId: string) {
 	const rows = await db
 		.select({ reward: rewards, lastRedemptionId })
@@ -83,13 +64,8 @@ async function readRewards(db: Db, householdId: string) {
 }
 
 export async function readPotView(db: Db, household: Household) {
-	const [rewardList, activeQuests, completedQuests, week] = await Promise.all([
-		readRewards(db, household.id),
-		readActiveQuests(db, household.id),
-		readCompletedQuests(db, household.id),
-		readWeek(db, household)
-	]);
-	return { rewards: rewardList, activeQuests, completedQuests, week };
+	const [rewardList, week] = await Promise.all([readRewards(db, household.id), readWeek(db, household)]);
+	return { rewards: rewardList, week };
 }
 
 export async function readPinnedReward(db: Db, householdId: string) {

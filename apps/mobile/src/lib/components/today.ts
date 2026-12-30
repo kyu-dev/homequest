@@ -12,6 +12,19 @@ export type PlannedTask = {
 	shared: boolean;
 	lastCompletionId: string | null;
 	points: number;
+	inQuest: boolean;
+};
+
+export type Quest = {
+	id: string;
+	title: string;
+	icon: ItemIconName;
+	goal: string;
+	targetCount: number;
+	doneCount: number;
+	bonusPoints: number;
+	endsAt: string;
+	won: boolean;
 };
 
 export type Completion = {

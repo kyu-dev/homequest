@@ -1,21 +1,20 @@
 <script lang="ts">
 	import { findMascot } from '#lib/brand/roster.ts';
 	import AppHeader from '#lib/components/AppHeader.svelte';
+	import { createCelebration } from '#lib/components/celebration.svelte.ts';
 	import CelebrationOverlay from '#lib/components/CelebrationOverlay.svelte';
 	import { createPotActions } from '#lib/components/pot-actions.svelte.ts';
 	import PotReward from '#lib/components/PotReward.svelte';
-	import QuestSection from '#lib/components/QuestSection.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
-	import Pill from '#lib/ui/Pill.svelte';
 	import StreakWeek from '#lib/ui/StreakWeek.svelte';
-	import Tile from '#lib/ui/Tile.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const pot = createPotActions();
+	const celebration = createCelebration();
+	const pot = createPotActions(celebration);
 
 	const mascot = $derived(findMascot(data.mascot));
 	const balance = $derived(data.household.pointsBalance);
@@ -31,7 +30,8 @@
 	<div class="columns">
 		<div class="column">
 			<StreakWeek count={data.household.streak} done={data.week.done} today={data.week.today} />
-
+		</div>
+		<div class="column">
 			{#if pot.failure}<Notice>{pot.failure}</Notice>{/if}
 
 			<section class="stack">
@@ -61,57 +61,7 @@
 				{/each}
 			</section>
 		</div>
-		<div class="column">
-			<QuestSection
-				quests={data.activeQuests}
-				mascot={mascot.name}
-				pendingId={pot.pendingId}
-				onadvance={pot.advance.run}
-				onremove={pot.removeQuest.run}
-			/>
-
-			{#if data.completedQuests.length > 0}
-				<section class="stack">
-					<h2 class="section-title">Quêtes réussies</h2>
-					<ul class="won">
-						{#each data.completedQuests as quest (quest.id)}
-							<li>
-								<Tile object={quest.icon} size={42} tone="hero" />
-								<b>{quest.title}</b>
-								<Pill size="s" tone="spark" object="spark">+{quest.bonusPoints}</Pill>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/if}
-		</div>
 	</div>
 </div>
 
-<CelebrationOverlay win={pot.win} {mascot} {balance} onclose={pot.dismissWin} />
-
-<style>
-	.won {
-		display: grid;
-		gap: 12px;
-		padding: 14px;
-		border-radius: var(--radius-l);
-		background: var(--sunken);
-	}
-
-	.won li {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-width: 0;
-	}
-
-	.won b {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		font: 700 1rem/1.2 var(--type-display);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-</style>
+<CelebrationOverlay win={celebration.win} {mascot} {balance} onclose={celebration.dismiss} />

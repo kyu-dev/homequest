@@ -43,6 +43,7 @@
 		{late}
 		object={task.icon}
 		points={task.points}
+		inQuest={task.inQuest}
 		done={pending}
 		onopen={() => onmenu(task)}
 	>

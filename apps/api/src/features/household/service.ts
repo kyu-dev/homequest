@@ -64,6 +64,7 @@ export async function readHousehold(db: Db, household: Household, member: Member
 			name: household.name,
 			timezone: household.timezone,
 			pointsBalance: household.pointsBalance,
+			questPace: household.questPace,
 			streak: effectiveStreak({ count: household.streakCount, lastDay: household.lastActivityDate }, today)
 		},
 		today,

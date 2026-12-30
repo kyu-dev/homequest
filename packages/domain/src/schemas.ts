@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ROOMS } from './catalog.ts';
 import { isIsoDate } from './calendar.ts';
 import { isValidTimezone } from './timezone.ts';
+import { questPaces } from './quest-schedule.ts';
 import { isEffortPoints } from './effort.ts';
 import { isIcon, type ObjectName } from './icons.ts';
 import { mascotNames } from './mascots.ts';
@@ -105,15 +106,7 @@ export const rewardInput = z.object({
 export const rewardPinInput = z.object({ pinned: z.boolean() });
 export const redemptionInput = z.object({ lastRedemptionId: z.uuid('Identifiant invalide.').nullable() });
 
-export const questInput = z.object({
-	title: text('Titre', 60),
-	description: optionalText('Description', 200),
-	icon: icon('trophy'),
-	targetCount: whole('Objectif', 1, 1000),
-	bonusPoints: whole('Bonus', 0, 10_000)
-});
-
-export const questStepInput = z.object({ currentCount: whole('Avancement', 0, 1000) });
+export const questPaceInput = z.object({ pace: z.enum(questPaces, 'Choisis un rythme de quêtes.') });
 
 export const newMemberInput = z.object({ name: text('Prénom', MAX_NAME_LENGTH) });
 export const mascotInput = z.object({ mascot });
@@ -145,7 +138,6 @@ export type TaskInput = z.output<typeof taskInput>;
 export type SkipInput = z.output<typeof skipInput>;
 export type TaskUpdateInput = z.output<typeof taskUpdateInput>;
 export type RewardInput = z.output<typeof rewardInput>;
-export type QuestInput = z.output<typeof questInput>;
 export type ProfileInput = z.output<typeof profileInput>;
 export type JoinProfileInput = z.output<typeof joinProfileInput>;
 export type HouseholdInput = z.output<typeof householdInput>;

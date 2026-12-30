@@ -6,6 +6,7 @@
 	import { createAction } from '#lib/api/action.svelte.ts';
 	import AppIcon from '#lib/brand/AppIcon.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
+	import QuestPaceSetting from '#lib/components/QuestPaceSetting.svelte';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -101,25 +102,28 @@
 			</LinkCard>
 		</section>
 
-		<section class="column stack">
-			<h2 class="section-title">Avec toi</h2>
-			{#each others as member (member.id)}
-				<LinkCard href="/members/{member.id}" title={member.name} detail={describeAccess(member)}>
-					{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
-				</LinkCard>
-			{/each}
+		<div class="column">
+			<section class="stack">
+				<h2 class="section-title">Avec toi</h2>
+				{#each others as member (member.id)}
+					<LinkCard href="/members/{member.id}" title={member.name} detail={describeAccess(member)}>
+						{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
+					</LinkCard>
+				{/each}
 
-			{#if adding}
-				<div class="member editor">
-					<SubmitForm label="Ajouter au foyer" size="m" onsubmit={addMember}>
-						<Field label="Prénom" name="name" maxlength={30} required hint="Tu lui enverras un lien juste après." />
-					</SubmitForm>
-					<Button variant="ghost" block onclick={() => (adding = false)}>Annuler</Button>
-				</div>
-			{:else if data.members.length < MAX_MEMBERS}
-				<Button variant="secondary" glyph="plus" block onclick={() => (adding = true)}>Ajouter quelqu’un</Button>
-			{/if}
-		</section>
+				{#if adding}
+					<div class="member editor">
+						<SubmitForm label="Ajouter au foyer" size="m" onsubmit={addMember}>
+							<Field label="Prénom" name="name" maxlength={30} required hint="Tu lui enverras un lien juste après." />
+						</SubmitForm>
+						<Button variant="ghost" block onclick={() => (adding = false)}>Annuler</Button>
+					</div>
+				{:else if data.members.length < MAX_MEMBERS}
+					<Button variant="secondary" glyph="plus" block onclick={() => (adding = true)}>Ajouter quelqu’un</Button>
+				{/if}
+			</section>
+			<QuestPaceSetting pace={data.household.questPace} />
+		</div>
 	</div>
 
 	{#if disconnect.error}<Notice>{disconnect.error}</Notice>{/if}

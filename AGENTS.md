@@ -1,6 +1,6 @@
 # HomeQuest
 
-HomeQuest is a gamified task manager that a couple shares to run their home: chores and cooperative quests fill a common pot of points, keep a streak alive and unlock the rewards they create together. One Svelte app ships to the App Store and Google Play with Capacitor, and to the web from the same Cloudflare Worker as the API.
+HomeQuest is a gamified task manager that a couple shares to run their home: chores and surprise quests fill a common pot of points, keep a streak alive and unlock the rewards they create together. One Svelte app ships to the App Store and Google Play with Capacitor, and to the web from the same Cloudflare Worker as the API.
 
 pnpm workspace, TypeScript strict. Before working in a package, read its own file as well as this one:
 
@@ -16,6 +16,7 @@ Run them from the root.
 - `pnpm verify`: format check, lint, types, boundaries and every unit and API test, as in CI
 - `pnpm test:e2e`: build, then the end-to-end journeys in Chromium, also run in CI before a deployment
 - `pnpm build`: build the app, then the Worker that serves it
+- `pnpm quest:now`: start a surprise quest in every household of the running `pnpm dev`
 - `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm arch:check`, `pnpm test`: one step at a time
 - `pnpm --filter @homequest/<domain|api|mobile> test`: tests of one package
 

@@ -3,7 +3,7 @@
 	import type { RosterEntry } from '#lib/brand/roster.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Celebration from '#lib/ui/Celebration.svelte';
-	import type { Win } from './pot-actions.svelte.ts';
+	import type { Win } from './celebration.svelte.ts';
 
 	let {
 		win,

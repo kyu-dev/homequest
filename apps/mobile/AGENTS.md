@@ -52,6 +52,12 @@ Run them from the root.
 - Pointer events only, no dependency. `touch-action: pan-y` leaves vertical scrolling to the browser, and `ui/swipe.ts` (`decideAxis`, `pull`, `settle`) only locks a clearly horizontal move, so a scroll never swipes. `ui/swipe-gesture.svelte.ts` follows one press from start to end: swipe, long press, and the click to swallow right after either.
 - Nothing is swipe-only: the sheet (skip, share, open the task) is the main path and the swipes are shortcuts. The row is a real button for keyboards and assistive tech, and a long press or right click opens the same sheet.
 
+## Surprise quests
+
+- The home shows the open quest above the tasks (`SurpriseQuest`): goal, bonus, progress and time left, then "Quête réussie" until its end. Tasks that count carry a "Quête" pill.
+- Quests advance only by ticking tasks. Winning opens the `CelebrationOverlay`, also used for rewards.
+- "Quêtes surprises" in Foyer sets how many come each week. Planned quests are never sent to the app.
+
 ## Journal
 
 The weekly card has a segmented switch between "Tâches faites" and "Points gagnés" per member, bars sorted from the biggest contributor down (ties by name). Display only: both figures come from `weekly.byMember`, computed from `task_completions`.

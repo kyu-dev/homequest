@@ -3,18 +3,29 @@ import { formatDueLabel } from '@homequest/domain';
 import { createAction } from '#lib/api/action.svelte.ts';
 import { api, send } from '#lib/api/client.ts';
 import { tapFeedback } from '#lib/native/haptics.ts';
+import type { Celebration } from './celebration.svelte.ts';
 import type { Cheer } from './cheer.svelte.ts';
 import type { PlannedTask } from './today.ts';
 import type { UndoToast } from './undo-toast.svelte.ts';
 
-export function createTaskGestures({ today, toast, cheer }: { today: () => string; toast: UndoToast; cheer: Cheer }) {
+export function createTaskGestures({
+	today,
+	toast,
+	cheer,
+	celebration
+}: {
+	today: () => string;
+	toast: UndoToast;
+	cheer: Cheer;
+	celebration: Celebration;
+}) {
 	let pendingId = $state<string | null>(null);
 
 	const complete = createAction(async (task: PlannedTask) => {
 		pendingId = task.id;
 		void tapFeedback();
 		try {
-			const { credited, completionId, title, points } = await send(
+			const { credited, completionId, title, points, wonQuest } = await send(
 				api.tasks[':id'].complete.$post({
 					param: { id: task.id },
 					json: { lastCompletionId: task.lastCompletionId, seenDueOn: task.nextDueOn }
@@ -25,6 +36,7 @@ export function createTaskGestures({ today, toast, cheer }: { today: () => strin
 				cheer.start();
 				toast.show({ text: `${title}, +${points}`, undo: () => undo.run(completionId) });
 			}
+			if (wonQuest) celebration.start({ kind: 'quest', ...wonQuest });
 		} finally {
 			pendingId = null;
 		}

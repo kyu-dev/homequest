@@ -1,5 +1,20 @@
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import { DEFAULT_MASCOT, mascotNames, recurrenceTypes } from '@homequest/domain';
+import {
+	index,
+	integer,
+	primaryKey,
+	sqliteTable,
+	text,
+	uniqueIndex,
+	type AnySQLiteColumn
+} from 'drizzle-orm/sqlite-core';
+import {
+	DEFAULT_MASCOT,
+	DEFAULT_QUEST_PACE,
+	mascotNames,
+	questKinds,
+	questPaces,
+	recurrenceTypes
+} from '@homequest/domain';
 
 const id = () =>
 	text('id')
@@ -90,6 +105,8 @@ export const households = sqliteTable(
 		pointsBalance: integer('points_balance').notNull().default(0),
 		streakCount: integer('streak_count').notNull().default(0),
 		lastActivityDate: text('last_activity_date'),
+		questPace: text('quest_pace', { enum: questPaces }).notNull().default(DEFAULT_QUEST_PACE),
+		questsDrawnUntil: text('quests_drawn_until'),
 		createdAt: createdAt()
 	},
 	(table) => [uniqueIndex('households_name_key_idx').on(table.nameKey)]
@@ -188,13 +205,15 @@ export const taskCompletions = sqliteTable(
 		shared: integer('shared', { mode: 'boolean' }).notNull().default(false),
 		completedOn: text('completed_on').notNull(),
 		previousDueOn: text('previous_due_on').notNull(),
+		questId: text('quest_id').references((): AnySQLiteColumn => quests.id, { onDelete: 'set null' }),
 		completedAt: integer('completed_at', { mode: 'timestamp_ms' })
 			.notNull()
 			.$defaultFn(() => new Date())
 	},
 	(table) => [
 		index('task_completions_household_idx').on(table.householdId, table.completedAt),
-		index('task_completions_task_idx').on(table.taskId, table.completedAt)
+		index('task_completions_task_idx').on(table.taskId, table.completedAt),
+		index('task_completions_quest_idx').on(table.questId)
 	]
 );
 
@@ -224,11 +243,30 @@ export const quests = sqliteTable(
 		targetCount: integer('target_count').notNull(),
 		currentCount: integer('current_count').notNull().default(0),
 		bonusPoints: integer('bonus_points').notNull(),
+		kind: text('kind', { enum: questKinds }),
+		room: text('room'),
+		endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
 		status: text('status', { enum: questStatuses }).notNull().default('active'),
 		createdAt: createdAt(),
 		completedAt: integer('completed_at', { mode: 'timestamp_ms' })
 	},
 	(table) => [index('quests_household_idx').on(table.householdId, table.status)]
+);
+
+export const questSlots = sqliteTable(
+	'quest_slots',
+	{
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		day: text('day').notNull(),
+		startsAt: integer('starts_at', { mode: 'timestamp_ms' }).notNull(),
+		endsBy: integer('ends_by', { mode: 'timestamp_ms' }).notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.householdId, table.day] }),
+		index('quest_slots_start_idx').on(table.startsAt)
+	]
 );
 
 export const rewards = sqliteTable(

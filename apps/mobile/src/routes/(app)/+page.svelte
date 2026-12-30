@@ -7,9 +7,12 @@
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import AppHeader from '#lib/components/AppHeader.svelte';
+	import { createCelebration } from '#lib/components/celebration.svelte.ts';
+	import CelebrationOverlay from '#lib/components/CelebrationOverlay.svelte';
 	import { createCheer } from '#lib/components/cheer.svelte.ts';
 	import CompletedTaskRow from '#lib/components/CompletedTaskRow.svelte';
 	import PlannedTaskRow from '#lib/components/PlannedTaskRow.svelte';
+	import SurpriseQuest from '#lib/components/SurpriseQuest.svelte';
 	import TaskActionsSheet from '#lib/components/TaskActionsSheet.svelte';
 	import { createTaskGestures } from '#lib/components/task-gestures.svelte.ts';
 	import { mascotMood, todayHeadline, type PlannedTask } from '#lib/components/today.ts';
@@ -29,7 +32,8 @@
 
 	const toast = createUndoToast();
 	const cheer = createCheer();
-	const gestures = createTaskGestures({ today: () => data.today, toast, cheer });
+	const celebration = createCelebration();
+	const gestures = createTaskGestures({ today: () => data.today, toast, cheer, celebration });
 
 	let menuTask = $state<PlannedTask | null>(null);
 	let menuOpen = $state(false);
@@ -50,12 +54,12 @@
 		menuOpen = true;
 	}
 
-	async function refreshOnReturn() {
+	async function refreshWhenVisible() {
 		if (document.visibilityState === 'visible' && (await isServerUp())) await refreshAll();
 	}
 </script>
 
-<svelte:document onvisibilitychange={refreshOnReturn} />
+<svelte:document onvisibilitychange={refreshWhenVisible} />
 
 <svelte:head>
 	<title>Aujourd’hui · HomeQuest</title>
@@ -84,6 +88,10 @@
 				{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
 			</LinkCard>
 		{/each}
+
+		{#if data.quest}
+			<SurpriseQuest quest={data.quest} timezone={data.household.timezone} onend={refreshWhenVisible} />
+		{/if}
 
 		{#if nothingPlanned}
 			<EmptyState
@@ -166,6 +174,12 @@
 </div>
 
 <UndoToast toast={toast.current} mascot={mascot.name} />
+<CelebrationOverlay
+	win={celebration.win}
+	{mascot}
+	balance={data.household.pointsBalance}
+	onclose={celebration.dismiss}
+/>
 
 {#if menuTask}
 	{const task = $derived(menuTask)}

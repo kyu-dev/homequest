@@ -57,19 +57,6 @@ export const REWARD_ICONS: ObjectName[] = [
 	'spark'
 ];
 
-export const QUEST_ICONS: ObjectName[] = [
-	'trophy',
-	'flame',
-	'laundry',
-	'dishes',
-	'broom',
-	'trash',
-	'plant',
-	'house',
-	'heart',
-	'spark'
-];
-
 export type TaskSuggestion = { title: string; room: string; icon: ObjectName; points: number; recurrence: Recurrence };
 
 export const TASK_SUGGESTIONS: TaskSuggestion[] = [

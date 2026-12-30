@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	QUEST_ICONS,
-	REWARD_ICONS,
-	ROOM_ICONS,
-	ROOMS,
-	TASK_ICON_GROUPS,
-	TASK_ICONS,
-	TASK_SUGGESTIONS
-} from './catalog.ts';
+import { REWARD_ICONS, ROOM_ICONS, ROOMS, TASK_ICON_GROUPS, TASK_ICONS, TASK_SUGGESTIONS } from './catalog.ts';
 import { isIcon, objectNames } from './icons.ts';
 
 describe('the icon catalog', () => {
@@ -16,7 +8,7 @@ describe('the icon catalog', () => {
 	});
 
 	it('only offers known objects', () => {
-		const offered = [...TASK_ICONS, ...REWARD_ICONS, ...QUEST_ICONS, ...Object.values(ROOM_ICONS)];
+		const offered = [...TASK_ICONS, ...REWARD_ICONS, ...Object.values(ROOM_ICONS)];
 		for (const icon of offered) expect(objectNames).toContain(icon);
 	});
 

@@ -1,7 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { ItemIconName } from '../brand/icons/objects.ts';
-	import Button from './Button.svelte';
 	import Pill from './Pill.svelte';
 	import Progress from './Progress.svelte';
 	import Tile from './Tile.svelte';
@@ -9,80 +7,71 @@
 	let {
 		title,
 		object,
-		current,
+		goal,
+		done,
 		target,
 		bonus,
-		detail,
-		corner,
-		action,
-		onadvance
+		timeLeft,
+		won = false
 	}: {
 		title: string;
 		object: ItemIconName;
-		current: number;
+		goal: string;
+		done: number;
 		target: number;
 		bonus: number;
-		detail?: string;
-		corner?: Snippet;
-		action?: Snippet;
-		onadvance?: () => void;
+		timeLeft: string;
+		won?: boolean;
 	} = $props();
-
-	const complete = $derived(current >= target);
 </script>
 
-<article class={['quest', complete && 'complete']}>
+<article class={['quest', won && 'won']}>
 	<header>
-		<Tile {object} size={58} tone="hero" />
-		<div>
+		<Tile {object} size={54} tone={won ? 'spark' : 'hero'} />
+		<div class="body">
 			<h3>{title}</h3>
-			<p>{complete ? 'Quête accomplie, ensemble.' : `${current} sur ${target}`}</p>
+			<p>{won ? 'Quête réussie, ensemble.' : goal}</p>
 		</div>
-		<span class="side">
-			<Pill tone="spark" object="spark">+{bonus}</Pill>
-			{@render corner?.()}
-		</span>
+		<Pill tone="spark" object="spark">+{bonus}</Pill>
 	</header>
-	{#if detail}<p>{detail}</p>{/if}
-	<footer>
-		<Progress value={current} max={target} label="Avancement de la quête {title}" segmented={target <= 10} />
-		{#if action}
-			{@render action()}
-		{:else if complete}
-			<Button size="s" variant="spark" onclick={onadvance}>Encaisser</Button>
-		{:else}
-			<Button size="s" glyph="plus" onclick={onadvance}>1</Button>
-		{/if}
-	</footer>
+	<Progress
+		value={done}
+		max={target}
+		tone={won ? 'spark' : 'hero'}
+		label="Avancement de la quête « {title} »"
+		segmented
+	/>
+	{#if !won}
+		<footer>
+			<span>{done} sur {target}</span>
+			<span>Encore {timeLeft}</span>
+		</footer>
+	{/if}
 </article>
 
 <style>
 	.quest {
 		display: grid;
-		gap: 16px;
-		padding: 16px;
-		border: 2px solid var(--line);
+		gap: 12px;
+		padding: 14px;
+		border: 2px solid var(--hero-line);
 		border-radius: var(--radius-l);
 		background: var(--surface);
 	}
 
-	header,
-	footer {
+	.won {
+		border-color: var(--spark);
+	}
+
+	header {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: 13px;
 	}
 
-	header > div {
+	.body {
 		flex: 1;
 		min-width: 0;
-	}
-
-	.side {
-		display: grid;
-		justify-items: end;
-		align-self: flex-start;
-		gap: 4px;
 	}
 
 	h3 {
@@ -93,13 +82,17 @@
 		text-wrap: balance;
 	}
 
-	p {
+	p,
+	footer {
 		margin: 0;
 		color: var(--ink-soft);
 		font: 600 0.9375rem/1.3 var(--type-body);
 	}
 
-	.complete {
-		border-color: var(--spark);
+	footer {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

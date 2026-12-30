@@ -16,6 +16,7 @@ it('shows the shared household to each member', async () => {
 		name: 'La cabane',
 		timezone: 'Europe/Paris',
 		pointsBalance: 42,
+		questPace: 'normal',
 		streak: 0
 	});
 	expect(view.member).toMatchObject({ id: sam.id, name: 'Sam' });

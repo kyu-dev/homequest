@@ -44,7 +44,6 @@
 	let days = $state([1, 4]);
 	let reminders = $state(true);
 	let tab = $state('today');
-	let laundry = $state(3);
 	let icon = $state<ItemIconName>('broom');
 	let avatar = $state<MascotName>('piou');
 	let sheetOpen = $state(false);
@@ -151,18 +150,20 @@
 {#snippet progress()}
 	<Progress value={5} max={8} label="Progression du jour" size="l" />
 	<Progress value={235} max={600} tone="spark" label="Progression de la cagnotte" />
-	<Progress value={laundry} max={5} segmented label="Progression de la quête" />
+	<Progress value={3} max={5} segmented label="Progression de la quête" />
 {/snippet}
 
 {#snippet quest()}
 	<QuestCard
-		title="5 lessives cette semaine"
-		object="laundry"
-		current={laundry}
-		target={5}
-		bonus={50}
-		onadvance={() => (laundry = laundry >= 5 ? 0 : laundry + 1)}
+		title="Opération cuisine"
+		object="pot"
+		goal="Cuisine : les 3 tâches avant 19:45"
+		done={1}
+		target={3}
+		bonus={20}
+		timeLeft="1 h 40"
 	/>
+	<QuestCard title="À nous deux" object="heart" goal="" done={2} target={2} bonus={15} timeLeft="" won />
 {/snippet}
 
 {#snippet rewards()}

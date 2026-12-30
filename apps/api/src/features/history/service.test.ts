@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { connect, dishes, openHousehold, type Client } from '../../../test/household.ts';
+import { startQuest } from '../../../test/quests.ts';
 
 const SUNDAY_NIGHT = new Date('2026-03-08T21:00:00Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,13 +40,10 @@ it('groups the journal by local day, latest first, and restarts the recap on Mon
 	});
 });
 
-it('adds quest bonuses to the week and rewards to the journal', async () => {
-	const { alex } = await openHousehold({ points: 40 });
+it('adds quest bonuses to the week and rewards to the journal, even for a quest from before the surprises', async () => {
+	const { id, alex } = await openHousehold({ points: 70 });
 	vi.setSystemTime(Date.now() + DAY_MS);
-	const quest = await (
-		await alex.client.api.rewards.quests.$post({ json: { title: 'Défi', icon: '', targetCount: 1, bonusPoints: 30 } })
-	).json();
-	await alex.client.api.rewards.quests[':id'].advance.$post({ param: { id: quest.id }, json: { currentCount: 0 } });
+	await startQuest(id, { kind: null, endsAt: null, bonusPoints: 30, status: 'completed', completedAt: new Date() });
 	vi.setSystemTime(Date.now() + 1000);
 	const reward = await (
 		await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 60 } })

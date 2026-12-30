@@ -22,7 +22,7 @@ Run them from the root.
 
 ## Structure
 
-- `src/index.ts` sends `/api/*` to `app.ts`, which mounts the features and exports `AppType`, and anything else to `website.ts`: the static app and the link preview of `/join/:token`.
+- `src/index.ts` runs the quest clock on the cron trigger, sends `/api/*` to `app.ts`, which mounts the features and exports `AppType`, and anything else to `website.ts`: the static app and the link preview of `/join/:token`.
 - A feature (`src/features/<name>/`) holds `routes.ts` (Zod validation and HTTP only) and `service.ts` (rules applied to the database). When it has several jobs, one module per job replaces `service.ts`, named after the job: `tasks/` has `tasks.ts`, `day-plan.ts`, `completions.ts`, `skips.ts` and `streak.ts`.
 - Each module has its test next to it (`<module>.test.ts`). Helpers shared by several test files live in `test/`.
 - A feature never imports from another one. Share through `packages/domain` or `src/lib`.
@@ -52,13 +52,14 @@ All tables are scoped by `household_id`, except the Better Auth tables (`user`, 
 | `session`            | Better Auth session: unique `token`, `expires_at`, `user_id`                                                                                                                                                                                                                                                                                              |
 | `account`            | Better Auth credential / OAuth link: `provider_id` (`credential` for email + password), `account_id`, `user_id`, `password` hash, OAuth tokens — ready for Apple / Google later                                                                                                                                                                           |
 | `verification`       | Better Auth verification tokens (email verification, password reset)                                                                                                                                                                                                                                                                                      |
-| `households`         | Name, unique `name_key` (household id, normalized name for legacy ones), `timezone`, `points_balance`, `streak_count`, `last_activity_date`. `passphrase_hash` is legacy, kept inert                                                                                                                                                                      |
+| `households`         | Name, unique `name_key` (household id, normalized name for legacy ones), `timezone`, `points_balance`, `streak_count`, `last_activity_date`, `quest_pace`, `quests_drawn_until` (last day of the week already drawn). `passphrase_hash` is legacy, kept inert                                                                                             |
 | `members`            | Profiles of a household: name, `mascot`, `color`, unique `user_id` linking the Better Auth account (null until claimed). `avatar_emoji` is unused since the mascots                                                                                                                                                                                       |
 | `invites`            | SHA-256 of a single-use token for one member, deleted when used                                                                                                                                                                                                                                                                                           |
 | `tasks`              | Title, room, emoji, points (fixed by the effort level: 5, 10, 20 or 30), `recurrence_type` (`once` \| `every_n_days` \| `weekly_days` \| `monthly`), `recurrence_interval`, `recurrence_days_json` (0 = Sunday … 6 = Saturday), `next_due_on`, `active`, `shared`, `skipped_from_on` + `skipped_at` (last skip, for its undo), `deleted_at` (soft delete) |
-| `task_completions`   | Who did what and when; `completed_on` (local day), `previous_due_on` (for undo) and `shared` (snapshot of the task when it was done)                                                                                                                                                                                                                      |
+| `task_completions`   | Who did what and when; `completed_on` (local day), `previous_due_on` (for undo) , `shared` (snapshot of the task when it was done) and `quest_id` (the quest it counted for)                                                                                                                                                                              |
 | `skip_days`          | `household_id` + `day` (composite key): local days on which a task of the household was skipped; neutral for the streak                                                                                                                                                                                                                                   |
-| `quests`             | Cooperative goals: `target_count`, `current_count`, `bonus_points`, `status` (`active` \| `completed`)                                                                                                                                                                                                                                                    |
+| `quests`             | Surprise quests: `kind`, optional `room`, `target_count`, `bonus_points`, `status` (`active` \| `completed`), `created_at` (start) and `ends_at`. `current_count` and `description` only serve the quests from before the surprises                                                                                                                       |
+| `quest_slots`        | `household_id` + `day` (composite key): quests planned and still secret, with `starts_at` and `ends_by`                                                                                                                                                                                                                                                   |
 | `rewards`            | Custom rewards with `cost_points`; at most one `pinned`, `deleted_at` (soft delete)                                                                                                                                                                                                                                                                       |
 | `reward_redemptions` | Unlocked rewards and points spent                                                                                                                                                                                                                                                                                                                         |
 
@@ -68,7 +69,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 
 ### One tap counts once
 
-- The app sends what it last saw, and nothing moves when someone else was faster: `lastCompletionId` to complete a task, `seenDueOn` to skip it, `lastRedemptionId` to redeem a reward, `currentCount` to advance a quest. A double tap, a network retry or two members tapping together count once.
+- The app sends what it last saw, and nothing moves when someone else was faster: `lastCompletionId` to complete a task, `seenDueOn` to skip it and `lastRedemptionId` to redeem a reward. A double tap, a network retry or two members tapping together count once.
 - Every movement of points is one D1 batch whose statements depend on the first one, never a read followed by a write.
 
 ### Completing a task
@@ -101,9 +102,20 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 - Editing a task without sending `shared` leaves it as it is, so an old client cannot unshare it.
 - Weekly figures split the points equally between the members (`creditShares`), odd points going to whoever ticked it, so the members add up to what the pot received. A member who left no longer counts.
 
-### Quests and rewards
+### Surprise quests
 
-- A quest advances one step at a time and credits its bonus at the last step, once.
+- A quest is a challenge for the whole household, with a time limit: a number of tasks (`count`), every task of a room (`room`), a task from each member with an account (`everyone`) or the overdue ones (`late`). One at a time, at most one a day.
+- `quest_pace` sets how many come each week: `off` (0), `calm` (2), `normal` (4, the default) or `full` (7). A change redraws the week from tomorrow. `off` also cancels the quest planned today, never the one in progress.
+- A cron trigger runs `quests/clock.ts` every 15 minutes. On the first run of a household's week it draws the days and times into `quest_slots`, spread over the week. No route ever returns them: they are the surprise.
+- Starts are drawn on a quarter of an hour, between 17:30 and 20:00 on weekdays and between 10:00 and 18:00 at the weekend, in the household timezone. A quest lasts 1 h 30 to 3 h and ends by 21:30.
+- At its time a quest starts only when at least two tasks are due and an hour is left. Otherwise it moves to a later free day of the week, or is dropped.
+- Each completion that counts stores `quest_id`: the task was due, existed when the quest started, and matches its room or lateness. Progress is counted from those rows, never stored. The same task, or the same member for `everyone`, counts once.
+- The completion that reaches the target credits the bonus (5 points, plus 5 per task) in its own batch, so it is given once. An unfinished quest costs nothing.
+- Undoing a completion takes the bonus back when the target is no longer reached, and reopens the quest until its end. It is refused when the pot no longer holds both.
+- Quests from before the surprises have no `kind`: they stay in the journal and never open again.
+
+### Rewards
+
 - A reward debits the pot only when it holds enough points, so the pot never goes negative.
 - At most one reward is pinned.
 

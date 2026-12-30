@@ -32,3 +32,10 @@ export function formatTime(date: Date, timezone: string): string {
 		timeZone: timezone
 	}).format(date);
 }
+
+export function formatTimeLeft(ms: number): string {
+	const minutes = Math.ceil(ms / 60_000);
+	if (minutes < 60) return `${Math.max(0, minutes)} min`;
+	const rest = minutes % 60;
+	return rest === 0 ? `${minutes / 60} h` : `${Math.floor(minutes / 60)} h ${String(rest).padStart(2, '0')}`;
+}

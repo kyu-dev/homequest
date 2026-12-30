@@ -11,6 +11,7 @@
 		object,
 		points,
 		late,
+		inQuest = false,
 		done = false,
 		control,
 		onopen,
@@ -21,6 +22,7 @@
 		object: ItemIconName;
 		points: number;
 		late?: string | undefined;
+		inQuest?: boolean;
 		done?: boolean;
 		control?: Snippet;
 		onopen?: () => void;
@@ -34,6 +36,7 @@
 		<h3>{title}</h3>
 		<div class="meta">
 			<Pill size="s" tone="spark" object="spark">{points}</Pill>
+			{#if inQuest && !done}<Pill size="s" tone="hero" object="trophy" title="Compte pour la quête">Quête</Pill>{/if}
 			{#if late && !done}<span class="late">{late}</span>{:else}<span>{detail}</span>{/if}
 		</div>
 	</div>
