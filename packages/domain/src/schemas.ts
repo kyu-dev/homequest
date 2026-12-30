@@ -99,7 +99,6 @@ export const rewardInput = z.object({
 });
 
 export const rewardPinInput = z.object({ pinned: z.boolean() });
-export const redemptionInput = z.object({ lastRedemptionId: z.uuid('Identifiant invalide.').nullable() });
 
 export const questPaceInput = z.object({ pace: z.enum(questPaces, 'Choisis un rythme de quêtes.') });
 

@@ -10,7 +10,6 @@
 		icon: ItemIconName;
 		costPoints: number;
 		pinned: boolean;
-		lastRedemptionId: string | null;
 	};
 
 	let {
@@ -25,7 +24,7 @@
 		balance: number;
 		redeeming?: boolean;
 		pinning?: boolean;
-		onredeem: (reward: { id: string; lastRedemptionId: string | null }) => void;
+		onredeem: (reward: { id: string }) => void;
 		onpin: (reward: { id: string; pinned: boolean }) => void;
 	} = $props();
 </script>

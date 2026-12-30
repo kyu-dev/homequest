@@ -43,7 +43,7 @@
 	bind:open={confirming}
 	mascot={data.mascot}
 	title="Supprimer « {data.reward.title} » ?"
-	text="Elle ne pourra plus être débloquée. Ses déblocages passés restent dans le journal."
+	text="Vos points ne bougent pas."
 >
 	{#if remove.error}<Notice>{remove.error}</Notice>{/if}
 	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>Supprimer</Button>

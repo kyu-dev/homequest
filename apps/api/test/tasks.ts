@@ -58,5 +58,4 @@ export async function addReward(client: Client, costPoints: number) {
 	return (await response.json()).id;
 }
 
-export const redeem = (client: Client, id: string, lastRedemptionId: string | null = null) =>
-	client.api.rewards[':id'].redeem.$post({ param: { id }, json: { lastRedemptionId } });
+export const redeem = (client: Client, id: string) => client.api.rewards[':id'].redeem.$post({ param: { id } });

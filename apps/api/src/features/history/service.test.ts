@@ -48,7 +48,7 @@ it('adds quest bonuses to the week and rewards to the journal, even for a quest 
 	const reward = await (
 		await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 60 } })
 	).json();
-	await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id }, json: { lastRedemptionId: null } });
+	await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id } });
 
 	const { days, weekly } = await readHistory(alex.client);
 

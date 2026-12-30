@@ -1,4 +1,4 @@
-import { idParam, redemptionInput, rewardInput, rewardPinInput } from '@homequest/domain';
+import { idParam, rewardInput, rewardPinInput } from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
 import { requireHousehold } from '../../middleware/access.ts';
@@ -37,13 +37,12 @@ export const rewardRoutes = new Hono<HouseholdEnv>()
 		await pinReward(c.get('db'), c.get('household').id, c.req.valid('param').id, pinned);
 		return c.json({ pinned });
 	})
-	.post('/:id/redeem', validate('param', idParam), validate('json', redemptionInput), async (c) =>
+	.post('/:id/redeem', validate('param', idParam), async (c) =>
 		c.json(
 			await redeemReward(c.get('db'), {
 				household: c.get('household'),
 				member: c.get('member'),
-				rewardId: c.req.valid('param').id,
-				seenRedemptionId: c.req.valid('json').lastRedemptionId
+				rewardId: c.req.valid('param').id
 			})
 		)
 	);

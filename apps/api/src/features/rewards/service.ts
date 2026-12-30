@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gte, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { addDays, daysBetween, startOfWeek, todayIn, type RewardInput } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
@@ -16,12 +16,6 @@ import {
 const rewardNotFound = () => new HTTPException(404, { message: 'Récompense introuvable.' });
 
 const liveReward = (householdId: string) => and(eq(rewards.householdId, householdId), isNull(rewards.deletedAt));
-
-const lastRedemptionId = sql<string | null>`(
-	select latest.id from ${rewardRedemptions} as latest
-	where latest.household_id = ${rewards}.household_id and latest.reward_id = ${rewards}.id
-	order by latest.redeemed_at desc, latest.rowid desc limit 1
-)`;
 
 async function requireReward(db: Db, householdId: string, rewardId: string): Promise<Reward> {
 	const reward = await db.query.rewards.findFirst({
@@ -55,11 +49,11 @@ async function readWeek(db: Db, household: Household) {
 
 async function readRewards(db: Db, householdId: string) {
 	const rows = await db
-		.select({ reward: rewards, lastRedemptionId })
+		.select()
 		.from(rewards)
 		.where(liveReward(householdId))
 		.orderBy(desc(rewards.pinned), asc(rewards.costPoints));
-	return rows.map((row) => ({ ...toReward(row.reward), lastRedemptionId: row.lastRedemptionId }));
+	return rows.map(toReward);
 }
 
 export async function readPotView(db: Db, household: Household) {
@@ -117,19 +111,18 @@ type RedemptionRequest = {
 	household: Household;
 	member: Member;
 	rewardId: string;
-	seenRedemptionId: string | null;
 };
 
 const redemptionSummary = ({ title, icon, costPoints }: Reward) => ({ title, icon, points: costPoints });
 
 async function recordRedemption(db: Db, reward: Reward, request: RedemptionRequest) {
-	const { household, member, seenRedemptionId } = request;
+	const { household, member } = request;
 	const id = crypto.randomUUID();
+	const redeemedAt = new Date();
 	const redemptionRecorded = exists(
 		db.select({ id: rewardRedemptions.id }).from(rewardRedemptions).where(eq(rewardRedemptions.id, id))
 	);
 	const enoughPoints = gte(households.pointsBalance, reward.costPoints);
-	const noNewerRedemption = sql`${lastRedemptionId} is ${seenRedemptionId}`;
 
 	const [inserted] = await db.batch([
 		db
@@ -142,31 +135,44 @@ async function recordRedemption(db: Db, reward: Reward, request: RedemptionReque
 						rewardId: sql<string>`${rewards.id}`.as('reward_id'),
 						memberId: sql<string>`${member.id}`.as('member_id'),
 						pointsSpent: sql<number>`${reward.costPoints}`.as('points_spent'),
-						redeemedAt: sql<Date>`${Date.now()}`.as('redeemed_at')
+						redeemedAt: sql<Date>`${redeemedAt.getTime()}`.as('redeemed_at')
 					})
 					.from(rewards)
 					.innerJoin(households, eq(households.id, rewards.householdId))
-					.where(and(liveReward(household.id), eq(rewards.id, reward.id), enoughPoints, noNewerRedemption))
+					.where(and(liveReward(household.id), eq(rewards.id, reward.id), enoughPoints))
 			)
 			.returning({ id: rewardRedemptions.id }),
-		changePotBalance(db, household.id, -reward.costPoints, redemptionRecorded)
+		changePotBalance(db, household.id, -reward.costPoints, redemptionRecorded),
+		db
+			.update(rewards)
+			.set({ deletedAt: redeemedAt, pinned: false })
+			.where(and(eq(rewards.id, reward.id), redemptionRecorded))
 	]);
 	return inserted.length > 0;
 }
 
-async function readLastRedemptionId(db: Db, rewardId: string) {
-	const [row] = await db.select({ id: lastRedemptionId }).from(rewards).where(eq(rewards.id, rewardId));
-	return row?.id ?? null;
+async function isUnlocked(db: Db, rewardId: string): Promise<boolean> {
+	const redemption = db
+		.select({ id: rewardRedemptions.id })
+		.from(rewardRedemptions)
+		.where(eq(rewardRedemptions.rewardId, rewardId));
+	const count = await db.$count(
+		rewards,
+		and(eq(rewards.id, rewardId), isNotNull(rewards.deletedAt), exists(redemption))
+	);
+	return count > 0;
 }
 
 export async function redeemReward(db: Db, request: RedemptionRequest) {
-	const { household, rewardId, seenRedemptionId } = request;
-	const reward = await requireReward(db, household.id, rewardId);
-	const debited = await recordRedemption(db, reward, request);
-	if (debited) return { ...redemptionSummary(reward), debited: true };
+	const { household, rewardId } = request;
+	const reward = await db.query.rewards.findFirst({
+		where: and(eq(rewards.id, rewardId), eq(rewards.householdId, household.id))
+	});
+	if (!reward) throw rewardNotFound();
 
-	const latestId = await readLastRedemptionId(db, reward.id);
-	if (!latestId || latestId === seenRedemptionId)
-		throw new HTTPException(409, { message: 'Pas encore assez de points dans la cagnotte.' });
-	return { ...redemptionSummary(reward), debited: false };
+	const debited = await recordRedemption(db, reward, request);
+	if (debited || (await isUnlocked(db, reward.id))) return { ...redemptionSummary(reward), debited };
+
+	await requireReward(db, household.id, reward.id);
+	throw new HTTPException(409, { message: 'Pas encore assez de points dans la cagnotte.' });
 }

@@ -1,7 +1,10 @@
 import { expect, test } from '../fixtures.ts';
 import { addTask, checkTask, expectPot, openTab } from '../support/flows.ts';
 
-test('unlocking a reward spends the pot and appears in the journal', async ({ page, household: _household }) => {
+test('unlocking a reward spends the pot, removes it and writes it in the journal', async ({
+	page,
+	household: _household
+}) => {
 	await addTask(page, 'Passer l’aspirateur');
 	await openTab(page, 'Accueil');
 	await checkTask(page, 'Passer l’aspirateur');
@@ -20,6 +23,7 @@ test('unlocking a reward spends the pot and appears in the journal', async ({ pa
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 
 	await expectPot(page, 0);
+	await expect(page.getByRole('heading', { name: 'Vous économisez pour quoi ?' })).toBeVisible();
 
 	await openTab(page, 'Journal');
 

@@ -69,7 +69,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 
 ### One tap counts once
 
-- The app sends what it last saw, and nothing moves when someone else was faster: `lastCompletionId` to complete a task, `seenDueOn` to skip it and `lastRedemptionId` to redeem a reward. A double tap, a network retry or two members tapping together count once.
+- The app sends what it last saw, and nothing moves when someone else was faster: `lastCompletionId` to complete a task and `seenDueOn` to skip it. A reward is redeemed once, so a repeated request changes nothing. A double tap, a network retry or two members tapping together count once.
 - Every movement of points is one D1 batch whose statements depend on the first one, never a read followed by a write.
 
 ### Completing a task
@@ -117,6 +117,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 ### Rewards
 
 - A reward debits the pot only when it holds enough points, so the pot never goes negative.
+- Unlocking a reward soft deletes it in the same batch: it leaves the lists and the pin, and stays in the journal.
 - At most one reward is pinned.
 
 ### Deleting

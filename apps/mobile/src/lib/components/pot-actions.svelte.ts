@@ -6,12 +6,10 @@ import type { Celebration } from './celebration.svelte.ts';
 export function createPotActions(celebration: Celebration) {
 	let pendingId = $state<string | null>(null);
 
-	const redeem = createAction(async ({ id, lastRedemptionId }: { id: string; lastRedemptionId: string | null }) => {
+	const redeem = createAction(async ({ id }: { id: string }) => {
 		pendingId = id;
 		try {
-			const { debited, ...reward } = await send(
-				api.rewards[':id'].redeem.$post({ param: { id }, json: { lastRedemptionId } })
-			);
+			const { debited, ...reward } = await send(api.rewards[':id'].redeem.$post({ param: { id } }));
 			await refreshAll();
 			if (debited) celebration.start({ kind: 'reward', ...reward });
 		} finally {

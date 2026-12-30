@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { connect, dishes, openHousehold, type Client } from '../../../test/household.ts';
+import { connect, db, dishes, openHousehold, type Client } from '../../../test/household.ts';
+import { rewardRedemptions } from '../../lib/db/schema.ts';
 
 const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
 
@@ -19,8 +20,7 @@ async function addReward(client: Client, changes: Partial<typeof pizza> = {}) {
 	return (await response.json()).id;
 }
 
-const redeem = (client: Client, id: string, lastRedemptionId: string | null = null) =>
-	client.api.rewards[':id'].redeem.$post({ param: { id }, json: { lastRedemptionId } });
+const redeem = (client: Client, id: string) => client.api.rewards[':id'].redeem.$post({ param: { id } });
 const pin = (client: Client, id: string, pinned: boolean) =>
 	client.api.rewards[':id'].pin.$put({ param: { id }, json: { pinned } });
 const readPinned = async (client: Client) => (await (await client.api.rewards.pinned.$get()).json()).reward;
@@ -36,7 +36,7 @@ describe('the pot view', () => {
 		const view = await readPotView(alex.client);
 
 		expect(Object.keys(view).sort()).toEqual(['rewards', 'week']);
-		expect(view.rewards).toEqual([{ id: rewardId, ...pizza, pinned: false, lastRedemptionId: null }]);
+		expect(view.rewards).toEqual([{ id: rewardId, ...pizza, pinned: false }]);
 		expect(view.week).toEqual({ done: [false, false, false, false, false, false, false], today: 1 });
 	});
 
@@ -69,7 +69,7 @@ describe('creating a reward', () => {
 
 		const id = await addReward(alex.client);
 
-		expect((await readPotView(alex.client)).rewards).toEqual([{ id, ...pizza, pinned: false, lastRedemptionId: null }]);
+		expect((await readPotView(alex.client)).rewards).toEqual([{ id, ...pizza, pinned: false }]);
 	});
 
 	it('refuses a free reward', async () => {
@@ -153,35 +153,36 @@ describe('unlocking a reward', () => {
 		expect(await readPot()).toBe(50);
 	});
 
-	it('can be unlocked again once the first time is seen', async () => {
-		const { alex, readPot } = await openHousehold({ points: 200 });
+	it('leaves the lists and the pin once unlocked', async () => {
+		const { alex } = await openHousehold({ points: 300 });
 		const id = await addReward(alex.client);
+		const otherId = await addReward(alex.client, { title: 'Massage' });
+		await pin(alex.client, id, true);
+
 		await redeem(alex.client, id);
 
-		const [seen] = (await readPotView(alex.client)).rewards;
-		expect(seen?.lastRedemptionId).toBeTypeOf('string');
-		expect(await (await redeem(alex.client, id, seen?.lastRedemptionId ?? null)).json()).toMatchObject({
-			debited: true
-		});
-		expect(await readPot()).toBe(0);
+		expect((await readPotView(alex.client)).rewards.map((reward) => reward.id)).toEqual([otherId]);
+		expect(await readPinned(alex.client)).toBeNull();
+		expect((await alex.client.api.rewards[':id'].$get({ param: { id } })).status).toBe(404);
 	});
 
-	it('spends once when a retry lands at the same millisecond as a newer unlock', async () => {
-		const { alex, readPot } = await openHousehold({ points: 200 });
+	it('stays in the lists when points are missing', async () => {
+		const { alex } = await openHousehold({ points: 99 });
 		const id = await addReward(alex.client);
+		await pin(alex.client, id, true);
+
 		await redeem(alex.client, id);
-		const [seen] = (await readPotView(alex.client)).rewards;
-		const seenId = seen?.lastRedemptionId ?? null;
 
-		const second = await (await redeem(alex.client, id, seenId)).json();
-		const [latest] = (await readPotView(alex.client)).rewards;
-		const stale = await (await redeem(alex.client, id, seenId)).json();
+		expect((await readPotView(alex.client)).rewards).toMatchObject([{ id, pinned: true }]);
+	});
 
-		expect(second.debited).toBe(true);
-		expect(latest?.lastRedemptionId).not.toBe(seenId);
-		expect(stale).toEqual({ ...second, debited: false });
-		expect(await readPot()).toBe(0);
-		expect(await readFeed(alex.client)).toHaveLength(2);
+	it('is refused without the points even when it was unlocked before unlocking removed it', async () => {
+		const { id: householdId, alex, readPot } = await openHousehold({ points: 99 });
+		const id = await addReward(alex.client);
+		await db.insert(rewardRedemptions).values({ householdId, rewardId: id, pointsSpent: 100 });
+
+		expect((await redeem(alex.client, id)).status).toBe(409);
+		expect(await readPot()).toBe(99);
 	});
 });
 
@@ -241,16 +242,15 @@ describe('editing and deleting a reward', () => {
 		).toBe(404);
 	});
 
-	it('refuses to unlock a deleted reward and keeps the journal of past unlocks', async () => {
+	it('refuses to unlock a deleted reward', async () => {
 		const { alex, readPot } = await openHousehold({ points: 300 });
 		const id = await addReward(alex.client);
-		await redeem(alex.client, id);
 		await alex.client.api.rewards[':id'].$delete({ param: { id } });
 
 		expect((await redeem(alex.client, id)).status).toBe(404);
 
-		expect(await readPot()).toBe(200);
-		expect(await readFeed(alex.client)).toMatchObject([{ kind: 'reward', title: 'Soirée pizza', points: -100 }]);
+		expect(await readPot()).toBe(300);
+		expect(await readFeed(alex.client)).toEqual([]);
 	});
 
 	it('spends nothing when the deletion lands at the same moment as the unlock', async () => {
@@ -290,6 +290,15 @@ describe('isolation between households', () => {
 		expect([await a.readPot(), await b.readPot()]).toEqual([500, 500]);
 	});
 
+	it('says nothing to household B about a reward household A unlocked', async () => {
+		const [a, b] = [await openHousehold({ points: 100 }), await openHousehold({ points: 100 })];
+		const rewardId = await addReward(a.alex.client);
+		await redeem(a.alex.client, rewardId);
+
+		expect((await redeem(b.alex.client, rewardId)).status).toBe(404);
+		expect(await b.readPot()).toBe(100);
+	});
+
 	it('does not leak a new reward of household B into household A', async () => {
 		const a = await openHousehold();
 		const b = await openHousehold();
@@ -326,10 +335,7 @@ describe('isolation between households', () => {
 			anonymous.api.rewards.pinned.$get(),
 			anonymous.api.rewards.$post({ json: pizza }),
 			anonymous.api.rewards[':id'].$get({ param: { id: crypto.randomUUID() } }),
-			anonymous.api.rewards[':id'].redeem.$post({
-				param: { id: crypto.randomUUID() },
-				json: { lastRedemptionId: null }
-			})
+			anonymous.api.rewards[':id'].redeem.$post({ param: { id: crypto.randomUUID() } })
 		]);
 
 		expect(attempts.map((response) => response.status)).toEqual([401, 401, 401, 401, 401]);
