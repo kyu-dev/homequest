@@ -70,9 +70,7 @@
 		width: 54px;
 		height: 36px;
 		border-radius: 14px;
-		transition:
-			background 180ms ease-out,
-			transform 320ms var(--spring);
+		transition: background 180ms ease-out;
 	}
 
 	.active {
@@ -81,7 +79,6 @@
 
 	.active span {
 		background: var(--hero-soft);
-		transform: translateY(-1px);
 	}
 
 	.item:focus-visible {

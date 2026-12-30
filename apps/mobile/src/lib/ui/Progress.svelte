@@ -68,7 +68,7 @@
 	.fill {
 		min-width: var(--height);
 		background: var(--bar);
-		transition: width 620ms var(--spring);
+		transition: width 620ms var(--settle);
 	}
 
 	.fill::after,

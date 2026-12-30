@@ -42,7 +42,7 @@
 		border-radius: 50%;
 		background: #fff;
 		box-shadow: 0 2px 0 rgb(0 0 0 / 0.16);
-		transition: transform 300ms var(--spring);
+		transition: transform 200ms var(--settle);
 	}
 
 	input:checked {
