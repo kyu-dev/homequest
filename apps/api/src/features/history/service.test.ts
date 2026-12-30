@@ -103,3 +103,20 @@ it('counts, per member, the tasks done and the points earned this week, from the
 	);
 	expect(weekly.pointsEarned).toBe(45);
 });
+
+it('names both members of a shared task and splits its points, the odd one to whoever ticked', async () => {
+	const { alex, sam } = await openHousehold();
+	const { id } = await (
+		await alex.client.api.tasks.$post({ json: { ...dishes, title: 'Vaisselle', points: 5, shared: true } })
+	).json();
+	await alex.client.api.tasks[':id'].complete.$post({ param: { id }, json: { lastCompletionId: null } });
+
+	const { days, weekly } = await readHistory(alex.client);
+
+	expect(days[0]?.events).toMatchObject([{ memberName: 'Alex', participantNames: ['Alex', 'Sam'], points: 5 }]);
+	expect(weekly.byMember).toEqual([
+		{ memberId: alex.id, tasksDone: 1, points: 3 },
+		{ memberId: sam.id, tasksDone: 1, points: 2 }
+	]);
+	expect(weekly.pointsEarned).toBe(5);
+});

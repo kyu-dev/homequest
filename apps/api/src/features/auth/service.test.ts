@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { app } from '../../app.ts';
 import { connect, fetchApi, ORIGIN } from '../../../test/household.ts';
+import { hideWebSecrets, withFrenchErrors } from './service.ts';
 
 const password = 'mot-de-passe-test';
 const uniqueEmail = (name: string) => `${name.toLowerCase()}-${crypto.randomUUID()}@homequest.test`;
@@ -8,6 +11,10 @@ let testIp = '';
 let ipSequence = 0;
 beforeEach(() => {
 	testIp = `10.0.0.${++ipSequence}`;
+});
+
+afterEach(() => {
+	vi.unstubAllEnvs();
 });
 
 const NATIVE_ORIGIN = 'capacitor://localhost';
@@ -161,5 +168,133 @@ describe('cross-origin protection', () => {
 		});
 		expect(reply.status).toBe(200);
 		expect(reply.headers.get('set-auth-token')).toBeTypeOf('string');
+	});
+});
+
+describe('auth failures beyond the known codes', () => {
+	it('answers the generic French message for an auth error it does not know', async () => {
+		const response = await post('/api/auth/sign-out', { callbackURL: 42 });
+		expect([response.status, await response.json()]).toEqual([
+			400,
+			{ error: 'Ça a coincé de notre côté. Réessaie dans un instant.' }
+		]);
+	});
+
+	it('refuses a sign-in from an untrusted origin', async () => {
+		const response = await post(
+			'/api/auth/sign-in/email',
+			{ email: uniqueEmail('Alex'), password },
+			{ Origin: 'https://evil.example' }
+		);
+		expect([response.status, await response.json()]).toEqual([
+			403,
+			{ error: 'Requête refusée. Réessaie depuis l’app.' }
+		]);
+	});
+
+	it('refuses a cross-site navigation login even from a trusted origin', async () => {
+		const response = await post(
+			'/api/auth/sign-in/email',
+			{ email: uniqueEmail('Alex'), password },
+			{
+				Origin: 'https://homequest.kyufondation.workers.dev',
+				'Sec-Fetch-Site': 'cross-site',
+				'Sec-Fetch-Mode': 'navigate'
+			}
+		);
+		expect([response.status, await response.json()]).toEqual([
+			403,
+			{ error: 'Requête refusée. Réessaie depuis l’app.' }
+		]);
+	});
+});
+
+describe('the auth secret', () => {
+	it('fails closed with the generic message when the secret is missing outside dev', async () => {
+		vi.stubEnv('DEV', false);
+
+		const response = await app.request(`${ORIGIN}/api/auth/get-session`, {}, { ...env, BETTER_AUTH_SECRET: '' });
+
+		expect([response.status, await response.json()]).toEqual([
+			500,
+			{ error: 'Ça a coincé de notre côté. Réessaie dans un instant.' }
+		]);
+	});
+
+	it('falls back to the dev secret when none is configured in dev', async () => {
+		const response = await app.request(`${ORIGIN}/api/auth/get-session`, {}, { ...env, BETTER_AUTH_SECRET: '' });
+		expect(response.status).toBe(200);
+	});
+});
+
+describe('withFrenchErrors', () => {
+	it('leaves a successful answer untouched', async () => {
+		const response = new Response(JSON.stringify({ user: { id: 'u' } }), {
+			status: 200,
+			headers: { 'Content-Type': 'application/json' }
+		});
+		expect(await withFrenchErrors(response)).toBe(response);
+	});
+
+	it('leaves a non-JSON error answer untouched', async () => {
+		const response = new Response('<html>oops</html>', { status: 500, headers: { 'Content-Type': 'text/html' } });
+		expect(await withFrenchErrors(response)).toBe(response);
+	});
+
+	it('answers the generic message when a JSON error body cannot be read', async () => {
+		const response = new Response('not json', { status: 400, headers: { 'Content-Type': 'application/json' } });
+		expect(await (await withFrenchErrors(response)).json()).toEqual({
+			error: 'Ça a coincé de notre côté. Réessaie dans un instant.'
+		});
+	});
+});
+
+describe('hideWebSecrets', () => {
+	it('removes the token header and filters it from the exposed headers, keeping the rest', async () => {
+		const response = new Response(JSON.stringify({ user: { id: 'u' } }), {
+			status: 200,
+			headers: {
+				'Content-Type': 'application/json',
+				'set-auth-token': 'secret-token',
+				'access-control-expose-headers': 'set-auth-token, X-Other',
+				'set-cookie': 'better-auth.session_token=abc; HttpOnly'
+			}
+		});
+
+		const hidden = await hideWebSecrets(response);
+
+		expect(hidden.headers.get('set-auth-token')).toBeNull();
+		expect(hidden.headers.get('access-control-expose-headers')).toBe('X-Other');
+		expect(hidden.headers.get('set-cookie')).toContain('session_token');
+		expect(await hidden.json()).toEqual({ user: { id: 'u' } });
+	});
+
+	it('drops the exposed-headers list when it only named the token', async () => {
+		const response = new Response(JSON.stringify({}), {
+			status: 200,
+			headers: { 'Content-Type': 'application/json', 'access-control-expose-headers': 'set-auth-token' }
+		});
+		expect((await hideWebSecrets(response)).headers.get('access-control-expose-headers')).toBeNull();
+	});
+
+	it('removes the token from the body and the session, keeping the rest', async () => {
+		const response = new Response(
+			JSON.stringify({ token: 't', session: { token: 's', user: { id: 'u' } }, user: { id: 'u' } }),
+			{ status: 200, headers: { 'Content-Type': 'application/json' } }
+		);
+		expect(await (await hideWebSecrets(response)).json()).toEqual({
+			session: { user: { id: 'u' } },
+			user: { id: 'u' }
+		});
+	});
+
+	it('leaves a non-JSON body untouched but still hides the token header', async () => {
+		const response = new Response('plain text', {
+			status: 200,
+			headers: { 'Content-Type': 'text/plain', 'set-auth-token': 'secret-token' }
+		});
+		const hidden = await hideWebSecrets(response);
+		expect(hidden.headers.get('set-auth-token')).toBeNull();
+		expect(await hidden.text()).toBe('plain text');
 	});
 });
