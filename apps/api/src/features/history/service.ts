@@ -26,11 +26,25 @@ type HistoryEvent = {
 	points: number;
 };
 
-export async function readHistory(db: Db, household: Household) {
-	const weekStart = startOfWeek(todayIn(household.timezone));
-	const dayOf = (date: Date) => todayIn(household.timezone, date);
+type Feed = {
+	completions: {
+		id: string;
+		at: Date;
+		points: number;
+		title: string;
+		icon: string;
+		shared: boolean;
+		multiplier: number;
+		memberName: string | null;
+	}[];
+	completedQuests: (typeof quests.$inferSelect)[];
+	redemptions: { id: string; at: Date; points: number; title: string; icon: string; memberName: string | null }[];
+	weekCompletions: { memberId: string | null; shared: boolean; points: number }[];
+	people: { id: string; name: string }[];
+};
 
-	const [completions, completedQuests, redemptions, weekRows, people] = await Promise.all([
+async function readFeed(db: Db, household: Household, weekStart: string): Promise<Feed> {
+	const [completions, completedQuests, redemptions, weekCompletions, people] = await Promise.all([
 		db
 			.select({
 				id: taskCompletions.id,
@@ -83,22 +97,25 @@ export async function readHistory(db: Db, household: Household) {
 			.where(eq(members.householdId, household.id))
 			.orderBy(asc(members.createdAt), asc(members.id))
 	]);
+	return { completions, completedQuests, redemptions, weekCompletions, people };
+}
 
-	const participantNames = people.map(({ name }) => name);
+function feedEvents(feed: Feed, timezone: string): HistoryEvent[] {
+	const participantNames = feed.people.map(({ name }) => name);
 	const events: HistoryEvent[] = [
-		...completions.map(({ shared, ...row }) => ({
+		...feed.completions.map(({ shared, ...row }) => ({
 			...row,
 			kind: 'task' as const,
-			day: dayOf(row.at),
+			day: todayIn(timezone, row.at),
 			participantNames: shared ? participantNames : row.memberName ? [row.memberName] : []
 		})),
-		...completedQuests.map((quest) => {
+		...feed.completedQuests.map((quest) => {
 			const at = quest.completedAt ?? quest.createdAt;
 			return {
 				id: quest.id,
 				kind: 'quest' as const,
 				at,
-				day: dayOf(at),
+				day: todayIn(timezone, at),
 				icon: quest.icon,
 				title: quest.title,
 				memberName: null,
@@ -107,32 +124,36 @@ export async function readHistory(db: Db, household: Household) {
 				points: quest.bonusPoints
 			};
 		}),
-		...redemptions.map((row) => ({
+		...feed.redemptions.map((row) => ({
 			...row,
 			kind: 'reward' as const,
-			day: dayOf(row.at),
+			day: todayIn(timezone, row.at),
 			participantNames: row.memberName ? [row.memberName] : [],
 			multiplier: 1,
 			points: -row.points
 		}))
-	]
-		.sort((a, b) => b.at.getTime() - a.at.getTime())
-		.slice(0, FEED_LIMIT);
+	];
+	return events.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, FEED_LIMIT);
+}
 
+function groupByDay(events: HistoryEvent[]): { day: string; events: HistoryEvent[] }[] {
 	const days: { day: string; events: HistoryEvent[] }[] = [];
 	for (const event of events) {
 		const last = days.at(-1);
 		if (last?.day === event.day) last.events.push(event);
 		else days.push({ day: event.day, events: [event] });
 	}
+	return days;
+}
 
-	const questBonus = completedQuests
-		.filter((quest) => quest.completedAt && dayOf(quest.completedAt) >= weekStart)
+function weeklyRecap(feed: Feed, weekStart: string, timezone: string) {
+	const questBonus = feed.completedQuests
+		.filter((quest) => quest.completedAt && todayIn(timezone, quest.completedAt) >= weekStart)
 		.reduce((total, quest) => total + quest.bonusPoints, 0);
 
+	const memberIds = feed.people.map(({ id }) => id);
 	const byMember = new Map<string | null, { memberId: string | null; tasksDone: number; points: number }>();
-	const memberIds = people.map(({ id }) => id);
-	for (const row of weekRows) {
+	for (const row of feed.weekCompletions) {
 		for (const { memberId, points } of creditShares(row, memberIds)) {
 			const entry = byMember.get(memberId) ?? { memberId, tasksDone: 0, points: 0 };
 			entry.tasksDone += 1;
@@ -142,11 +163,17 @@ export async function readHistory(db: Db, household: Household) {
 	}
 
 	return {
-		days,
-		weekly: {
-			byMember: [...byMember.values()],
-			tasksDone: weekRows.length,
-			pointsEarned: weekRows.reduce((total, row) => total + row.points, questBonus)
-		}
+		byMember: [...byMember.values()],
+		tasksDone: feed.weekCompletions.length,
+		pointsEarned: feed.weekCompletions.reduce((total, row) => total + row.points, questBonus)
+	};
+}
+
+export async function readHistory(db: Db, household: Household) {
+	const weekStart = startOfWeek(todayIn(household.timezone));
+	const feed = await readFeed(db, household, weekStart);
+	return {
+		days: groupByDay(feedEvents(feed, household.timezone)),
+		weekly: weeklyRecap(feed, weekStart, household.timezone)
 	};
 }
