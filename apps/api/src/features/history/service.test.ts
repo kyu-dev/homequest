@@ -82,3 +82,24 @@ it('never shows the journal of another household', async () => {
 	});
 	expect((await connect().api.history.$get()).status).toBe(401);
 });
+
+it('counts, per member, the tasks done and the points earned this week, from the completions', async () => {
+	const { alex, sam } = await openHousehold();
+	const post = async (client: Client, title: string, points: number) => {
+		const { id } = await (await client.api.tasks.$post({ json: { ...dishes, title, points } })).json();
+		await client.api.tasks[':id'].complete.$post({ param: { id }, json: { lastCompletionId: null } });
+	};
+	await post(alex.client, 'Petite', 5);
+	await post(sam.client, 'Grosse', 30);
+	await post(sam.client, 'Moyenne', 10);
+
+	const { weekly } = await readHistory(alex.client);
+
+	expect(weekly.byMember).toEqual(
+		expect.arrayContaining([
+			{ memberId: alex.id, tasksDone: 1, points: 5 },
+			{ memberId: sam.id, tasksDone: 2, points: 40 }
+		])
+	);
+	expect(weekly.pointsEarned).toBe(45);
+});

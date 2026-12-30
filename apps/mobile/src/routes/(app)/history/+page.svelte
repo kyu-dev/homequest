@@ -5,20 +5,29 @@
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Pill from '#lib/ui/Pill.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import Tile from '#lib/ui/Tile.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
+	const metricOptions = [
+		{ value: 'tasksDone', label: 'Tâches faites' },
+		{ value: 'points', label: 'Points gagnés' }
+	];
+
+	let metric = $state<string>('tasksDone');
+
 	const recap = $derived(
 		data.members
-			.map((member) => ({
-				...member,
-				tasksDone: data.weekly.byMember.find((row) => row.memberId === member.id)?.tasksDone ?? 0
-			}))
-			.sort((a, b) => b.tasksDone - a.tasksDone)
+			.map((member) => {
+				const week = data.weekly.byMember.find((row) => row.memberId === member.id);
+				return { ...member, tasksDone: week?.tasksDone ?? 0, points: week?.points ?? 0 };
+			})
+			.map((member) => ({ ...member, value: metric === 'points' ? member.points : member.tasksDone }))
+			.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'fr'))
 	);
-	const maxTasks = $derived(Math.max(1, ...recap.map((member) => member.tasksDone)));
+	const maxValue = $derived(Math.max(1, ...recap.map((member) => member.value)));
 
 	const kindLabels = { task: 'Tâche', quest: 'Quête réussie', reward: 'Récompense' };
 	const kindTones = { task: 'neutral', quest: 'hero', reward: 'spark' } as const;
@@ -47,15 +56,18 @@
 				<dd>{data.weekly.pointsEarned}</dd>
 			</div>
 		</dl>
-		<ul>
+		<div class="switch">
+			<Segmented label="Afficher par membre" name="recapMetric" bind:value={metric} options={metricOptions} />
+		</div>
+		<ul aria-label={metric === 'points' ? 'Points gagnés par membre' : 'Tâches faites par membre'}>
 			{#each recap as member (member.id)}
 				<li>
 					<Avatar name={member.mascot} size={36} />
 					<span class="name">{member.name}</span>
 					<span class="track">
-						<i style:width="{(member.tasksDone / maxTasks) * 100}%" style:background={member.color}></i>
+						<i style:width="{(member.value / maxValue) * 100}%" style:background={member.color}></i>
 					</span>
-					<b>{member.tasksDone}</b>
+					<b>{member.value}</b>
 				</li>
 			{/each}
 		</ul>
@@ -139,6 +151,10 @@
 		margin: 0;
 		font: 900 2.25rem/1 var(--type-display);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.switch {
+		padding: 8px 18px 0;
 	}
 
 	.recap ul {
