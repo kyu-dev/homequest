@@ -9,7 +9,7 @@ Run them from the root.
 | Command                             | Purpose                                                                 |
 | ----------------------------------- | ----------------------------------------------------------------------- |
 | `pnpm --filter @homequest/api test` | API tests                                                               |
-| `pnpm preview`                      | Serve the build in workerd on http://localhost:8787, needs `.dev.vars`  |
+| `pnpm preview`                      | Serve the production build on http://localhost:8787, pages only         |
 | `pnpm db:generate`                  | Generate a SQL migration from the Drizzle schema                        |
 | `pnpm db:migrate:local`             | Apply migrations to the local D1                                        |
 | `pnpm db:migrate:staging`           | Apply migrations to the staging D1                                      |
@@ -17,6 +17,8 @@ Run them from the root.
 | `pnpm build:staging`                | Build the app and `homequest-staging` (`pnpm build` builds `homequest`) |
 | `pnpm deploy:staging`               | Build and deploy staging                                                |
 | `pnpm run deploy`                   | Build and deploy production                                             |
+
+`pnpm preview` needs `.dev.vars` and trusts the production origin only, so signing up or in answers 403 there: use `pnpm dev` to try the app and `pnpm test:e2e` to check the build.
 
 ## Structure
 

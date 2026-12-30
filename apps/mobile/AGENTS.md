@@ -17,7 +17,7 @@ Run them from the root.
 
 - `brand/`: visual identity (tokens, mascots, icons). Imports only the domain.
 - `ui/`: UI kit, props in and events out. Imports `brand/` and pure types, never `api/`, `native/` or `components/`.
-- `components/`: app blocks built with `ui/`.
+- `components/`: app blocks built with `ui/`, and the state of a screen: `task-gestures.svelte.ts` (home) and `pot-actions.svelte.ts` (pot) hold the server actions, `undo-toast.svelte.ts` and `cheer.svelte.ts` the timed feedback, `today.ts` the wording of the day. A `+page.svelte` only assembles them.
 - `api/`: typed client, session (cookie on the web, bearer on native), account flows (sign-up, sign-in, sign-out, household, invites), `createAction`. The only place that knows the Worker, and only through the `AppType` type.
 - `native/`: thin facade over Capacitor. The only place that imports Capacitor and its plugins; it knows nothing about the API or the screens. `storage.ts` is the secure-storage facade, native-only (the web authenticates with cookies, so it persists nothing).
 
@@ -40,7 +40,7 @@ Run them from the root.
 ## Home gestures
 
 - Task rows on the home screen are `ui/SwipeRow`: swipe right = skip the occurrence (calm `hero-soft` panel, moon glyph, toast with "Annuler" that restores it), swipe left = toggle "à deux" (sunny panel, toast with "Annuler"), tap = tick. A skip is never styled like a deletion. Rows that cannot be skipped (one-off or not yet due) have no right panel.
-- Pointer events only, no dependency. `touch-action: pan-y` leaves vertical scrolling to the browser, and `ui/swipe.ts` (`decideAxis`, `pull`, `settle`, tested in `lib/swipe.test.ts`) only locks a clearly horizontal move, so a scroll never swipes. A click right after a swipe is swallowed.
+- Pointer events only, no dependency. `touch-action: pan-y` leaves vertical scrolling to the browser, and `ui/swipe.ts` (`decideAxis`, `pull`, `settle`) only locks a clearly horizontal move, so a scroll never swipes. `ui/swipe-gesture.svelte.ts` follows one press from start to end: swipe, long press, and the click to swallow right after either.
 - Non-touch and assistive tech: every row has a "Plus d'actions" button, and a long press or right click opens the same sheet (skip, share, open the task). Nothing is swipe-only.
 
 ## Timed bonuses
@@ -68,7 +68,9 @@ The weekly card has a segmented switch between "Tâches faites" and "Points gagn
 
 ## Tests
 
-Tests run `lib/api` against a fake `fetch`. The web tests stub `localStorage` to prove no auth token is ever persisted and that requests use `credentials: 'include'` without a bearer header. The native test mocks the platform and the secure-storage facade to exercise the bearer flow.
+- Unit tests cover the logic outside the markup: client, session, actions, form values, wording, gestures and the loads that decide a redirect. They sit next to the module, except those of `ui/`, which stay in `lib/` because `ui/` may only import `brand/`.
+- Tests run `lib/api` against a fake `fetch`. The web tests stub `localStorage` to prove no auth token is ever persisted and that requests use `credentials: 'include'` without a bearer header. The native test mocks the platform and the secure-storage facade to exercise the bearer flow.
+- Screens are covered by the journeys of `apps/e2e` (`pnpm test:e2e`), in a real browser on the real API. A new user journey gets one.
 
 ## Native apps
 
