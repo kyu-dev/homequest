@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, lte, notExists, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, isNull, lte, sql } from 'drizzle-orm';
 import {
 	addDays,
 	canUndo,
@@ -25,6 +25,8 @@ import {
 } from '../../lib/db/schema.ts';
 
 const SOON_DAYS = 7;
+
+const liveTask = (householdId: string) => and(eq(tasks.householdId, householdId), isNull(tasks.deletedAt));
 
 const lastCompletionId = sql<string | null>`(
 	select latest.id from ${taskCompletions} as latest
@@ -65,7 +67,7 @@ function toCard(task: Task) {
 }
 
 async function requireTask(db: Db, householdId: string, taskId: string): Promise<Task> {
-	const task = await db.query.tasks.findFirst({ where: and(eq(tasks.id, taskId), eq(tasks.householdId, householdId)) });
+	const task = await db.query.tasks.findFirst({ where: and(eq(tasks.id, taskId), liveTask(householdId)) });
 	if (!task) throw new HTTPException(404, { message: 'Tâche introuvable.' });
 	return task;
 }
@@ -74,7 +76,7 @@ export async function listTasks(db: Db, householdId: string) {
 	const rows = await db
 		.select()
 		.from(tasks)
-		.where(eq(tasks.householdId, householdId))
+		.where(liveTask(householdId))
 		.orderBy(desc(tasks.active), asc(tasks.nextDueOn), asc(tasks.title));
 	return rows.map(toCard);
 }
@@ -85,13 +87,7 @@ export async function planDay(db: Db, household: Household) {
 		db
 			.select({ task: tasks, lastCompletionId })
 			.from(tasks)
-			.where(
-				and(
-					eq(tasks.householdId, household.id),
-					eq(tasks.active, true),
-					lte(tasks.nextDueOn, addDays(today, SOON_DAYS))
-				)
-			)
+			.where(and(liveTask(household.id), eq(tasks.active, true), lte(tasks.nextDueOn, addDays(today, SOON_DAYS))))
 			.orderBy(asc(tasks.nextDueOn), asc(tasks.title)),
 		db
 			.select({
@@ -138,11 +134,11 @@ export async function updateTask(db: Db, householdId: string, taskId: string, in
 	const updated = await db
 		.update(tasks)
 		.set(toColumns(task))
-		.where(and(eq(tasks.id, taskId), eq(tasks.householdId, householdId), eq(tasks.nextDueOn, seenDueOn)))
+		.where(and(eq(tasks.id, taskId), liveTask(householdId), eq(tasks.nextDueOn, seenDueOn)))
 		.returning({ id: tasks.id });
 	if (updated.length > 0) return;
 
-	const kept = await db.$count(tasks, and(eq(tasks.id, taskId), eq(tasks.householdId, householdId)));
+	const kept = await db.$count(tasks, and(eq(tasks.id, taskId), liveTask(householdId)));
 	if (kept === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
 	throw new HTTPException(409, { message: 'Cette tâche a changé entre-temps. Recharge-la avant de la modifier.' });
 }
@@ -152,32 +148,18 @@ export async function setTaskActivity(db: Db, household: Household, taskId: stri
 	const updated = await db
 		.update(tasks)
 		.set(active ? { active, nextDueOn: sql`max(${tasks.nextDueOn}, ${today})` } : { active })
-		.where(and(eq(tasks.id, taskId), eq(tasks.householdId, household.id)))
+		.where(and(eq(tasks.id, taskId), liveTask(household.id)))
 		.returning({ id: tasks.id });
 	if (updated.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
 }
 
 export async function deleteTask(db: Db, householdId: string, taskId: string) {
 	const deleted = await db
-		.delete(tasks)
-		.where(
-			and(
-				eq(tasks.id, taskId),
-				eq(tasks.householdId, householdId),
-				notExists(
-					db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.taskId, tasks.id))
-				)
-			)
-		)
+		.update(tasks)
+		.set({ deletedAt: new Date() })
+		.where(and(eq(tasks.id, taskId), liveTask(householdId)))
 		.returning({ id: tasks.id });
-	if (deleted.length > 0) return;
-
-	const kept = await db.$count(tasks, and(eq(tasks.id, taskId), eq(tasks.householdId, householdId)));
-	if (kept > 0)
-		throw new HTTPException(409, {
-			message: 'Cette tâche a déjà été faite. Archive-la pour garder son historique.'
-		});
-	throw new HTTPException(404, { message: 'Tâche introuvable.' });
+	if (deleted.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
 }
 
 async function refreshStreak(db: Db, householdId: string) {
@@ -230,7 +212,14 @@ export async function completeTask(
 						completedAt: sql<Date>`${Date.now()}`.as('completed_at')
 					})
 					.from(tasks)
-					.where(and(eq(tasks.id, task.id), eq(tasks.active, true), sql`${lastCompletionId} is ${seenCompletionId}`))
+					.where(
+						and(
+							eq(tasks.id, task.id),
+							eq(tasks.active, true),
+							isNull(tasks.deletedAt),
+							sql`${lastCompletionId} is ${seenCompletionId}`
+						)
+					)
 			)
 			.returning({ id: taskCompletions.id }),
 		db

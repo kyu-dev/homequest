@@ -383,33 +383,77 @@ describe('archiving and reactivating a task', () => {
 });
 
 describe('deleting a task', () => {
-	it('removes a task that was never done', async () => {
+	it('hides a task that was never done everywhere', async () => {
 		const { alex } = await openHousehold();
 		const id = await addTask(alex.client);
 
 		expect((await alex.client.api.tasks[':id'].$delete({ param: { id } })).status).toBe(200);
 		expect((await alex.client.api.tasks[':id'].$get({ param: { id } })).status).toBe(404);
 		expect((await (await alex.client.api.tasks.$get()).json()).tasks).toEqual([]);
+		expect((await alex.client.api.tasks[':id'].$delete({ param: { id } })).status).toBe(404);
 	});
 
-	it('refuses to delete a task with completions, keeping its history', async () => {
+	it('keeps the completions, the points, the streak and the history of a task done once', async () => {
 		const { alex, readPot } = await openHousehold();
-		const id = await addTask(alex.client);
+		const id = await addTask(alex.client, { recurrence: { type: 'once' } });
 		await complete(alex.client, id);
 
-		const response = await alex.client.api.tasks[':id'].$delete({ param: { id } });
-		expect(response.status).toBe(409);
-		expect(await response.json()).toEqual({
-			error: 'Cette tâche a déjà été faite. Archive-la pour garder son historique.'
-		});
+		expect((await alex.client.api.tasks[':id'].$delete({ param: { id } })).status).toBe(200);
 
 		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(1);
-		expect(await readTask(alex.client, id)).toMatchObject({ title: 'Vaisselle' });
 		expect(await readPot()).toBe(10);
 		expect(await readStreak(alex.client)).toBe(1);
+		expect((await (await alex.client.api.tasks.$get()).json()).tasks).toEqual([]);
+		expect((await readDay(alex.client)).doneToday).toMatchObject([{ title: 'Vaisselle' }]);
+		const history = await (await alex.client.api.history.$get()).json();
+		expect(history.days[0]?.events).toMatchObject([{ kind: 'task', title: 'Vaisselle', points: 10 }]);
 	});
 
-	it('never erases a completion that lands at the same moment', async () => {
+	it('drops a recurring task from the upcoming lists but not from today’s history', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+		await alex.client.api.tasks[':id'].$delete({ param: { id } });
+
+		const day = await readDay(alex.client);
+		expect([...day.overdue, ...day.dueToday, ...day.soon]).toEqual([]);
+	});
+
+	it('refuses to complete, edit or archive a deleted task', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		await alex.client.api.tasks[':id'].$delete({ param: { id } });
+
+		expect((await complete(alex.client, id)).status).toBe(404);
+		expect(
+			(
+				await alex.client.api.tasks[':id'].$put({
+					param: { id },
+					json: { ...dishes, title: 'Zombie', seenDueOn: '2026-03-10' }
+				})
+			).status
+		).toBe(404);
+		expect((await alex.client.api.tasks[':id'].active.$put({ param: { id }, json: { active: true } })).status).toBe(
+			404
+		);
+		expect(await readPot()).toBe(0);
+	});
+
+	it('undoes the completion of a deleted task without bringing the task back', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const { completionId } = await (await complete(alex.client, id)).json();
+		await alex.client.api.tasks[':id'].$delete({ param: { id } });
+
+		expect((await undo(alex.client, completionId)).status).toBe(200);
+
+		expect(await readPot()).toBe(0);
+		expect(await readStreak(alex.client)).toBe(0);
+		expect((await (await alex.client.api.tasks.$get()).json()).tasks).toEqual([]);
+		const day = await readDay(alex.client);
+		expect([...day.overdue, ...day.dueToday, ...day.soon, ...day.doneToday]).toEqual([]);
+	});
+
+	it('never loses a completion that lands at the same moment', async () => {
 		const { alex, readPot } = await openHousehold();
 		const id = await addTask(alex.client);
 
@@ -419,10 +463,9 @@ describe('deleting a task', () => {
 		]);
 
 		const completions = await db.$count(taskCompletions, eq(taskCompletions.taskId, id));
-		expect([200, 409]).toContain(removed.status);
-		expect(completions).toBe(removed.status === 200 ? 0 : 1);
+		expect(removed.status).toBe(200);
+		expect(completions).toBe(completed.status === 200 ? 1 : 0);
 		expect(await readPot()).toBe(completions * 10);
-		expect(removed.status === 200 ? [404, 409] : [200]).toContain(completed.status);
 	});
 });
 

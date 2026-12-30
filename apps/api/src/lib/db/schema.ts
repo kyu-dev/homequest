@@ -164,6 +164,7 @@ export const tasks = sqliteTable(
 		recurrenceDaysJson: text('recurrence_days_json').notNull().default('[]'),
 		nextDueOn: text('next_due_on').notNull(),
 		active: integer('active', { mode: 'boolean' }).notNull().default(true),
+		deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 		createdAt: createdAt()
 	},
 	(table) => [index('tasks_household_idx').on(table.householdId, table.active, table.nextDueOn)]

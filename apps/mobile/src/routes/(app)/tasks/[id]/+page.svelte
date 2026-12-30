@@ -60,11 +60,9 @@
 	bind:open={confirming}
 	mascot={data.mascot}
 	title="Supprimer « {data.task.title} » ?"
-	text="Une tâche déjà faite ne peut pas être supprimée : archive-la pour garder son historique."
+	text="Elle disparaît de vos listes. Ses points, sa série et son historique sont conservés."
 >
 	{#if remove.error}<Notice>{remove.error}</Notice>{/if}
-	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>
-		Supprimer pour de bon
-	</Button>
+	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>Supprimer</Button>
 	<Button variant="ghost" block onclick={() => (confirming = false)}>Non, on la garde</Button>
 </Sheet>
