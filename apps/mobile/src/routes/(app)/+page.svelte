@@ -15,10 +15,13 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Check from '#lib/ui/Check.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 	import LinkCard from '#lib/ui/LinkCard.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import Progress from '#lib/ui/Progress.svelte';
 	import RewardCard from '#lib/ui/RewardCard.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import SwipeRow from '#lib/ui/SwipeRow.svelte';
 	import TaskCard from '#lib/ui/TaskCard.svelte';
 	import Toast from '#lib/ui/Toast.svelte';
 	import type { PageProps } from './$types';
@@ -26,12 +29,14 @@
 	let { data }: PageProps = $props();
 
 	type PlannedTask = PageProps['data']['dueToday'][number];
-	type CompletedTask = { completionId: string; title: string; points: number };
+	type Undoable = { text: string; undo: () => void };
 
 	const TOAST_MS = 6000;
 	const CHEER_MS = 2600;
 
-	let last = $state<CompletedTask | null>(null);
+	let last = $state<Undoable | null>(null);
+	let menuTask = $state<PlannedTask | null>(null);
+	let menuOpen = $state(false);
 	let cheering = $state(false);
 	let pendingId = $state<string | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -54,24 +59,33 @@
 				: 'Rien de prévu aujourd’hui'
 	);
 
-	function celebrate(completed: CompletedTask) {
-		last = completed;
-		cheering = true;
-		clearTimeout(cheerTimer);
+	function showToast(toast: Undoable) {
+		last = toast;
 		clearTimeout(toastTimer);
-		cheerTimer = setTimeout(() => (cheering = false), CHEER_MS);
 		toastTimer = setTimeout(() => (last = null), TOAST_MS);
 	}
+
+	function celebrate(completionId: string, title: string, points: number) {
+		cheering = true;
+		clearTimeout(cheerTimer);
+		cheerTimer = setTimeout(() => (cheering = false), CHEER_MS);
+		showToast({ text: `${title}, +${points}`, undo: () => undo.run(completionId) });
+	}
+
+	const canSkip = (task: PlannedTask) => task.recurring && task.nextDueOn <= data.today;
 
 	const complete = createAction(async (task: PlannedTask) => {
 		pendingId = task.id;
 		void tapFeedback();
 		try {
-			const { credited, ...completed } = await send(
-				api.tasks[':id'].complete.$post({ param: { id: task.id }, json: { lastCompletionId: task.lastCompletionId } })
+			const { credited, completionId, title, points } = await send(
+				api.tasks[':id'].complete.$post({
+					param: { id: task.id },
+					json: { lastCompletionId: task.lastCompletionId, seenDueOn: task.nextDueOn }
+				})
 			);
 			await refreshAll();
-			if (credited) celebrate(completed);
+			if (credited) celebrate(completionId, title, points);
 		} finally {
 			pendingId = null;
 		}
@@ -89,7 +103,50 @@
 		}
 	});
 
-	const failure = $derived(complete.error ?? undo.error);
+	const skip = createAction(async (task: PlannedTask) => {
+		menuOpen = false;
+		pendingId = task.id;
+		try {
+			const { skipped, nextDueOn } = await send(
+				api.tasks[':id'].skip.$post({
+					param: { id: task.id },
+					json: { lastCompletionId: task.lastCompletionId, seenDueOn: task.nextDueOn }
+				})
+			);
+			await refreshAll();
+			if (skipped)
+				showToast({
+					text: `« ${task.title} » sautée, ${formatDueLabel(nextDueOn, data.today).toLowerCase()}`,
+					undo: () => unskip.run(task.id)
+				});
+		} finally {
+			pendingId = null;
+		}
+	});
+
+	const unskip = createAction(async (id: string) => {
+		last = null;
+		await send(api.tasks[':id'].skip.$delete({ param: { id } }));
+		await refreshAll();
+	});
+
+	const toggleShared = createAction(async (task: PlannedTask) => {
+		menuOpen = false;
+		const shared = !task.shared;
+		await send(api.tasks[':id'].shared.$put({ param: { id: task.id }, json: { shared } }));
+		await refreshAll();
+		showToast({
+			text: shared ? `« ${task.title} » est maintenant à deux` : `« ${task.title} » n’est plus à deux`,
+			undo: () => toggleShared.run({ ...task, shared })
+		});
+	});
+
+	function openMenu(task: PlannedTask) {
+		menuTask = task;
+		menuOpen = true;
+	}
+
+	const failure = $derived(complete.error ?? undo.error ?? skip.error ?? unskip.error ?? toggleShared.error);
 
 	async function refreshOnReturn() {
 		if (document.visibilityState === 'visible' && (await isServerUp())) await refreshAll();
@@ -104,16 +161,41 @@
 
 {#snippet taskItem(task: PlannedTask, detail: string, late?: string)}
 	{const pending = $derived(pendingId === task.id)}
-	<TaskCard title={task.title} {detail} {late} object={task.icon} points={task.points} done={pending}>
-		{#snippet control()}
-			<Check
-				checked={pending}
-				disabled={pending}
-				label="Marquer « {task.title} » comme faite"
-				onchange={() => complete.run(task)}
-			/>
-		{/snippet}
-	</TaskCard>
+	<SwipeRow
+		disabled={pending}
+		leading={canSkip(task) ? { label: 'Sauter', glyph: 'moon', tone: 'calm' } : undefined}
+		trailing={{ label: task.shared ? 'Plus à deux' : 'À deux', glyph: 'couple', tone: 'sunny' }}
+		onleading={() => skip.run(task)}
+		ontrailing={() => toggleShared.run(task)}
+		onmenu={() => openMenu(task)}
+	>
+		<TaskCard
+			title={task.title}
+			detail={task.shared ? `${detail}, à deux` : detail}
+			{late}
+			object={task.icon}
+			points={task.points}
+			done={pending}
+		>
+			{#snippet control()}
+				<div class="controls">
+					<IconButton
+						glyph="more"
+						tone="quiet"
+						label="Plus d’actions pour « {task.title} »"
+						disabled={pending}
+						onclick={() => openMenu(task)}
+					/>
+					<Check
+						checked={pending}
+						disabled={pending}
+						label="Marquer « {task.title} » comme faite"
+						onchange={() => complete.run(task)}
+					/>
+				</div>
+			{/snippet}
+		</TaskCard>
+	</SwipeRow>
 {/snippet}
 
 <div class="top">
@@ -216,12 +298,24 @@
 </div>
 
 {#if last}
-	{const completed = $derived(last)}
+	{const toast = $derived(last)}
 	<div class="toast" transition:fly={{ y: 30, duration: 260 }}>
-		<Toast mascot={mascot.name} action="Annuler" onaction={() => undo.run(completed.completionId)}>
-			{completed.title}, +{completed.points}
-		</Toast>
+		<Toast mascot={mascot.name} action="Annuler" onaction={toast.undo}>{toast.text}</Toast>
 	</div>
+{/if}
+
+{#if menuTask}
+	{const task = $derived(menuTask)}
+	<Sheet bind:open={menuOpen} mascot={data.mascot} title={task.title} text="Que veux-tu faire avec cette tâche ?">
+		{#if canSkip(task)}
+			<Button variant="secondary" size="l" block glyph="moon" onclick={() => skip.run(task)}>Sauter cette fois</Button>
+		{/if}
+		<Button variant="secondary" size="l" block glyph="couple" onclick={() => toggleShared.run(task)}>
+			{task.shared ? 'Ne plus faire à deux' : 'Faire à deux'}
+		</Button>
+		<Button variant="ghost" block href="/tasks/{task.id}">Ouvrir la tâche</Button>
+		<Button variant="ghost" block onclick={() => (menuOpen = false)}>Fermer</Button>
+	</Sheet>
 {/if}
 
 <style>
@@ -257,6 +351,12 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: 26px;
 		padding: 22px 16px 28px;
+	}
+
+	.controls {
+		display: flex;
+		align-items: center;
+		gap: 2px;
 	}
 
 	.toast {

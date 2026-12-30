@@ -37,6 +37,12 @@ Run them from the root.
 - No emojis in the UI: `ItemIcon` for stored icons, `ObjectIcon` and `Glyph` elsewhere. Objects are drawn in `brand/icons/objects.ts` (56 of them: rooms, cleaning, laundry, dishes, plants, pets, shopping, DIY, admin); the task picker groups them through `TASK_ICON_GROUPS` in the domain catalog. Adding one means adding its name to `packages/domain/src/icons.ts` and its drawing here (the `Record<ObjectName, …>` type enforces it). For rows from the MVP that hold an emoji, `toObjectName()` maps the known ones and `ItemIcon` renders the others as is.
 - Mobile-first: safe areas, touch targets.
 
+## Home gestures
+
+- Task rows on the home screen are `ui/SwipeRow`: swipe right = skip the occurrence (calm `hero-soft` panel, moon glyph, toast with "Annuler" that restores it), swipe left = toggle "à deux" (sunny panel, toast with "Annuler"), tap = tick. A skip is never styled like a deletion. Rows that cannot be skipped (one-off or not yet due) have no right panel.
+- Pointer events only, no dependency. `touch-action: pan-y` leaves vertical scrolling to the browser, and `ui/swipe.ts` (`decideAxis`, `pull`, `settle`, tested in `lib/swipe.test.ts`) only locks a clearly horizontal move, so a scroll never swipes. A click right after a swipe is swallowed.
+- Non-touch and assistive tech: every row has a "Plus d'actions" button, and a long press or right click opens the same sheet (skip, share, open the task). Nothing is swipe-only.
+
 ## Mascot and app icon
 
 - Each member picks a mascot: it is their avatar, and it sets the app colours and the app icon.
