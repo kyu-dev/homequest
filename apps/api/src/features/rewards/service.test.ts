@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { connect, openHousehold, type Client } from '../../../test/household.ts';
+import { connect, dishes, openHousehold, type Client } from '../../../test/household.ts';
 
 const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
+const COMPLETED_QUESTS_SHOWN = 10;
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: TUESDAY_NOON });
@@ -12,9 +13,18 @@ afterEach(() => {
 });
 
 const pizza = { title: 'Soirée pizza', description: 'Celle du coin', icon: 'pizza', costPoints: 100 };
+const laundry = { title: '3 lessives', icon: 'laundry', targetCount: 3, bonusPoints: 50 };
 
 async function addReward(client: Client, changes: Partial<typeof pizza> = {}) {
-	return (await (await client.api.rewards.$post({ json: { ...pizza, ...changes } })).json()).id;
+	const response = await client.api.rewards.$post({ json: { ...pizza, ...changes } });
+	expect(response.status).toBe(201);
+	return (await response.json()).id;
+}
+
+async function addQuest(client: Client, changes: Partial<typeof laundry> = {}) {
+	const response = await client.api.rewards.quests.$post({ json: { ...laundry, ...changes } });
+	expect(response.status).toBe(201);
+	return (await response.json()).id;
 }
 
 const redeem = (client: Client, id: string, lastRedemptionId: string | null = null) =>
@@ -22,9 +32,89 @@ const redeem = (client: Client, id: string, lastRedemptionId: string | null = nu
 const pin = (client: Client, id: string, pinned: boolean) =>
 	client.api.rewards[':id'].pin.$put({ param: { id }, json: { pinned } });
 const readPinned = async (client: Client) => (await (await client.api.rewards.pinned.$get()).json()).reward;
-const readRewards = async (client: Client) => (await client.api.rewards.$get()).json();
+const readPotView = async (client: Client) => (await client.api.rewards.$get()).json();
 const readFeed = async (client: Client) =>
 	(await (await client.api.history.$get()).json()).days.flatMap((day) => day.events);
+
+describe('the pot view', () => {
+	it('answers the rewards, the quests and the week', async () => {
+		const { alex } = await openHousehold();
+		const rewardId = await addReward(alex.client);
+		const activeQuestId = await addQuest(alex.client);
+		const doneQuestId = await addQuest(alex.client, { title: 'Une lessive', targetCount: 1 });
+		await alex.client.api.rewards.quests[':id'].advance.$post({
+			param: { id: doneQuestId },
+			json: { currentCount: 0 }
+		});
+
+		const view = await readPotView(alex.client);
+
+		expect(Object.keys(view).sort()).toEqual(['activeQuests', 'completedQuests', 'rewards', 'week']);
+		expect(view.rewards).toEqual([{ id: rewardId, ...pizza, pinned: false, lastRedemptionId: null }]);
+		expect(view.activeQuests).toMatchObject([{ id: activeQuestId, currentCount: 0, status: 'active' }]);
+		expect(view.completedQuests).toMatchObject([{ id: doneQuestId, currentCount: 1, status: 'completed' }]);
+		expect(view.week).toEqual({ done: [false, false, false, false, false, false, false], today: 1 });
+	});
+
+	it('lights the days done this week', async () => {
+		const { alex } = await openHousehold();
+		const task = await (await alex.client.api.tasks.$post({ json: dishes })).json();
+		await alex.client.api.tasks[':id'].complete.$post({ param: { id: task.id }, json: { lastCompletionId: null } });
+
+		const view = await readPotView(alex.client);
+
+		expect(view.week).toEqual({ done: [false, true, false, false, false, false, false], today: 1 });
+	});
+
+	it('shows the pinned reward first, then the cheapest', async () => {
+		const { alex } = await openHousehold();
+		const pizzaId = await addReward(alex.client);
+		const cinemaId = await addReward(alex.client, { title: 'Soirée cinéma', costPoints: 60 });
+		const massageId = await addReward(alex.client, { title: 'Massage', costPoints: 200 });
+		await pin(alex.client, massageId, true);
+
+		const view = await readPotView(alex.client);
+
+		expect(view.rewards.map((reward) => reward.id)).toEqual([massageId, cinemaId, pizzaId]);
+	});
+
+	it('keeps only the ten most recent completed quests', async () => {
+		const { alex } = await openHousehold();
+		const ids: string[] = [];
+		for (let index = 0; index < COMPLETED_QUESTS_SHOWN + 1; index += 1) {
+			const id = await addQuest(alex.client, { title: `Quête ${index}`, targetCount: 1 });
+			await alex.client.api.rewards.quests[':id'].advance.$post({ param: { id }, json: { currentCount: 0 } });
+			ids.push(id);
+			vi.setSystemTime(Date.now() + 1);
+		}
+
+		const view = await readPotView(alex.client);
+
+		expect(view.completedQuests).toHaveLength(COMPLETED_QUESTS_SHOWN);
+		expect(view.completedQuests[0]?.id).toBe(ids[COMPLETED_QUESTS_SHOWN]);
+		expect(view.completedQuests.map((quest) => quest.id)).not.toContain(ids[0]);
+		expect(view.activeQuests).toEqual([]);
+	});
+});
+
+describe('creating a reward', () => {
+	it('adds the reward to the pot view', async () => {
+		const { alex } = await openHousehold();
+
+		const id = await addReward(alex.client);
+
+		expect((await readPotView(alex.client)).rewards).toEqual([{ id, ...pizza, pinned: false, lastRedemptionId: null }]);
+	});
+
+	it('refuses a free reward', async () => {
+		const { alex } = await openHousehold();
+
+		const response = await alex.client.api.rewards.$post({ json: { ...pizza, costPoints: 0 } });
+
+		expect(response.status).toBe(400);
+		expect((await readPotView(alex.client)).rewards).toEqual([]);
+	});
+});
 
 describe('unlocking a reward', () => {
 	it('debits its exact cost and writes it in the journal', async () => {
@@ -102,7 +192,7 @@ describe('unlocking a reward', () => {
 		const id = await addReward(alex.client);
 		await redeem(alex.client, id);
 
-		const [seen] = (await readRewards(alex.client)).rewards;
+		const [seen] = (await readPotView(alex.client)).rewards;
 		expect(seen?.lastRedemptionId).toBeTypeOf('string');
 		expect(await (await redeem(alex.client, id, seen?.lastRedemptionId ?? null)).json()).toMatchObject({
 			debited: true
@@ -114,11 +204,11 @@ describe('unlocking a reward', () => {
 		const { alex, readPot } = await openHousehold({ points: 200 });
 		const id = await addReward(alex.client);
 		await redeem(alex.client, id);
-		const [seen] = (await readRewards(alex.client)).rewards;
+		const [seen] = (await readPotView(alex.client)).rewards;
 		const seenId = seen?.lastRedemptionId ?? null;
 
 		const second = await (await redeem(alex.client, id, seenId)).json();
-		const [latest] = (await readRewards(alex.client)).rewards;
+		const [latest] = (await readPotView(alex.client)).rewards;
 		const stale = await (await redeem(alex.client, id, seenId)).json();
 
 		expect(second.debited).toBe(true);
@@ -138,7 +228,7 @@ describe('the pinned reward', () => {
 		await pin(alex.client, first, true);
 		await pin(alex.client, second, true);
 		expect(await readPinned(alex.client)).toMatchObject({ id: second });
-		expect((await readRewards(alex.client)).rewards.filter((reward) => reward.pinned)).toHaveLength(1);
+		expect((await readPotView(alex.client)).rewards.filter((reward) => reward.pinned)).toHaveLength(1);
 
 		await pin(alex.client, second, false);
 		expect(await readPinned(alex.client)).toBeNull();
@@ -156,7 +246,7 @@ describe('editing and deleting a reward', () => {
 		});
 
 		expect(response.status).toBe(200);
-		expect((await readRewards(alex.client)).rewards).toMatchObject([{ id, title: 'Soirée cinéma', costPoints: 60 }]);
+		expect((await readPotView(alex.client)).rewards).toMatchObject([{ id, title: 'Soirée cinéma', costPoints: 60 }]);
 	});
 
 	it('reads the reward back to prefill the edit form', async () => {
@@ -175,7 +265,7 @@ describe('editing and deleting a reward', () => {
 
 		expect((await alex.client.api.rewards[':id'].$delete({ param: { id } })).status).toBe(200);
 
-		expect((await readRewards(alex.client)).rewards).toEqual([]);
+		expect((await readPotView(alex.client)).rewards).toEqual([]);
 		expect(await readPinned(alex.client)).toBeNull();
 		expect((await alex.client.api.rewards[':id'].$get({ param: { id } })).status).toBe(404);
 		expect((await alex.client.api.rewards[':id'].$delete({ param: { id } })).status).toBe(404);
@@ -219,9 +309,6 @@ describe('isolation between households', () => {
 		const rewardId = await addReward(a.alex.client);
 		const intruder = b.alex.client.api.rewards;
 
-		const view = await readRewards(b.alex.client);
-		expect(view.rewards).toEqual([]);
-
 		const attempts = await Promise.all([
 			intruder[':id'].$get({ param: { id: rewardId } }),
 			intruder[':id'].$put({ param: { id: rewardId }, json: { ...pizza, costPoints: 1 } }),
@@ -229,11 +316,37 @@ describe('isolation between households', () => {
 			intruder[':id'].pin.$put({ param: { id: rewardId }, json: { pinned: true } }),
 			redeem(b.alex.client, rewardId)
 		]);
-		expect(attempts.map((response) => response.status)).toEqual([404, 404, 404, 404, 404]);
 
-		const untouched = await readRewards(a.alex.client);
-		expect(untouched.rewards).toMatchObject([{ id: rewardId, costPoints: 100, pinned: false }]);
+		expect(attempts.map((response) => response.status)).toEqual([404, 404, 404, 404, 404]);
+		expect((await readPotView(a.alex.client)).rewards).toMatchObject([
+			{ id: rewardId, costPoints: 100, pinned: false }
+		]);
 		expect([await a.readPot(), await b.readPot()]).toEqual([500, 500]);
+	});
+
+	it('does not leak a new reward of household B into household A', async () => {
+		const a = await openHousehold();
+		const b = await openHousehold();
+
+		await addReward(b.alex.client);
+
+		expect((await readPotView(a.alex.client)).rewards).toEqual([]);
+		expect((await readPotView(b.alex.client)).rewards).toHaveLength(1);
+	});
+
+	it('does not show the quests of household A to household B', async () => {
+		const a = await openHousehold();
+		const b = await openHousehold();
+		await addQuest(a.alex.client);
+		const doneQuestId = await addQuest(a.alex.client, { title: 'Une lessive', targetCount: 1 });
+		await a.alex.client.api.rewards.quests[':id'].advance.$post({
+			param: { id: doneQuestId },
+			json: { currentCount: 0 }
+		});
+
+		const view = await readPotView(b.alex.client);
+
+		expect([view.activeQuests, view.completedQuests]).toEqual([[], []]);
 	});
 
 	it('never shows the pinned reward of household A to household B', async () => {
@@ -255,6 +368,19 @@ describe('isolation between households', () => {
 	});
 
 	it('answers nothing without a session', async () => {
-		expect((await connect().api.rewards.$get()).status).toBe(401);
+		const anonymous = connect();
+
+		const attempts = await Promise.all([
+			anonymous.api.rewards.$get(),
+			anonymous.api.rewards.pinned.$get(),
+			anonymous.api.rewards.$post({ json: pizza }),
+			anonymous.api.rewards[':id'].$get({ param: { id: crypto.randomUUID() } }),
+			anonymous.api.rewards[':id'].redeem.$post({
+				param: { id: crypto.randomUUID() },
+				json: { lastRedemptionId: null }
+			})
+		]);
+
+		expect(attempts.map((response) => response.status)).toEqual([401, 401, 401, 401, 401]);
 	});
 });
