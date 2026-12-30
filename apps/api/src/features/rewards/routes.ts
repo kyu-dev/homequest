@@ -1,13 +1,10 @@
-import { idParam, questInput, questStepInput, redemptionInput, rewardInput, rewardPinInput } from '@homequest/domain';
+import { idParam, redemptionInput, rewardInput, rewardPinInput } from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
 import { requireHousehold } from '../../middleware/access.ts';
 import type { HouseholdEnv } from '../../middleware/context.ts';
 import {
-	advanceQuest,
-	createQuest,
 	createReward,
-	deleteQuest,
 	deleteReward,
 	pinReward,
 	readPinnedReward,
@@ -50,16 +47,4 @@ export const rewardRoutes = new Hono<HouseholdEnv>()
 				c.req.valid('json').lastRedemptionId
 			)
 		)
-	)
-	.post('/quests', validate('json', questInput), async (c) =>
-		c.json(await createQuest(c.get('db'), c.get('household').id, c.req.valid('json')), 201)
-	)
-	.post('/quests/:id/advance', validate('param', idParam), validate('json', questStepInput), async (c) =>
-		c.json(
-			await advanceQuest(c.get('db'), c.get('household').id, c.req.valid('param').id, c.req.valid('json').currentCount)
-		)
-	)
-	.delete('/quests/:id', validate('param', idParam), async (c) => {
-		await deleteQuest(c.get('db'), c.get('household').id, c.req.valid('param').id);
-		return c.json({ deleted: true });
-	});
+	);
