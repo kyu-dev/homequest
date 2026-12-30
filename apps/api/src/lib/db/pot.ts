@@ -5,6 +5,6 @@ import { households } from './schema.ts';
 export function addPoints(db: Db, householdId: string, delta: number | SQL, condition?: SQL) {
 	return db
 		.update(households)
-		.set({ pointsBalance: sql`max(0, ${households.pointsBalance} + ${delta})` })
+		.set({ pointsBalance: sql`${households.pointsBalance} + ${delta}` })
 		.where(and(eq(households.id, householdId), condition));
 }
