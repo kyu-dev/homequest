@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, isNull, ne, sql } from 'drizzle-orm';
 import { addDays, daysBetween, startOfWeek, todayIn, type QuestInput, type RewardInput } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
@@ -16,6 +16,8 @@ import {
 
 const COMPLETED_QUESTS_SHOWN = 10;
 
+const liveReward = (householdId: string) => and(eq(rewards.householdId, householdId), isNull(rewards.deletedAt));
+
 const lastRedemptionId = sql<string | null>`(
 	select latest.id from ${rewardRedemptions} as latest
 	where latest.household_id = ${rewards}.household_id and latest.reward_id = ${rewards}.id
@@ -24,7 +26,7 @@ const lastRedemptionId = sql<string | null>`(
 
 async function requireReward(db: Db, householdId: string, rewardId: string): Promise<Reward> {
 	const reward = await db.query.rewards.findFirst({
-		where: and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId))
+		where: and(eq(rewards.id, rewardId), liveReward(householdId))
 	});
 	if (!reward) throw new HTTPException(404, { message: 'Récompense introuvable.' });
 	return reward;
@@ -60,7 +62,7 @@ export async function readPot(db: Db, household: Household) {
 		db
 			.select({ reward: rewards, lastRedemptionId })
 			.from(rewards)
-			.where(eq(rewards.householdId, household.id))
+			.where(liveReward(household.id))
 			.orderBy(desc(rewards.pinned), asc(rewards.costPoints)),
 		db.select().from(quests).where(questsWith('active')).orderBy(asc(quests.createdAt)),
 		db
@@ -81,7 +83,7 @@ export async function readPot(db: Db, household: Household) {
 
 export async function readPinnedReward(db: Db, householdId: string) {
 	const reward = await db.query.rewards.findFirst({
-		where: and(eq(rewards.householdId, householdId), eq(rewards.pinned, true))
+		where: and(liveReward(householdId), eq(rewards.pinned, true))
 	});
 	return reward ? toReward(reward) : null;
 }
@@ -100,21 +102,22 @@ export async function updateReward(db: Db, householdId: string, rewardId: string
 	const updated = await db
 		.update(rewards)
 		.set(input)
-		.where(and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId)))
+		.where(and(eq(rewards.id, rewardId), liveReward(householdId)))
 		.returning({ id: rewards.id });
 	if (updated.length === 0) throw new HTTPException(404, { message: 'Récompense introuvable.' });
 }
 
 export async function deleteReward(db: Db, householdId: string, rewardId: string) {
 	const deleted = await db
-		.delete(rewards)
-		.where(and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId)))
+		.update(rewards)
+		.set({ deletedAt: new Date(), pinned: false })
+		.where(and(eq(rewards.id, rewardId), liveReward(householdId)))
 		.returning({ id: rewards.id });
 	if (deleted.length === 0) throw new HTTPException(404, { message: 'Récompense introuvable.' });
 }
 
 export async function pinReward(db: Db, householdId: string, rewardId: string, pinned: boolean) {
-	const target = and(eq(rewards.id, rewardId), eq(rewards.householdId, householdId));
+	const target = and(eq(rewards.id, rewardId), liveReward(householdId));
 	const [set] = await db.batch([
 		db.update(rewards).set({ pinned }).where(target).returning({ id: rewards.id }),
 		db
@@ -122,7 +125,7 @@ export async function pinReward(db: Db, householdId: string, rewardId: string, p
 			.set({ pinned: false })
 			.where(
 				and(
-					eq(rewards.householdId, householdId),
+					liveReward(householdId),
 					ne(rewards.id, rewardId),
 					exists(db.select({ id: rewards.id }).from(rewards).where(target))
 				)
@@ -163,6 +166,7 @@ export async function redeemReward(
 					.where(
 						and(
 							eq(rewards.id, reward.id),
+							isNull(rewards.deletedAt),
 							gte(households.pointsBalance, costPoints),
 							sql`${lastRedemptionId} is ${seenRedemptionId}`
 						)

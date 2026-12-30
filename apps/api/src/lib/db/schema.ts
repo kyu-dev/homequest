@@ -228,6 +228,7 @@ export const rewards = sqliteTable(
 		icon: text('icon_emoji').notNull(),
 		costPoints: integer('cost_points').notNull(),
 		pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+		deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 		createdAt: createdAt()
 	},
 	(table) => [index('rewards_household_idx').on(table.householdId)]

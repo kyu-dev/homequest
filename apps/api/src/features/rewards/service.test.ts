@@ -138,12 +138,56 @@ describe('editing and deleting a reward', () => {
 		expect((await readRewards(alex.client)).rewards).toMatchObject([{ id, title: 'Soirée cinéma', costPoints: 60 }]);
 	});
 
-	it('removes a reward', async () => {
+	it('reads the reward back to prefill the edit form', async () => {
 		const { alex } = await openHousehold();
 		const id = await addReward(alex.client);
 
+		const response = await alex.client.api.rewards[':id'].$get({ param: { id } });
+
+		expect((await response.json()).reward).toEqual({ id, ...pizza, pinned: false });
+	});
+
+	it('hides a deleted reward from the lists, the pin and the reads', async () => {
+		const { alex } = await openHousehold();
+		const id = await addReward(alex.client);
+		await pin(alex.client, id, true);
+
 		expect((await alex.client.api.rewards[':id'].$delete({ param: { id } })).status).toBe(200);
+
 		expect((await readRewards(alex.client)).rewards).toEqual([]);
+		expect(await readPinned(alex.client)).toBeNull();
+		expect((await alex.client.api.rewards[':id'].$get({ param: { id } })).status).toBe(404);
+		expect((await alex.client.api.rewards[':id'].$delete({ param: { id } })).status).toBe(404);
+		expect((await pin(alex.client, id, true)).status).toBe(404);
+		expect(
+			(await alex.client.api.rewards[':id'].$put({ param: { id }, json: { ...pizza, title: 'Zombie' } })).status
+		).toBe(404);
+	});
+
+	it('refuses to unlock a deleted reward and keeps the journal of past unlocks', async () => {
+		const { alex, readPot } = await openHousehold({ points: 300 });
+		const id = await addReward(alex.client);
+		await redeem(alex.client, id);
+		await alex.client.api.rewards[':id'].$delete({ param: { id } });
+
+		expect((await redeem(alex.client, id)).status).toBe(404);
+
+		expect(await readPot()).toBe(200);
+		expect(await readFeed(alex.client)).toMatchObject([{ kind: 'reward', title: 'Soirée pizza', points: -100 }]);
+	});
+
+	it('spends nothing when the deletion lands at the same moment as the unlock', async () => {
+		const { alex, readPot } = await openHousehold({ points: 100 });
+		const id = await addReward(alex.client);
+
+		const [, unlocked] = await Promise.all([
+			alex.client.api.rewards[':id'].$delete({ param: { id } }),
+			redeem(alex.client, id)
+		]);
+
+		const feed = await readFeed(alex.client);
+		expect(feed).toHaveLength(unlocked.status === 200 ? 1 : 0);
+		expect(await readPot()).toBe(unlocked.status === 200 ? 0 : 100);
 	});
 });
 

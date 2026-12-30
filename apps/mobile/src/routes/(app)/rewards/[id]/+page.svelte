@@ -43,11 +43,9 @@
 	bind:open={confirming}
 	mascot={data.mascot}
 	title="Supprimer « {data.reward.title} » ?"
-	text="Ses déblocages passés disparaîtront aussi du journal."
+	text="Elle ne pourra plus être débloquée. Ses déblocages passés restent dans le journal."
 >
 	{#if remove.error}<Notice>{remove.error}</Notice>{/if}
-	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>
-		Supprimer pour de bon
-	</Button>
+	<Button variant="danger" size="l" block loading={remove.pending} onclick={() => remove.run()}>Supprimer</Button>
 	<Button variant="ghost" block onclick={() => (confirming = false)}>Non, on la garde</Button>
 </Sheet>
