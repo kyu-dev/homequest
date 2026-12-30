@@ -33,6 +33,13 @@
 	let axis: Axis = 'undecided';
 	let pressTimer: ReturnType<typeof setTimeout> | undefined;
 	let swipedAt = -Infinity;
+	let suppressNextClick = false;
+	let suppressTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function releaseLongPress() {
+		clearTimeout(suppressTimer);
+		if (suppressNextClick) suppressTimer = setTimeout(() => (suppressNextClick = false), CLICK_GUARD_MS);
+	}
 
 	function reset() {
 		clearTimeout(pressTimer);
@@ -46,11 +53,14 @@
 		if (disabled || (event.pointerType === 'mouse' && event.button !== 0)) return;
 		origin = { x: event.clientX, y: event.clientY };
 		axis = 'undecided';
+		suppressNextClick = false;
+		clearTimeout(suppressTimer);
 		clearTimeout(pressTimer);
 		if (onmenu)
 			pressTimer = setTimeout(() => {
 				if (axis !== 'undecided') return;
 				origin = null;
+				suppressNextClick = true;
 				onmenu();
 			}, LONG_PRESS_MS);
 	}
@@ -75,12 +85,15 @@
 		const action = axis === 'horizontal' ? settle(offset) : null;
 		if (axis === 'horizontal') swipedAt = performance.now();
 		reset();
+		releaseLongPress();
 		if (action === 'leading') onleading?.();
 		if (action === 'trailing') ontrailing?.();
 	}
 
-	function swallowClickAfterSwipe(event: MouseEvent) {
-		if (performance.now() - swipedAt > CLICK_GUARD_MS) return;
+	function swallowClickAfterGesture(event: MouseEvent) {
+		const afterSwipe = performance.now() - swipedAt <= CLICK_GUARD_MS;
+		if (!afterSwipe && !suppressNextClick) return;
+		suppressNextClick = false;
 		event.preventDefault();
 		event.stopPropagation();
 	}
@@ -113,8 +126,11 @@
 		onpointerdown={start}
 		onpointermove={move}
 		onpointerup={end}
-		onpointercancel={reset}
-		onclickcapture={swallowClickAfterSwipe}
+		onpointercancel={() => {
+			reset();
+			releaseLongPress();
+		}}
+		onclickcapture={swallowClickAfterGesture}
 		oncontextmenu={openMenu}
 	>
 		{@render children()}
