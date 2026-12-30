@@ -39,12 +39,11 @@ export const rewardRoutes = new Hono<HouseholdEnv>()
 	})
 	.post('/:id/redeem', validate('param', idParam), validate('json', redemptionInput), async (c) =>
 		c.json(
-			await redeemReward(
-				c.get('db'),
-				c.get('household'),
-				c.get('member'),
-				c.req.valid('param').id,
-				c.req.valid('json').lastRedemptionId
-			)
+			await redeemReward(c.get('db'), {
+				household: c.get('household'),
+				member: c.get('member'),
+				rewardId: c.req.valid('param').id,
+				seenRedemptionId: c.req.valid('json').lastRedemptionId
+			})
 		)
 	);
