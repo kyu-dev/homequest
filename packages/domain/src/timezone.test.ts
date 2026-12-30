@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isValidTimezone, todayIn, zonedTimeToMs } from './timezone.ts';
+
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 describe('todayIn', () => {
 	it('gives two different days at the same instant in two timezones', () => {
@@ -28,13 +32,10 @@ describe('todayIn', () => {
 	});
 
 	it('reads the current day from the clock when no instant is given', () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(new Date('2026-03-10T23:30:00Z'));
+		vi.useFakeTimers({ now: new Date('2026-03-10T23:30:00Z') });
 
 		expect(todayIn('Europe/Paris')).toBe('2026-03-11');
 		expect(todayIn('UTC')).toBe('2026-03-10');
-
-		vi.useRealTimers();
 	});
 
 	it('falls back to UTC when the timezone is unknown', () => {
