@@ -2,13 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { MAX_BOOST_MS, type BoostInput } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
-import { listActiveBoosts } from '../../lib/db/boosts.ts';
 import { boosts } from '../../lib/db/schema.ts';
-
-export async function listBoosts(db: Db, householdId: string) {
-	const active = await listActiveBoosts(db, householdId, Date.now());
-	return active.sort((a, b) => a.endsAt - b.endsAt);
-}
 
 export async function createBoost(db: Db, householdId: string, { endsAt, ...input }: BoostInput) {
 	const now = Date.now();

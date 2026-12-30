@@ -148,7 +148,7 @@ export async function planDay(db: Db, household: Household) {
 		overdue: cards.filter((task) => task.nextDueOn < today),
 		dueToday: cards.filter((task) => task.nextDueOn === today),
 		soon: cards.filter((task) => task.nextDueOn > today),
-		boosts: activeBoosts.sort((a, b) => a.endsAt - b.endsAt),
+		boosts: activeBoosts,
 		doneToday: doneToday.map(({ lastCompletionId, ...completion }) => ({
 			...completion,
 			participantNames: completion.shared ? participantNames : completion.memberName ? [completion.memberName] : [],

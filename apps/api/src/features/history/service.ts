@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte } from 'drizzle-orm';
-import { creditShares, startOfWeek, todayIn, type MascotName } from '@homequest/domain';
+import { creditShares, startOfWeek, todayIn } from '@homequest/domain';
 import type { Db } from '../../lib/db/index.ts';
 import {
 	members,
@@ -21,7 +21,6 @@ type HistoryEvent = {
 	icon: string;
 	title: string;
 	memberName: string | null;
-	memberMascot: MascotName | null;
 	participantNames: string[];
 	multiplier: number;
 	points: number;
@@ -41,8 +40,7 @@ export async function readHistory(db: Db, household: Household) {
 				icon: tasks.icon,
 				shared: taskCompletions.shared,
 				multiplier: taskCompletions.multiplier,
-				memberName: members.name,
-				memberMascot: members.mascot
+				memberName: members.name
 			})
 			.from(taskCompletions)
 			.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
@@ -63,8 +61,7 @@ export async function readHistory(db: Db, household: Household) {
 				points: rewardRedemptions.pointsSpent,
 				title: rewards.title,
 				icon: rewards.icon,
-				memberName: members.name,
-				memberMascot: members.mascot
+				memberName: members.name
 			})
 			.from(rewardRedemptions)
 			.innerJoin(rewards, eq(rewards.id, rewardRedemptions.rewardId))
@@ -105,7 +102,6 @@ export async function readHistory(db: Db, household: Household) {
 				icon: quest.icon,
 				title: quest.title,
 				memberName: null,
-				memberMascot: null,
 				participantNames: [],
 				multiplier: 1,
 				points: quest.bonusPoints

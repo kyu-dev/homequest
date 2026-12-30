@@ -210,7 +210,7 @@ export const skipDays = sqliteTable(
 	(table) => [primaryKey({ columns: [table.householdId, table.day] })]
 );
 
-export const questStatuses = ['active', 'completed'] as const;
+const questStatuses = ['active', 'completed'] as const;
 
 export const quests = sqliteTable(
 	'quests',
@@ -288,9 +288,5 @@ export const rewardRedemptions = sqliteTable(
 
 export type Household = typeof households.$inferSelect;
 export type Member = typeof members.$inferSelect;
-export type Invite = typeof invites.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
-export type TaskCompletion = typeof taskCompletions.$inferSelect;
-export type Quest = typeof quests.$inferSelect;
 export type Reward = typeof rewards.$inferSelect;
-export type RewardRedemption = typeof rewardRedemptions.$inferSelect;

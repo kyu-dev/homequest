@@ -10,7 +10,7 @@ const DEV_SECRET = 'homequest-dev-only-better-auth-secret';
 const DEV_URL = 'http://localhost:8787';
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
-export function authSecret(env: { BETTER_AUTH_SECRET?: string }): string {
+function authSecret(env: { BETTER_AUTH_SECRET?: string }): string {
 	if (env.BETTER_AUTH_SECRET) return env.BETTER_AUTH_SECRET;
 	if (import.meta.env.DEV) return DEV_SECRET;
 	throw new Error('BETTER_AUTH_SECRET is not configured');

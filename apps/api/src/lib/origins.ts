@@ -1,4 +1,4 @@
-export const NATIVE_ORIGINS = ['capacitor://localhost', 'https://localhost'];
+const NATIVE_ORIGINS = ['capacitor://localhost', 'https://localhost'];
 const WEB_ORIGINS = [
 	'https://homequest.kyufondation.workers.dev',
 	'https://homequest-staging.kyufondation.workers.dev'
