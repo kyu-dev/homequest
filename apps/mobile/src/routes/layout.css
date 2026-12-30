@@ -5,13 +5,13 @@
 	html {
 		background-color: var(--canvas);
 		color: var(--ink);
+		overscroll-behavior-y: none;
 		-webkit-tap-highlight-color: transparent;
 		-webkit-text-size-adjust: 100%;
 	}
 
 	body {
 		@apply min-h-dvh font-body antialiased;
-		overscroll-behavior-y: none;
 	}
 }
 
