@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSkip, describeRecurrence, firstDueOn, nextDueAfterCompletion } from './recurrence.ts';
+import { canSkip, describeRecurrence, firstDueOn, isRecurring, nextDueAfterCompletion } from './recurrence.ts';
 
 const TUESDAY = '2026-03-10';
 
@@ -59,19 +59,24 @@ describe('describeRecurrence', () => {
 	});
 });
 
-describe('canSkip', () => {
-	const daily = { type: 'every_n_days', interval: 1 } as const;
+describe('isRecurring', () => {
+	it('is false only for a one-off task', () => {
+		expect(isRecurring({ type: 'once' })).toBe(false);
+		expect(isRecurring({ type: 'monthly', interval: 1 })).toBe(true);
+	});
+});
 
+describe('canSkip', () => {
 	it('skips the current occurrence, due today or late', () => {
-		expect(canSkip(daily, TUESDAY, TUESDAY)).toBe(true);
-		expect(canSkip(daily, '2026-03-01', TUESDAY)).toBe(true);
+		expect(canSkip({ recurring: true, nextDueOn: TUESDAY }, TUESDAY)).toBe(true);
+		expect(canSkip({ recurring: true, nextDueOn: '2026-03-01' }, TUESDAY)).toBe(true);
 	});
 
 	it('refuses an occurrence that is not due yet', () => {
-		expect(canSkip(daily, '2026-03-11', TUESDAY)).toBe(false);
+		expect(canSkip({ recurring: true, nextDueOn: '2026-03-11' }, TUESDAY)).toBe(false);
 	});
 
 	it('refuses a one-off task, which has no next occurrence', () => {
-		expect(canSkip({ type: 'once' }, TUESDAY, TUESDAY)).toBe(false);
+		expect(canSkip({ recurring: false, nextDueOn: TUESDAY }, TUESDAY)).toBe(false);
 	});
 });

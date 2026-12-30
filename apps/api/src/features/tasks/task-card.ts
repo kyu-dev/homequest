@@ -1,4 +1,4 @@
-import { describeRecurrence, firstDueOn, type Recurrence, type TaskInput } from '@homequest/domain';
+import { describeRecurrence, firstDueOn, isRecurring, type Recurrence, type TaskInput } from '@homequest/domain';
 import type { Task } from '../../lib/db/schema.ts';
 
 function parseWeekdays(json: string): number[] {
@@ -38,7 +38,7 @@ export function toColumns({
 
 export function toCard(task: Task) {
 	const { id, title, room, icon, points, nextDueOn, active, shared } = task;
-	const recurring = task.recurrenceType !== 'once';
+	const recurrence = toRecurrence(task);
 	return {
 		id,
 		title,
@@ -48,7 +48,7 @@ export function toCard(task: Task) {
 		nextDueOn,
 		active,
 		shared,
-		recurring,
-		recurrenceLabel: describeRecurrence(toRecurrence(task))
+		recurring: isRecurring(recurrence),
+		recurrenceLabel: describeRecurrence(recurrence)
 	};
 }

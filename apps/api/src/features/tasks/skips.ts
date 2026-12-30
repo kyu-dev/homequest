@@ -1,5 +1,13 @@
 import { and, eq, gte, isNotNull, lte, ne, sql } from 'drizzle-orm';
-import { canSkip, dayIn, nextDueAfterCompletion, todayIn, UNDO_WINDOW_MS, type SkipInput } from '@homequest/domain';
+import {
+	canSkip,
+	dayIn,
+	isRecurring,
+	nextDueAfterCompletion,
+	todayIn,
+	UNDO_WINDOW_MS,
+	type SkipInput
+} from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
 import { skipDays, tasks, type Household } from '../../lib/db/schema.ts';
@@ -18,7 +26,7 @@ export async function skipTask(
 	const today = todayIn(household.timezone);
 	const recurrence = toRecurrence(task);
 	const nextDueOn = nextDueAfterCompletion(recurrence, today);
-	if (!task.active || !nextDueOn || !canSkip(recurrence, seenDueOn, today))
+	if (!task.active || !nextDueOn || !canSkip({ recurring: isRecurring(recurrence), nextDueOn: seenDueOn }, today))
 		throw new HTTPException(409, { message: 'Seule l’occurrence du jour d’une tâche récurrente peut être sautée.' });
 
 	const skipped = await db

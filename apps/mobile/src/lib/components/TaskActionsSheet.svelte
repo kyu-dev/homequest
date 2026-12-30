@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { canSkip } from '@homequest/domain';
 	import type { MascotName } from '#lib/brand/mascots/types.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
-	import { canSkipTask, type PlannedTask } from './today.ts';
+	import type { PlannedTask } from './today.ts';
 
 	let {
 		task,
@@ -20,7 +21,7 @@
 		ontoggleshared: (task: PlannedTask) => void;
 	} = $props();
 
-	const skippable = $derived(canSkipTask(task, today));
+	const skippable = $derived(canSkip(task, today));
 </script>
 
 <Sheet bind:open {mascot} title={task.title} text="Que veux-tu faire avec cette tâche ?">

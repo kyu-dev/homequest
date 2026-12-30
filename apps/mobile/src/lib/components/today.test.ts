@@ -1,41 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSkipTask, completionCredit, mascotMood, todayHeadline } from './today.ts';
-
-const TODAY = '2026-06-10';
-
-describe('canSkipTask', () => {
-	it('lets a recurring task due today be skipped', () => {
-		const task = { recurring: true, nextDueOn: TODAY };
-
-		const skippable = canSkipTask(task, TODAY);
-
-		expect(skippable).toBe(true);
-	});
-
-	it('lets an overdue recurring task be skipped', () => {
-		const task = { recurring: true, nextDueOn: '2026-06-08' };
-
-		const skippable = canSkipTask(task, TODAY);
-
-		expect(skippable).toBe(true);
-	});
-
-	it('never skips a recurring task that is not due yet', () => {
-		const task = { recurring: true, nextDueOn: '2026-06-11' };
-
-		const skippable = canSkipTask(task, TODAY);
-
-		expect(skippable).toBe(false);
-	});
-
-	it('never skips a one-off task', () => {
-		const task = { recurring: false, nextDueOn: TODAY };
-
-		const skippable = canSkipTask(task, TODAY);
-
-		expect(skippable).toBe(false);
-	});
-});
+import { completionCredit, mascotMood, todayHeadline } from './today.ts';
 
 describe('mascotMood', () => {
 	it('cheers right after a completion, even with overdue tasks', () => {

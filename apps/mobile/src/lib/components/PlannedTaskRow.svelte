@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { canSkip } from '@homequest/domain';
 	import { formatDueLabel } from '@homequest/domain';
 	import Check from '#lib/ui/Check.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import SwipeRow from '#lib/ui/SwipeRow.svelte';
 	import TaskCard from '#lib/ui/TaskCard.svelte';
-	import { canSkipTask, type PlannedTask } from './today.ts';
+	import type { PlannedTask } from './today.ts';
 
 	let {
 		task,
@@ -26,7 +27,7 @@
 		onmenu: (task: PlannedTask) => void;
 	} = $props();
 
-	const skippable = $derived(canSkipTask(task, today));
+	const skippable = $derived(canSkip(task, today));
 	const late = $derived(task.nextDueOn < today ? formatDueLabel(task.nextDueOn, today) : undefined);
 </script>
 

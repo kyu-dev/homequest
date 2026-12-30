@@ -26,10 +26,6 @@ export type Completion = {
 	undoable: boolean;
 };
 
-export function canSkipTask(task: Pick<PlannedTask, 'recurring' | 'nextDueOn'>, today: string): boolean {
-	return task.recurring && task.nextDueOn <= today;
-}
-
 export function mascotMood({
 	cheering,
 	overdueCount,
