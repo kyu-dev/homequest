@@ -29,6 +29,10 @@ export const TASK_ICON_GROUPS: { label: string; icons: ObjectName[] }[] = [
 	},
 	{ label: 'Linge', icons: ['laundry', 'shirt', 'iron'] },
 	{ label: 'Vaisselle', icons: ['dishes', 'cutlery', 'coffee'] },
+	{
+		label: 'Enfants',
+		icons: ['bottle', 'diaper', 'onesie', 'pacifier', 'stroller', 'teddy', 'blocks', 'schoolbag', 'pencil', 'book']
+	},
 	{ label: 'Plantes', icons: ['plant', 'watering', 'tree'] },
 	{ label: 'Animaux', icons: ['paw', 'cat', 'dog', 'fish', 'bone'] },
 	{ label: 'Courses', icons: ['groceries', 'cart', 'apple'] },

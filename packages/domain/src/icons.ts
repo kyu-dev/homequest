@@ -54,7 +54,17 @@ export const objectNames = [
 	'document',
 	'coin',
 	'calendar',
-	'box'
+	'box',
+	'bottle',
+	'diaper',
+	'onesie',
+	'pacifier',
+	'stroller',
+	'teddy',
+	'blocks',
+	'schoolbag',
+	'pencil',
+	'book'
 ] as const;
 
 export type ObjectName = (typeof objectNames)[number];
