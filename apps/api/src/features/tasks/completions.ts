@@ -129,10 +129,13 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 
 	const removed = await removeCompletion(db, household, completion);
 	if (!removed) {
-		const pot = await db.query.households.findFirst({ where: eq(households.id, household.id) });
-		if (pot && pot.pointsBalance < completion.pointsAwarded)
-			throw new HTTPException(409, { message: 'Ces points sont déjà dépensés.' });
-		throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
+		const latest = await findLatestCompletion(db, completion.taskId);
+		throw new HTTPException(409, {
+			message:
+				latest?.id === completion.id
+					? 'Ces points sont déjà dépensés.'
+					: 'Seule la dernière complétion de cette tâche peut être annulée.'
+		});
 	}
 	await refreshStreak(db, household.id);
 }

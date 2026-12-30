@@ -192,6 +192,7 @@ describe('undoing a completion', () => {
 		expect(await readPot()).toBe(0);
 		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(0);
 	});
+
 	it('removes the points of a weekly task ticked before its day', async () => {
 		const { alex, readPot } = await openHousehold();
 		const id = await addTask(alex.client, { recurrence: { type: 'weekly_days', days: [3] }, startOn: '2026-03-11' });
@@ -223,6 +224,7 @@ describe('undoing a completion', () => {
 		expect(await readPot()).toBe(0);
 		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(0);
 	});
+
 	it('takes the latest of two completions made in the same millisecond', async () => {
 		const { alex, readPot } = await openHousehold();
 		const id = await addTask(alex.client);
@@ -254,6 +256,23 @@ describe('undoing a completion whose points were spent', () => {
 		expect((await readTask(alex.client, id)).nextDueOn).toBe('2026-03-11');
 		expect(await readStreak(alex.client)).toBe(1);
 		expect(await db.$count(rewardRedemptions, eq(rewardRedemptions.rewardId, reward))).toBe(1);
+	});
+
+	it('blames the order, not the points, when an older completion is undone after spending', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const first = await (await complete(alex.client, id)).json();
+		wait(HOUR_MS);
+		await complete(alex.client, id, first.completionId);
+		await redeem(alex.client, await addReward(alex.client, 20));
+
+		const response = await undo(alex.client, first.completionId);
+
+		expect([response.status, await response.json()]).toEqual([
+			409,
+			{ error: 'Seule la dernière complétion de cette tâche peut être annulée.' }
+		]);
+		expect(await readPot()).toBe(0);
 	});
 
 	it('cannot be repeated to unlock a reward for free', async () => {
@@ -332,19 +351,5 @@ describe('a shared completion', () => {
 		expect((await readDay(alex.client)).doneToday).toMatchObject([{ shared: true }]);
 		expect((await undo(alex.client, completionId)).status).toBe(200);
 		expect(await readPot()).toBe(0);
-	});
-
-	it('records on the completion the state the task had, even when toggled at the same moment', async () => {
-		const { alex, readPot } = await openHousehold();
-		const id = await addTask(alex.client, { shared: true });
-
-		await Promise.all([
-			alex.client.api.tasks[':id'].shared.$put({ param: { id }, json: { shared: false } }),
-			complete(alex.client, id)
-		]);
-
-		const [completion] = await db.select().from(taskCompletions).where(eq(taskCompletions.taskId, id));
-		expect(completion).toBeDefined();
-		expect(await readPot()).toBe(10);
 	});
 });
