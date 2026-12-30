@@ -177,33 +177,38 @@
 		{/each}
 	</section>
 
-	{#if data.activeQuests.length > 0}
-		<section class="stack">
-			<h2 class="section-title">Quêtes en cours</h2>
-			{#each data.activeQuests as quest (quest.id)}
-				<QuestCard
-					title={quest.title}
-					detail={quest.description}
-					object={quest.icon}
-					current={quest.currentCount}
-					target={quest.targetCount}
-					bonus={quest.bonusPoints}
-				>
-					{#snippet corner()}
-						<IconButton
-							tone="quiet"
-							glyph="trash"
-							label="Abandonner « {quest.title} »"
-							onclick={() => askRemoval(quest)}
-						/>
-					{/snippet}
-					{#snippet action()}
-						<Button size="s" glyph="plus" loading={pendingId === quest.id} onclick={() => advance.run(quest)}>1</Button>
-					{/snippet}
-				</QuestCard>
-			{/each}
-		</section>
-	{/if}
+	<section class="stack">
+		<header class="flex items-center justify-between gap-3">
+			<h2 class="section-title">Quêtes</h2>
+			<Button href="/rewards/quests/new" size="s" variant="secondary" glyph="plus">Quête</Button>
+		</header>
+		{#each data.activeQuests as quest (quest.id)}
+			<QuestCard
+				title={quest.title}
+				detail={quest.description}
+				object={quest.icon}
+				current={quest.currentCount}
+				target={quest.targetCount}
+				bonus={quest.bonusPoints}
+			>
+				{#snippet corner()}
+					<IconButton
+						tone="quiet"
+						glyph="trash"
+						label="Abandonner « {quest.title} »"
+						onclick={() => askRemoval(quest)}
+					/>
+				{/snippet}
+				{#snippet action()}
+					<Button size="s" glyph="plus" loading={pendingId === quest.id} onclick={() => advance.run(quest)}>1</Button>
+				{/snippet}
+			</QuestCard>
+		{:else}
+			<p class="soft-text mx-1">
+				Un défi à relever à deux, comme « 5 lessives cette semaine », avec un bonus de points à la clé.
+			</p>
+		{/each}
+	</section>
 
 	{#if data.completedQuests.length > 0}
 		<section class="stack">

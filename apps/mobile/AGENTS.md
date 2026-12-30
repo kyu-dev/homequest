@@ -45,7 +45,7 @@ Run them from the root.
 
 ## Timed bonuses
 
-Cagnotte has a "Bonus du moment" section (create at `/rewards/boosts/new`: title, icon, ×2 to ×4, room or whole house, end day + time read in the household time zone with `zonedTimeToMs`; stop with the close button). Active bonuses show on the home as a `BoostCard`, and matching task rows show a `×N` pill next to their boosted points. Counter quests from before are listed under "Quêtes en cours" only while some are in progress.
+Cagnotte has a "Bonus du moment" section (create at `/rewards/boosts/new`: title, icon, ×2 to ×4, room or whole house, end day + time read in the household time zone with `zonedTimeToMs`; stop with the close button). Active bonuses show on the home as a `BoostCard`, and matching task rows show a `×N` pill next to their boosted points. Cooperative counter quests stay: the "Quêtes" section (create at `/rewards/quests/new`) and the "Bonus du moment" section sit side by side.
 
 ## Journal
 
