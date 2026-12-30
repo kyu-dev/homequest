@@ -15,10 +15,6 @@ function text(label: string, max: number) {
 	return z.string(required).trim().min(1, required).max(max, `${label} : ${max} caractères maximum.`);
 }
 
-function optionalText(label: string, max: number) {
-	return z.string().trim().max(max, `${label} : ${max} caractères maximum.`).default('');
-}
-
 function whole(label: string, min: number, max: number) {
 	const message = `${label} : nombre entre ${min} et ${max}.`;
 	return z.number(message).int(message).min(min, message).max(max, message);
@@ -98,7 +94,6 @@ export const taskSharedInput = z.object({ shared: z.boolean() });
 
 export const rewardInput = z.object({
 	title: text('Titre', 60),
-	description: optionalText('Description', 200),
 	icon: icon('gift'),
 	costPoints: whole('Coût', 1, 100_000)
 });

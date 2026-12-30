@@ -31,10 +31,9 @@ async function requireReward(db: Db, householdId: string, rewardId: string): Pro
 	return reward;
 }
 
-const toReward = ({ id, title, description, icon, costPoints, pinned }: Reward) => ({
+const toReward = ({ id, title, icon, costPoints, pinned }: Reward) => ({
 	id,
 	title,
-	description,
 	icon,
 	costPoints,
 	pinned

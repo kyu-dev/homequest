@@ -12,8 +12,8 @@
 		cost,
 		balance,
 		pinned = false,
-		detail,
 		href,
+		editable = false,
 		corner,
 		action
 	}: {
@@ -22,8 +22,8 @@
 		cost: number;
 		balance: number;
 		pinned?: boolean;
-		detail?: string;
 		href?: string;
+		editable?: boolean;
 		corner?: Snippet;
 		action?: Snippet;
 	} = $props();
@@ -38,18 +38,20 @@
 			<h3>
 				{#if href}<a {href}>{title}</a>{:else}{title}{/if}
 			</h3>
-			{@render corner?.()}
+			{#if editable}<Glyph name="edit" size={22} weight={2.5} />{/if}
+			{#if corner}<span class="raised">{@render corner()}</span>{/if}
 		</div>
-		{#if detail}<p class="detail">{detail}</p>{/if}
 		{#if pinned}
 			<p class="pin"><Glyph name="pin" size={16} weight={2.8} tinted />Objectif commun</p>
 		{/if}
 		{#if ready}
-			{#if action}
-				{@render action()}
-			{:else}
-				<Button variant="spark" size="s" block>Débloquer pour {cost}</Button>
-			{/if}
+			<div class="raised">
+				{#if action}
+					{@render action()}
+				{:else}
+					<Button variant="spark" size="s" block>Débloquer pour {cost}</Button>
+				{/if}
+			</div>
 		{:else}
 			<Progress value={balance} max={cost} tone="spark" label="Progression vers {title}" />
 			<p class="count"><b>{balance}</b> / {cost}<span>encore {cost - balance}</span></p>
@@ -61,19 +63,27 @@
 	.reward {
 		--notch: 10px;
 
+		position: relative;
 		display: grid;
 		grid-template-columns: 104px minmax(0, 1fr);
+		isolation: isolate;
+		transition: transform 90ms ease-out;
 	}
 
-	.stub,
-	.body {
+	.reward:has(a:active) {
+		transform: translateY(var(--edge));
+	}
+
+	.reward::before,
+	.reward::after {
+		content: '';
+		z-index: -1;
+		grid-row: 1;
 		border-radius: var(--radius-l);
-		background: var(--surface);
 	}
 
-	.stub {
-		display: grid;
-		place-items: center;
+	.reward::before {
+		grid-column: 1;
 		border-top-right-radius: 0;
 		border-bottom-right-radius: 0;
 		background: var(--spark-soft);
@@ -82,21 +92,39 @@
 			radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
 	}
 
-	.body {
-		display: grid;
-		align-content: center;
-		gap: 10px;
-		min-height: 118px;
-		padding: 14px 18px 14px 20px;
+	.reward::after {
+		grid-column: 2;
 		border-left: 3px dashed var(--line-strong);
 		border-top-left-radius: 0;
 		border-bottom-left-radius: 0;
+		background: var(--surface);
 		mask:
 			radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat,
 			radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
 	}
 
+	.stub,
+	.body {
+		display: grid;
+		grid-row: 1;
+		align-content: center;
+	}
+
+	.stub {
+		grid-column: 1;
+		justify-items: center;
+	}
+
+	.body {
+		grid-column: 2;
+		gap: 10px;
+		min-height: 118px;
+		padding: 14px 18px 14px 23px;
+	}
+
 	h3 {
+		flex: 1;
+		min-width: 0;
 		margin: 0;
 		color: var(--ink);
 		font: 700 1.1875rem/1.2 var(--type-display);
@@ -112,23 +140,30 @@
 	.head {
 		display: flex;
 		align-items: flex-start;
-		justify-content: space-between;
-		gap: 8px;
+		gap: 14px;
+		color: var(--ink-soft);
+	}
+
+	.raised {
+		position: relative;
+		z-index: 1;
 	}
 
 	a {
 		color: inherit;
 		text-decoration: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
 	}
 
 	a:focus-visible {
 		border-radius: 6px;
 		outline: 3px solid var(--hero-line);
-	}
-
-	.detail {
-		margin-top: -6px;
-		line-height: 1.35;
 	}
 
 	.pin {

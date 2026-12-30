@@ -11,14 +11,12 @@ describe('readRewardForm', () => {
 	it('reads every field of a reward', () => {
 		const form = formWith({
 			title: 'Soirée pizza',
-			description: 'Celle du coin, avec un film',
 			icon: 'pizza',
 			costPoints: '120'
 		});
 
 		expect(readRewardForm(form)).toEqual({
 			title: 'Soirée pizza',
-			description: 'Celle du coin, avec un film',
 			icon: 'pizza',
 			costPoints: 120
 		});
@@ -28,11 +26,5 @@ describe('readRewardForm', () => {
 		const form = formWith({ costPoints: '50' });
 
 		expect(readRewardForm(form).costPoints).toBe(50);
-	});
-
-	it('leaves the detail empty when none is given', () => {
-		const form = formWith({ title: 'Grasse matinée' });
-
-		expect(readRewardForm(form).description).toBe('');
 	});
 });

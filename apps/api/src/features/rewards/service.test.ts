@@ -11,7 +11,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-const pizza = { title: 'Soirée pizza', description: 'Celle du coin', icon: 'pizza', costPoints: 100 };
+const pizza = { title: 'Soirée pizza', icon: 'pizza', costPoints: 100 };
 
 async function addReward(client: Client, changes: Partial<typeof pizza> = {}) {
 	const response = await client.api.rewards.$post({ json: { ...pizza, ...changes } });

@@ -19,6 +19,6 @@
 <div class="app-screen">
 	<PageHeader title="Nouvelle récompense" back="/rewards" />
 	<SubmitForm label="Ajouter la récompense" onsubmit={create}>
-		<RewardFields initial={{ title: '', description: '', icon: 'pizza', costPoints: 100 }} />
+		<RewardFields initial={{ title: '', icon: 'pizza', costPoints: 100 }} />
 	</SubmitForm>
 </div>

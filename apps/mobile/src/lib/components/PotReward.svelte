@@ -7,7 +7,6 @@
 	type Reward = {
 		id: string;
 		title: string;
-		description: string;
 		icon: ItemIconName;
 		costPoints: number;
 		pinned: boolean;
@@ -33,12 +32,12 @@
 
 <RewardCard
 	title={reward.title}
-	detail={reward.description}
 	object={reward.icon}
 	cost={reward.costPoints}
 	{balance}
 	pinned={reward.pinned}
 	href="/rewards/{reward.id}"
+	editable
 >
 	{#snippet corner()}
 		<IconButton
