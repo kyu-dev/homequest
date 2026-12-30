@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ItemIconName } from '../brand/icons/objects.ts';
+	import ObjectIcon from '../brand/icons/ObjectIcon.svelte';
 	import Check from './Check.svelte';
 	import Pill from './Pill.svelte';
 	import Tile from './Tile.svelte';
@@ -31,12 +32,16 @@
 </script>
 
 <article class={['task', done && 'done', onopen && 'openable']}>
-	<Tile {object} size={54} tone={done ? 'plain' : late ? 'flame' : 'neutral'} />
+	<div class="tile">
+		<Tile {object} size={54} tone={done ? 'plain' : late ? 'flame' : 'neutral'} />
+		{#if inQuest && !done}
+			<span class="quest"><ObjectIcon name="trophy" size={16} /><span class="sr-only">Compte pour la quête</span></span>
+		{/if}
+	</div>
 	<div class="body">
 		<h3>{title}</h3>
 		<div class="meta">
 			<Pill size="s" tone="spark" object="spark">{points}</Pill>
-			{#if inQuest && !done}<Pill size="s" tone="hero" object="trophy" title="Compte pour la quête">Quête</Pill>{/if}
 			{#if late && !done}<span class="late">{late}</span>{:else}<span>{detail}</span>{/if}
 		</div>
 	</div>
@@ -132,6 +137,24 @@
 		transform: scaleX(0);
 		transform-origin: left;
 		transition: transform 320ms var(--settle);
+	}
+
+	.tile {
+		position: relative;
+		flex-shrink: 0;
+	}
+
+	.quest {
+		position: absolute;
+		right: -6px;
+		bottom: -6px;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border: 2px solid var(--surface);
+		border-radius: 50%;
+		background: var(--spark-soft);
 	}
 
 	.meta {

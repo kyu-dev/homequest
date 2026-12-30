@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ItemIconName } from '../brand/icons/objects.ts';
+	import ObjectIcon from '../brand/icons/ObjectIcon.svelte';
 	import Pill from './Pill.svelte';
 	import Progress from './Progress.svelte';
 	import Tile from './Tile.svelte';
@@ -43,7 +44,7 @@
 	/>
 	{#if !won}
 		<footer>
-			<span>{done} sur {target}</span>
+			<span class="count"><ObjectIcon name="trophy" size={18} />{done} sur {target}</span>
 			<span>Encore {timeLeft}</span>
 		</footer>
 	{/if}
@@ -94,5 +95,11 @@
 		justify-content: space-between;
 		gap: 12px;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.count {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 	}
 </style>
