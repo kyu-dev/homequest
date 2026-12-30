@@ -58,7 +58,7 @@ function toRecurrence({ recurrenceType: type, recurrenceInterval: interval, recu
 	}
 }
 
-function toColumns({ recurrence, startOn, ...task }: TaskInput) {
+function toColumns({ recurrence, startOn, ...task }: Omit<TaskInput, 'shared'> & { shared?: boolean | undefined }) {
 	return {
 		...task,
 		recurrenceType: recurrence.type,

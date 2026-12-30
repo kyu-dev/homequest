@@ -85,7 +85,7 @@ export const taskInput = z.object({
 	shared: z.boolean().default(false)
 });
 
-export const taskUpdateInput = taskInput.extend({ seenDueOn: isoDate });
+export const taskUpdateInput = taskInput.extend({ seenDueOn: isoDate, shared: z.boolean().optional() });
 
 export const completionInput = z.object({
 	lastCompletionId: z.uuid('Identifiant invalide.').nullable(),

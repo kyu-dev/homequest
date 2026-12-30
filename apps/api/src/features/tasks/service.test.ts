@@ -665,6 +665,20 @@ describe('a task for two', () => {
 		expect((await readTask(alex.client, id)).shared).toBe(false);
 	});
 
+	it('stays shared when an older client edits it without the shared field', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client, { shared: true });
+		const { room, icon, points, recurrence, startOn } = dishes;
+
+		const response = await alex.client.api.tasks[':id'].$put({
+			param: { id },
+			json: { title: 'Vaisselle du soir', room, icon, points, recurrence, startOn, seenDueOn: '2026-03-10' }
+		});
+
+		expect(response.status).toBe(200);
+		expect(await readTask(alex.client, id)).toMatchObject({ title: 'Vaisselle du soir', shared: true });
+	});
+
 	it('can be toggled, and is not shared by default', async () => {
 		const { alex, sam } = await openHousehold();
 		const id = await addTask(alex.client);

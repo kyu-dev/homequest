@@ -140,3 +140,14 @@ describe('signInInput', () => {
 		expect(firstError(signInInput, { email: 'nope', password: 'mot-de-passe' })).toBe('E-mail invalide.');
 	});
 });
+
+describe('shared in a task edit', () => {
+	it('is not invented when missing, so an old client cannot unshare a task', () => {
+		expect(taskUpdateInput.parse({ ...task, seenDueOn: '2026-03-10' })).not.toHaveProperty('shared');
+		expect(taskUpdateInput.parse({ ...task, seenDueOn: '2026-03-10', shared: true })).toMatchObject({ shared: true });
+	});
+
+	it('still defaults to not shared when creating', () => {
+		expect(taskInput.parse(task)).toMatchObject({ shared: false });
+	});
+});
