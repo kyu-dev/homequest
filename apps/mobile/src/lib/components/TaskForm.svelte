@@ -132,23 +132,6 @@
 </section>
 
 <style>
-	.scroller {
-		display: flex;
-		gap: 8px;
-		margin-inline: -16px;
-		padding-inline: 16px;
-		overflow-x: auto;
-		scrollbar-width: none;
-
-		@media (min-width: 768px) {
-			flex-wrap: wrap;
-		}
-	}
-
-	.scroller > :global(*) {
-		flex-shrink: 0;
-	}
-
 	.rooms {
 		display: flex;
 		flex-wrap: wrap;

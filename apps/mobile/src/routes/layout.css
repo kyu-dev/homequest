@@ -18,6 +18,7 @@
 		background-color: var(--canvas);
 		color: var(--ink);
 		overscroll-behavior-y: none;
+		scrollbar-gutter: stable;
 		-webkit-tap-highlight-color: transparent;
 		-webkit-text-size-adjust: 100%;
 	}
@@ -70,6 +71,23 @@
 		gap: 10px;
 	}
 
+	.scroller {
+		display: flex;
+		gap: 8px;
+		margin-inline: -16px;
+		padding-inline: 16px;
+		overflow-x: auto;
+		scrollbar-width: none;
+
+		> * {
+			flex-shrink: 0;
+		}
+
+		@media (min-width: 768px) {
+			flex-wrap: wrap;
+		}
+	}
+
 	.cards {
 		@media (min-width: 768px) {
 			grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
@@ -78,6 +96,14 @@
 				grid-column: 1 / -1;
 			}
 		}
+	}
+
+	.page-heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-height: 44px;
 	}
 
 	.page-title {

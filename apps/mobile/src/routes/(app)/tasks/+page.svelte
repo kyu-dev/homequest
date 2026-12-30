@@ -46,7 +46,7 @@
 <div class="app-screen wide">
 	<AppHeader {data} />
 
-	<header class="flex items-center justify-between gap-3">
+	<header class="page-heading">
 		<h1 class="page-title">Tâches</h1>
 		{#if data.tasks.length > 0}<Button href="/tasks/new" size="s" glyph="plus">Tâche</Button>{/if}
 	</header>
@@ -62,7 +62,7 @@
 		</EmptyState>
 	{:else}
 		{#if rooms.length > 1}
-			<div class="-mx-4 flex gap-2 overflow-x-auto px-4 *:shrink-0 md:flex-wrap" style:scrollbar-width="none">
+			<div class="scroller">
 				<Chip active={!selectedRoom} onclick={() => (selectedRoom = null)}>Toutes</Chip>
 				{#each rooms as room (room)}
 					<Chip object={ROOM_ICONS[room]} active={selectedRoom === room} onclick={() => (selectedRoom = room)}>

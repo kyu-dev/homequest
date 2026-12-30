@@ -36,6 +36,7 @@ Run them from the root.
 - UI kit: interactive elements have a thick bottom edge, read-only ones are flat. Text on `--hero-500` uses `--on-hero` and stays above WCAG AA (4.5:1).
 - No emojis in the UI: `ItemIcon` for stored icons, `ObjectIcon` and `Glyph` elsewhere. Objects are drawn in `brand/icons/objects.ts` (66 of them: rooms, cleaning, laundry, dishes, children, plants, pets, shopping, DIY, admin); the task picker groups them through `TASK_ICON_GROUPS` in the domain catalog. Adding one means adding its name to `packages/domain/src/icons.ts` and its drawing here (the `Record<ObjectName, …>` type enforces it). For rows from the MVP that hold an emoji, `toObjectName()` maps the known ones and `ItemIcon` renders the others as is.
 - Mobile-first: safe areas, touch targets.
+- Page gutters are `16px`, not `1rem`, because the text size is a user setting. A row that bleeds to the edge uses `.scroller`, never a Tailwind negative margin: on a phone, one row that is too wide widens the page and pushes the bottom menu down.
 
 ## Wide screens
 

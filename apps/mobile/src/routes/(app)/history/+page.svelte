@@ -39,7 +39,7 @@
 
 <div class="app-screen wide">
 	<AppHeader {data} />
-	<h1 class="page-title">Journal</h1>
+	<header class="page-heading"><h1 class="page-title">Journal</h1></header>
 
 	<div class="columns">
 		<div class="column">
