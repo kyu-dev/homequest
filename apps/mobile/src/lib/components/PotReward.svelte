@@ -37,7 +37,6 @@
 	{balance}
 	pinned={reward.pinned}
 	href="/rewards/{reward.id}"
-	editable
 >
 	{#snippet corner()}
 		<IconButton

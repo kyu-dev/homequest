@@ -13,7 +13,6 @@
 		balance,
 		pinned = false,
 		href,
-		editable = false,
 		corner,
 		action
 	}: {
@@ -23,7 +22,6 @@
 		balance: number;
 		pinned?: boolean;
 		href?: string;
-		editable?: boolean;
 		corner?: Snippet;
 		action?: Snippet;
 	} = $props();
@@ -38,7 +36,6 @@
 			<h3>
 				{#if href}<a {href}>{title}</a>{:else}{title}{/if}
 			</h3>
-			{#if editable}<Glyph name="edit" size={22} weight={2.5} />{/if}
 			{#if corner}<span class="raised">{@render corner()}</span>{/if}
 		</div>
 		{#if pinned}
@@ -141,7 +138,6 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 14px;
-		color: var(--ink-soft);
 	}
 
 	.raised {
