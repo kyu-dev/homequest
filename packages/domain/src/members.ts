@@ -1,4 +1,4 @@
-import { DEFAULT_MASCOT, mascotNames, type MascotName } from './mascots.ts';
+import { mascotNames, type MascotName } from './mascots.ts';
 
 const FIRST_COLOR = '#58A57B';
 
@@ -8,21 +8,19 @@ export const MAX_MEMBERS = 6;
 
 type Appearance = { mascot: MascotName; color: string };
 
-function firstFree<T>(options: readonly T[], taken: T[], fallback: T): T {
-	return options.find((option) => !taken.includes(option)) ?? options[taken.length % options.length] ?? fallback;
+function firstFree<T>(options: readonly T[], taken: T[]): T {
+	return options.find((option) => !taken.includes(option)) ?? options[taken.length % options.length]!;
 }
 
 export function pickAppearance(taken: Appearance[]): Appearance {
 	return {
 		mascot: firstFree(
 			mascotNames,
-			taken.map((member) => member.mascot),
-			DEFAULT_MASCOT
+			taken.map((member) => member.mascot)
 		),
 		color: firstFree(
 			MEMBER_COLORS,
-			taken.map((member) => member.color),
-			FIRST_COLOR
+			taken.map((member) => member.color)
 		)
 	};
 }

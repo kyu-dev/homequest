@@ -50,7 +50,12 @@ describe('describeRecurrence', () => {
 		expect(describeRecurrence({ type: 'every_n_days', interval: 4 })).toBe('Tous les 4 jours');
 		expect(describeRecurrence({ type: 'weekly_days', days: [1, 4] })).toBe('Chaque lun, jeu');
 		expect(describeRecurrence({ type: 'weekly_days', days: [0, 1, 2, 3, 4, 5, 6] })).toBe('Tous les jours');
+		expect(describeRecurrence({ type: 'monthly', interval: 1 })).toBe('Tous les mois');
 		expect(describeRecurrence({ type: 'monthly', interval: 3 })).toBe('Tous les 3 mois');
+	});
+
+	it('ignores a weekday number outside the week', () => {
+		expect(describeRecurrence({ type: 'weekly_days', days: [2, 9] })).toBe('Chaque mar');
 	});
 });
 

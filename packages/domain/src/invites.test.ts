@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { inviteTokenFrom } from './invites.ts';
+import { inviteHeadline, inviteTokenFrom } from './invites.ts';
+
+describe('inviteHeadline', () => {
+	it('names the creator who invites', () => {
+		expect(inviteHeadline({ memberName: 'Sam', householdName: 'La cabane', creatorName: 'Alex' })).toBe(
+			'Alex t’attend dans « La cabane »'
+		);
+	});
+
+	it('welcomes without a creator when none is known', () => {
+		expect(inviteHeadline({ memberName: 'Sam', householdName: 'La cabane', creatorName: null })).toBe(
+			'Bienvenue dans « La cabane »'
+		);
+	});
+});
 
 describe('inviteTokenFrom', () => {
 	it('reads a raw code or a full invite link', () => {

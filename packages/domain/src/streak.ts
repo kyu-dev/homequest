@@ -1,4 +1,4 @@
-import { addDays } from './dates.ts';
+import { addDays } from './calendar.ts';
 
 export type Streak = { count: number; lastDay: string | null };
 
