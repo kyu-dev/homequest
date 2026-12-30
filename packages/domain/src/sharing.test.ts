@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creditShares, joinNames } from './sharing.ts';
+import { creditShares, joinNames, participantNames } from './sharing.ts';
 
 const pair = ['alex', 'sam'];
 
@@ -62,5 +62,22 @@ describe('joinNames', () => {
 		expect(joinNames(['Alex'])).toBe('Alex');
 		expect(joinNames(['Alex', 'Sam'])).toBe('Alex et Sam');
 		expect(joinNames(['Alex', 'Sam', 'Robin'])).toBe('Alex, Sam et Robin');
+	});
+});
+
+describe('participantNames', () => {
+	const household = ['Alex', 'Sam'];
+
+	it('names the whole household for a shared task, whoever ticked it', () => {
+		expect(participantNames({ shared: true, memberName: 'Sam' }, household)).toEqual(household);
+		expect(participantNames({ shared: true, memberName: null }, household)).toEqual(household);
+	});
+
+	it('names only the one who ticked a task that is not shared', () => {
+		expect(participantNames({ shared: false, memberName: 'Sam' }, household)).toEqual(['Sam']);
+	});
+
+	it('names nobody when the one who ticked has left', () => {
+		expect(participantNames({ shared: false, memberName: null }, household)).toEqual([]);
 	});
 });

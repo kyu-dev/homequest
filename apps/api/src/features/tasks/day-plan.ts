@@ -1,7 +1,8 @@
 import { and, asc, desc, eq, lte } from 'drizzle-orm';
-import { addDays, boostedPoints, canUndo, pickBoost, todayIn } from '@homequest/domain';
+import { addDays, boostedPoints, canUndo, participantNames, pickBoost, todayIn } from '@homequest/domain';
 import type { Db } from '../../lib/db/index.ts';
 import { listActiveBoosts } from '../../lib/db/boosts.ts';
+import { listMembers } from '../../lib/db/members.ts';
 import { members, taskCompletions, tasks, type Household } from '../../lib/db/schema.ts';
 import { lastCompletionId } from './completions.ts';
 import { toCard } from './task-card.ts';
@@ -37,25 +38,16 @@ function readDoneToday(db: Db, householdId: string, today: string) {
 		.orderBy(desc(taskCompletions.completedAt));
 }
 
-function participantNames(shared: boolean, memberName: string | null, householdNames: string[]): string[] {
-	if (shared) return householdNames;
-	return memberName ? [memberName] : [];
-}
-
 export async function planDay(db: Db, household: Household) {
 	const today = todayIn(household.timezone);
 	const now = Date.now();
-	const [upcoming, doneToday, people, activeBoosts] = await Promise.all([
+	const [upcoming, doneToday, householdMembers, activeBoosts] = await Promise.all([
 		readUpcoming(db, household.id, today),
 		readDoneToday(db, household.id, today),
-		db
-			.select({ name: members.name })
-			.from(members)
-			.where(eq(members.householdId, household.id))
-			.orderBy(asc(members.createdAt), asc(members.id)),
+		listMembers(db, household.id),
 		listActiveBoosts(db, household.id, now)
 	]);
-	const householdNames = people.map(({ name }) => name);
+	const householdNames = householdMembers.map(({ name }) => name);
 	const cards = upcoming.map((row) => {
 		const boost = pickBoost(activeBoosts, row.task.room, now);
 		return {
@@ -73,7 +65,7 @@ export async function planDay(db: Db, household: Household) {
 		boosts: activeBoosts,
 		doneToday: doneToday.map(({ lastCompletionId, ...completion }) => ({
 			...completion,
-			participantNames: participantNames(completion.shared, completion.memberName, householdNames),
+			participantNames: participantNames(completion, householdNames),
 			undoable: completion.id === lastCompletionId && canUndo(completion.completedAt)
 		}))
 	};

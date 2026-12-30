@@ -15,3 +15,11 @@ export function joinNames(names: string[]): string {
 	if (!last || names.length === 1) return last ?? '';
 	return `${names.slice(0, -1).join(', ')} et ${last}`;
 }
+
+export function participantNames(
+	{ shared, memberName }: { shared: boolean; memberName: string | null },
+	householdNames: string[]
+): string[] {
+	if (shared) return householdNames;
+	return memberName ? [memberName] : [];
+}
