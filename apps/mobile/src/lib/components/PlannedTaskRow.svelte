@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { canSkip } from '@homequest/domain';
-	import { formatDueLabel } from '@homequest/domain';
+	import { canSkip, formatDueLabel } from '@homequest/domain';
 	import Check from '#lib/ui/Check.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import SwipeRow from '#lib/ui/SwipeRow.svelte';
