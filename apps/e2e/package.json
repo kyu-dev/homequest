@@ -1,0 +1,16 @@
+{
+	"name": "@homequest/e2e",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"test:e2e": "playwright test",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"wrangler": "^4.177.0"
+	}
+}
