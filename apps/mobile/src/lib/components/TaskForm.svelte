@@ -18,6 +18,7 @@
 	import ObjectPicker from '#lib/ui/ObjectPicker.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Stepper from '#lib/ui/Stepper.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
 	import { toRecurrence } from './task-form.ts';
 
 	type TaskFormValues = {
@@ -27,6 +28,7 @@
 		points: number;
 		recurrence: Recurrence;
 		nextDueOn: string;
+		shared: boolean;
 	};
 
 	let {
@@ -45,6 +47,7 @@
 	let recurrenceType = $derived<string>(initial.recurrence.type);
 	let recurrenceInterval = $derived(intervalOf(initial.recurrence));
 	let recurrenceDays = $derived(daysOf(initial.recurrence));
+	let shared = $derived(initial.shared);
 
 	const recurrenceOptions: { value: RecurrenceType; label: string }[] = [
 		{ value: 'once', label: 'Une fois' },
@@ -116,6 +119,11 @@
 
 <Field label={dueLabel} name="nextDueOn" type="date" value={initial.nextDueOn} required />
 <input type="hidden" name="seenDueOn" value={initial.nextDueOn} />
+
+<section class="stack">
+	<h2 class="field-title">Avec qui ?</h2>
+	<Switch label="À deux : un seul le fait pour tous" name="shared" bind:checked={shared} />
+</section>
 
 <section class="stack">
 	<h2 class="field-title">Ça vaut combien ?</h2>

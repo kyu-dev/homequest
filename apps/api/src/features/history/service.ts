@@ -1,5 +1,5 @@
-import { and, count, desc, eq, gte, sum } from 'drizzle-orm';
-import { startOfWeek, todayIn, type MascotName } from '@homequest/domain';
+import { and, asc, desc, eq, gte } from 'drizzle-orm';
+import { creditShares, startOfWeek, todayIn, type MascotName } from '@homequest/domain';
 import type { Db } from '../../lib/db/index.ts';
 import {
 	members,
@@ -22,6 +22,7 @@ type HistoryEvent = {
 	title: string;
 	memberName: string | null;
 	memberMascot: MascotName | null;
+	participantNames: string[];
 	points: number;
 };
 
@@ -29,7 +30,7 @@ export async function readHistory(db: Db, household: Household) {
 	const weekStart = startOfWeek(todayIn(household.timezone));
 	const dayOf = (date: Date) => todayIn(household.timezone, date);
 
-	const [completions, completedQuests, redemptions, weeklyByMember] = await Promise.all([
+	const [completions, completedQuests, redemptions, weekRows, people] = await Promise.all([
 		db
 			.select({
 				id: taskCompletions.id,
@@ -37,6 +38,7 @@ export async function readHistory(db: Db, household: Household) {
 				points: taskCompletions.pointsAwarded,
 				title: tasks.title,
 				icon: tasks.icon,
+				shared: taskCompletions.shared,
 				memberName: members.name,
 				memberMascot: members.mascot
 			})
@@ -71,16 +73,26 @@ export async function readHistory(db: Db, household: Household) {
 		db
 			.select({
 				memberId: taskCompletions.memberId,
-				tasksDone: count(),
-				points: sum(taskCompletions.pointsAwarded).mapWith(Number)
+				shared: taskCompletions.shared,
+				points: taskCompletions.pointsAwarded
 			})
 			.from(taskCompletions)
-			.where(and(eq(taskCompletions.householdId, household.id), gte(taskCompletions.completedOn, weekStart)))
-			.groupBy(taskCompletions.memberId)
+			.where(and(eq(taskCompletions.householdId, household.id), gte(taskCompletions.completedOn, weekStart))),
+		db
+			.select({ id: members.id, name: members.name })
+			.from(members)
+			.where(eq(members.householdId, household.id))
+			.orderBy(asc(members.createdAt), asc(members.id))
 	]);
 
+	const participantNames = people.map(({ name }) => name);
 	const events: HistoryEvent[] = [
-		...completions.map((row) => ({ ...row, kind: 'task' as const, day: dayOf(row.at) })),
+		...completions.map(({ shared, ...row }) => ({
+			...row,
+			kind: 'task' as const,
+			day: dayOf(row.at),
+			participantNames: shared ? participantNames : row.memberName ? [row.memberName] : []
+		})),
 		...completedQuests.map((quest) => {
 			const at = quest.completedAt ?? quest.createdAt;
 			return {
@@ -92,10 +104,17 @@ export async function readHistory(db: Db, household: Household) {
 				title: quest.title,
 				memberName: null,
 				memberMascot: null,
+				participantNames: [],
 				points: quest.bonusPoints
 			};
 		}),
-		...redemptions.map((row) => ({ ...row, kind: 'reward' as const, day: dayOf(row.at), points: -row.points }))
+		...redemptions.map((row) => ({
+			...row,
+			kind: 'reward' as const,
+			day: dayOf(row.at),
+			participantNames: row.memberName ? [row.memberName] : [],
+			points: -row.points
+		}))
 	]
 		.sort((a, b) => b.at.getTime() - a.at.getTime())
 		.slice(0, FEED_LIMIT);
@@ -111,12 +130,23 @@ export async function readHistory(db: Db, household: Household) {
 		.filter((quest) => quest.completedAt && dayOf(quest.completedAt) >= weekStart)
 		.reduce((total, quest) => total + quest.bonusPoints, 0);
 
+	const byMember = new Map<string | null, { memberId: string | null; tasksDone: number; points: number }>();
+	const memberIds = people.map(({ id }) => id);
+	for (const row of weekRows) {
+		for (const { memberId, points } of creditShares(row, memberIds)) {
+			const entry = byMember.get(memberId) ?? { memberId, tasksDone: 0, points: 0 };
+			entry.tasksDone += 1;
+			entry.points += points;
+			byMember.set(memberId, entry);
+		}
+	}
+
 	return {
 		days,
 		weekly: {
-			byMember: weeklyByMember.map(({ memberId, tasksDone }) => ({ memberId, tasksDone })),
-			tasksDone: weeklyByMember.reduce((total, row) => total + row.tasksDone, 0),
-			pointsEarned: weeklyByMember.reduce((total, row) => total + row.points, questBonus)
+			byMember: [...byMember.values()],
+			tasksDone: weekRows.length,
+			pointsEarned: weekRows.reduce((total, row) => total + row.points, questBonus)
 		}
 	};
 }

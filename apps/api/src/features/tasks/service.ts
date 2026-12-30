@@ -65,7 +65,7 @@ function toColumns({ recurrence, startOn, ...task }: TaskInput) {
 }
 
 function toCard(task: Task) {
-	const { id, title, room, icon, points, nextDueOn, active } = task;
+	const { id, title, room, icon, points, nextDueOn, active, shared } = task;
 	const recurring = task.recurrenceType !== 'once';
 	return {
 		id,
@@ -75,6 +75,7 @@ function toCard(task: Task) {
 		points,
 		nextDueOn,
 		active,
+		shared,
 		recurring,
 		recurrenceLabel: describeRecurrence(toRecurrence(task))
 	};
@@ -97,7 +98,7 @@ export async function listTasks(db: Db, householdId: string) {
 
 export async function planDay(db: Db, household: Household) {
 	const today = todayIn(household.timezone);
-	const [upcoming, doneToday] = await Promise.all([
+	const [upcoming, doneToday, people] = await Promise.all([
 		db
 			.select({ task: tasks, lastCompletionId })
 			.from(tasks)
@@ -111,14 +112,21 @@ export async function planDay(db: Db, household: Household) {
 				title: tasks.title,
 				icon: tasks.icon,
 				memberName: members.name,
+				shared: taskCompletions.shared,
 				lastCompletionId
 			})
 			.from(taskCompletions)
 			.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
 			.leftJoin(members, eq(members.id, taskCompletions.memberId))
 			.where(and(eq(taskCompletions.householdId, household.id), eq(taskCompletions.completedOn, today)))
-			.orderBy(desc(taskCompletions.completedAt))
+			.orderBy(desc(taskCompletions.completedAt)),
+		db
+			.select({ name: members.name })
+			.from(members)
+			.where(eq(members.householdId, household.id))
+			.orderBy(asc(members.createdAt), asc(members.id))
 	]);
+	const participantNames = people.map(({ name }) => name);
 	const cards = upcoming.map((row) => ({ ...toCard(row.task), lastCompletionId: row.lastCompletionId }));
 
 	return {
@@ -127,6 +135,7 @@ export async function planDay(db: Db, household: Household) {
 		soon: cards.filter((task) => task.nextDueOn > today),
 		doneToday: doneToday.map(({ lastCompletionId, ...completion }) => ({
 			...completion,
+			participantNames: completion.shared ? participantNames : completion.memberName ? [completion.memberName] : [],
 			undoable: completion.id === lastCompletionId && canUndo(completion.completedAt)
 		}))
 	};
@@ -163,6 +172,15 @@ export async function setTaskActivity(db: Db, household: Household, taskId: stri
 		.update(tasks)
 		.set(active ? { active, nextDueOn: sql`max(${tasks.nextDueOn}, ${today})` } : { active })
 		.where(and(eq(tasks.id, taskId), liveTask(household.id)))
+		.returning({ id: tasks.id });
+	if (updated.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
+}
+
+export async function setTaskShared(db: Db, householdId: string, taskId: string, shared: boolean) {
+	const updated = await db
+		.update(tasks)
+		.set({ shared })
+		.where(and(eq(tasks.id, taskId), liveTask(householdId)))
 		.returning({ id: tasks.id });
 	if (updated.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
 }
@@ -222,6 +240,7 @@ export async function completeTask(
 						taskId: sql<string>`${tasks.id}`.as('task_id'),
 						memberId: sql<string>`${member.id}`.as('member_id'),
 						pointsAwarded: sql<number>`${task.points}`.as('points_awarded'),
+						shared: sql<boolean>`${tasks.shared}`.as('shared'),
 						completedOn: sql<string>`${today}`.as('completed_on'),
 						previousDueOn: sql<string>`${tasks.nextDueOn}`.as('previous_due_on'),
 						completedAt: sql<Date>`${Date.now()}`.as('completed_at')

@@ -80,7 +80,8 @@ export const taskInput = z.object({
 	icon: icon('broom'),
 	points: effortPoints,
 	recurrence: recurrenceInput,
-	startOn: isoDate
+	startOn: isoDate,
+	shared: z.boolean().default(false)
 });
 
 export const taskUpdateInput = taskInput.extend({ seenDueOn: isoDate });
@@ -91,6 +92,7 @@ export const completionInput = z.object({
 });
 export const skipInput = z.object({ lastCompletionId: z.uuid('Identifiant invalide.').nullable(), seenDueOn: isoDate });
 export const taskActivityInput = z.object({ active: z.boolean() });
+export const taskSharedInput = z.object({ shared: z.boolean() });
 
 export const rewardInput = z.object({
 	title: text('Titre', 60),

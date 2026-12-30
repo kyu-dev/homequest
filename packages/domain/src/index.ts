@@ -7,5 +7,6 @@ export * from './mascots.ts';
 export * from './members.ts';
 export * from './recurrence.ts';
 export * from './schemas.ts';
+export * from './sharing.ts';
 export * from './streak.ts';
 export * from './undo.ts';

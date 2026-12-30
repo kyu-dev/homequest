@@ -24,7 +24,8 @@ export function readTaskForm(form: FormData): TaskInput {
 			Number(field('recurrenceInterval')),
 			form.getAll('recurrenceDays').map(Number)
 		),
-		startOn: field('nextDueOn')
+		startOn: field('nextDueOn'),
+		shared: form.get('shared') !== null
 	};
 }
 

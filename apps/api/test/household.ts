@@ -79,5 +79,6 @@ export const dishes: TaskInput = {
 	icon: 'dishes',
 	points: 10,
 	recurrence: { type: 'every_n_days', interval: 1 },
-	startOn: '2026-03-10'
+	startOn: '2026-03-10',
+	shared: false
 };

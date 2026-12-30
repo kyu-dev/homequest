@@ -1,4 +1,12 @@
-import { completionInput, idParam, skipInput, taskActivityInput, taskInput, taskUpdateInput } from '@homequest/domain';
+import {
+	completionInput,
+	idParam,
+	skipInput,
+	taskActivityInput,
+	taskInput,
+	taskSharedInput,
+	taskUpdateInput
+} from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
 import { requireHousehold } from '../../middleware/access.ts';
@@ -11,6 +19,7 @@ import {
 	planDay,
 	readTask,
 	setTaskActivity,
+	setTaskShared,
 	skipTask,
 	undoCompletion,
 	unskipTask,
@@ -35,6 +44,11 @@ export const taskRoutes = new Hono<HouseholdEnv>()
 		const { active } = c.req.valid('json');
 		await setTaskActivity(c.get('db'), c.get('household'), c.req.valid('param').id, active);
 		return c.json({ active });
+	})
+	.put('/:id/shared', validate('param', idParam), validate('json', taskSharedInput), async (c) => {
+		const { shared } = c.req.valid('json');
+		await setTaskShared(c.get('db'), c.get('household').id, c.req.valid('param').id, shared);
+		return c.json({ shared });
 	})
 	.delete('/:id', validate('param', idParam), async (c) => {
 		await deleteTask(c.get('db'), c.get('household').id, c.req.valid('param').id);

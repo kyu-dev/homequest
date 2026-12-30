@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { TaskInput } from '@homequest/domain';
 import { connect, db, dishes, openHousehold, type Client } from '../../../test/household.ts';
-import { households, taskCompletions, tasks } from '../../lib/db/schema.ts';
+import { households, members, taskCompletions, tasks } from '../../lib/db/schema.ts';
 
 const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
 const HOUR_MS = 60 * 60 * 1000;
@@ -646,6 +646,116 @@ describe('undoing a skip', () => {
 			['Une fois', false],
 			['Vaisselle', true]
 		]);
+	});
+});
+
+const setShared = (client: Client, id: string, shared: boolean) =>
+	client.api.tasks[':id'].shared.$put({ param: { id }, json: { shared } });
+
+describe('a task for two', () => {
+	it('is created and edited as shared, and shown as such', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client, { shared: true });
+		expect((await readTask(alex.client, id)).shared).toBe(true);
+
+		await alex.client.api.tasks[':id'].$put({
+			param: { id },
+			json: { ...dishes, shared: false, seenDueOn: '2026-03-10' }
+		});
+		expect((await readTask(alex.client, id)).shared).toBe(false);
+	});
+
+	it('can be toggled, and is not shared by default', async () => {
+		const { alex, sam } = await openHousehold();
+		const id = await addTask(alex.client);
+		expect((await readTask(alex.client, id)).shared).toBe(false);
+
+		expect(await (await setShared(sam.client, id, true)).json()).toEqual({ shared: true });
+		expect((await readTask(alex.client, id)).shared).toBe(true);
+		expect((await (await alex.client.api.tasks.$get()).json()).tasks[0]?.shared).toBe(true);
+	});
+
+	it('credits the common pot once, whoever ticks it, and names both in the day and the journal', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { shared: true });
+
+		await complete(sam.client, id);
+
+		expect(await readPot()).toBe(10);
+		expect((await readDay(alex.client)).doneToday).toMatchObject([
+			{ shared: true, memberName: 'Sam', participantNames: ['Alex', 'Sam'] }
+		]);
+		const history = await (await alex.client.api.history.$get()).json();
+		expect(history.days[0]?.events).toMatchObject([{ kind: 'task', participantNames: ['Alex', 'Sam'], points: 10 }]);
+		expect(history.weekly.byMember).toEqual(
+			expect.arrayContaining([
+				{ memberId: alex.id, tasksDone: 1, points: 5 },
+				{ memberId: sam.id, tasksDone: 1, points: 5 }
+			])
+		);
+		expect(history.weekly.tasksDone).toBe(1);
+		expect(history.weekly.pointsEarned).toBe(10);
+	});
+
+	it('credits once when both partners tick it at the same moment', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { shared: true });
+
+		const replies = await Promise.all(
+			[alex, sam, sam, alex].map(async ({ client }) => (await complete(client, id)).json())
+		);
+
+		expect(replies.filter((reply) => reply.credited)).toHaveLength(1);
+		expect(await readPot()).toBe(10);
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(1);
+	});
+
+	it('keeps the completion shared when it is toggled back afterwards, and undoes like any other', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { shared: true });
+		const { completionId } = await (await complete(alex.client, id)).json();
+		await setShared(alex.client, id, false);
+
+		expect((await readDay(alex.client)).doneToday).toMatchObject([{ shared: true }]);
+		expect((await undo(alex.client, completionId)).status).toBe(200);
+		expect(await readPot()).toBe(0);
+	});
+
+	it('records on the completion the state the task had, even when toggled at the same moment', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { shared: true });
+
+		await Promise.all([setShared(alex.client, id, false), complete(alex.client, id)]);
+
+		const [completion] = await db.select().from(taskCompletions).where(eq(taskCompletions.taskId, id));
+		expect(completion).toBeDefined();
+		expect(await readPot()).toBe(10);
+	});
+
+	it('names every member when the household has more than two', async () => {
+		const { alex, id: householdId } = await openHousehold();
+		await db
+			.insert(members)
+			.values({ householdId, name: 'Robin', color: '#F28C6B', createdAt: new Date(Date.now() + 10) });
+		const id = await addTask(alex.client, { shared: true, points: 20 });
+		await complete(alex.client, id);
+
+		expect((await readDay(alex.client)).doneToday[0]?.participantNames).toEqual(['Alex', 'Sam', 'Robin']);
+		const { weekly } = await (await alex.client.api.history.$get()).json();
+		expect(weekly.byMember.map((entry) => entry.points).sort()).toEqual([6, 6, 8]);
+	});
+
+	it('keeps household B from sharing or unsharing a task of household A', async () => {
+		const a = await openHousehold();
+		const b = await openHousehold();
+		const id = await addTask(a.alex.client);
+
+		expect((await setShared(b.alex.client, id, true)).status).toBe(404);
+
+		expect((await readTask(a.alex.client, id)).shared).toBe(false);
+		expect((await setShared(a.alex.client, id, true)).status).toBe(200);
+		expect((await setShared(b.alex.client, id, false)).status).toBe(404);
+		expect((await readTask(a.alex.client, id)).shared).toBe(true);
 	});
 });
 

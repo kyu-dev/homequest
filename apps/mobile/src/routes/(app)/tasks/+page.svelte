@@ -31,7 +31,7 @@
 				title={task.title}
 				detail={
 					task.active
-						? `${formatDueLabel(task.nextDueOn, data.today)}, ${task.recurrenceLabel.toLowerCase()}`
+						? `${formatDueLabel(task.nextDueOn, data.today)}, ${task.recurrenceLabel.toLowerCase()}${task.shared ? ', à deux' : ''}`
 						: task.recurrenceLabel
 				}
 				object={task.icon}

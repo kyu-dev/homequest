@@ -1,10 +1,10 @@
 <script lang="ts">
-	let { checked = $bindable(false), label }: { checked?: boolean; label: string } = $props();
+	let { checked = $bindable(false), label, name }: { checked?: boolean; label: string; name?: string } = $props();
 </script>
 
 <label class="switch">
 	<span>{label}</span>
-	<input type="checkbox" role="switch" bind:checked />
+	<input type="checkbox" role="switch" {name} bind:checked />
 </label>
 
 <style>

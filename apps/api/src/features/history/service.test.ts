@@ -32,7 +32,11 @@ it('groups the journal by local day, latest first, and restarts the recap on Mon
 		['2026-03-09', ['Lundi']],
 		['2026-03-08', ['Dimanche']]
 	]);
-	expect(weekly).toEqual({ byMember: [{ memberId: sam.id, tasksDone: 1 }], tasksDone: 1, pointsEarned: 10 });
+	expect(weekly).toEqual({
+		byMember: [{ memberId: sam.id, tasksDone: 1, points: 10 }],
+		tasksDone: 1,
+		pointsEarned: 10
+	});
 });
 
 it('adds quest bonuses to the week and rewards to the journal', async () => {

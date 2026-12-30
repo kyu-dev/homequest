@@ -164,6 +164,7 @@ export const tasks = sqliteTable(
 		recurrenceDaysJson: text('recurrence_days_json').notNull().default('[]'),
 		nextDueOn: text('next_due_on').notNull(),
 		active: integer('active', { mode: 'boolean' }).notNull().default(true),
+		shared: integer('shared', { mode: 'boolean' }).notNull().default(false),
 		skippedFromOn: text('skipped_from_on'),
 		skippedAt: integer('skipped_at', { mode: 'timestamp_ms' }),
 		deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
@@ -184,6 +185,7 @@ export const taskCompletions = sqliteTable(
 			.references(() => tasks.id, { onDelete: 'cascade' }),
 		memberId: text('member_id').references(() => members.id, { onDelete: 'set null' }),
 		pointsAwarded: integer('points_awarded').notNull(),
+		shared: integer('shared', { mode: 'boolean' }).notNull().default(false),
 		completedOn: text('completed_on').notNull(),
 		previousDueOn: text('previous_due_on').notNull(),
 		completedAt: integer('completed_at', { mode: 'timestamp_ms' })

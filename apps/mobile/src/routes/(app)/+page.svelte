@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
-	import { formatDueLabel, formatTime } from '@homequest/domain';
+	import { formatDueLabel, formatTime, joinNames } from '@homequest/domain';
 	import { flip } from 'svelte/animate';
 	import { fly, scale } from 'svelte/transition';
 	import { createAction } from '#lib/api/action.svelte.ts';
@@ -182,10 +182,9 @@
 				<div animate:flip={{ duration: 280 }}>
 					<TaskCard
 						title={completion.title}
-						detail="{completion.memberName ?? 'Ancien membre'}, {formatTime(
-							new Date(completion.completedAt),
-							data.household.timezone
-						)}"
+						detail="{completion.participantNames.length > 0
+							? joinNames(completion.participantNames)
+							: 'Ancien membre'}, {formatTime(new Date(completion.completedAt), data.household.timezone)}"
 						object={completion.icon}
 						points={completion.pointsAwarded}
 						done

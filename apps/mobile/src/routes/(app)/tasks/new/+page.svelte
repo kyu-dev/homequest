@@ -16,7 +16,8 @@
 		icon: 'broom',
 		points: 10,
 		recurrence: { type: 'every_n_days', interval: 1 } satisfies Recurrence,
-		nextDueOn: data.today
+		nextDueOn: data.today,
+		shared: false
 	});
 
 	async function create(form: FormData) {

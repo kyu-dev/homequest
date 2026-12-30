@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatDayLabel, formatTime } from '@homequest/domain';
+	import { formatDayLabel, formatTime, joinNames } from '@homequest/domain';
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
@@ -71,7 +71,8 @@
 						<span class="body">
 							<b>{event.title}</b>
 							<small>
-								{event.memberName ?? kindLabels[event.kind]}, {formatTime(new Date(event.at), data.household.timezone)}
+								{event.participantNames.length > 0 ? joinNames(event.participantNames) : kindLabels[event.kind]},
+								{formatTime(new Date(event.at), data.household.timezone)}
 							</small>
 						</span>
 						<Pill size="s" tone={event.points < 0 ? 'neutral' : 'spark'} object="spark">
