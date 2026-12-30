@@ -118,6 +118,21 @@ describe('creating a household', () => {
 		expect([response.status, await response.json()]).toEqual([409, { error: 'Tu es déjà dans un foyer.' }]);
 	});
 
+	it('answers 409 and keeps one household when two creations race', async () => {
+		const guest = await signUpUser('Alex');
+		const householdsBefore = await db.$count(households);
+
+		const [first, second] = await Promise.all([
+			guest.client.api.household.$post({ json: cabin }),
+			guest.client.api.household.$post({ json: cabin })
+		]);
+
+		expect([first.status, second.status].sort()).toEqual([201, 409]);
+		expect([await first.json(), await second.json()]).toContainEqual({ error: 'Tu es déjà dans un foyer.' });
+		expect(await db.$count(households)).toBe(householdsBefore + 1);
+		expect(await db.$count(members, eq(members.userId, guest.userId))).toBe(1);
+	});
+
 	it('needs a session', async () => {
 		expect((await connect().api.household.$post({ json: cabin })).status).toBe(401);
 	});

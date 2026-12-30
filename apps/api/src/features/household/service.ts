@@ -10,28 +10,37 @@ import {
 } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
+import { isUniqueViolation } from '../../lib/db/errors.ts';
 import { households, members, type Household, type Member } from '../../lib/db/schema.ts';
+import { ALREADY_IN_HOUSEHOLD } from '../../lib/messages.ts';
 import type { AccessUser } from '../../middleware/context.ts';
 
 export async function createHousehold(db: Db, user: AccessUser, input: HouseholdInput) {
 	const existing = await db.query.members.findFirst({ where: eq(members.userId, user.id) });
-	if (existing) throw new HTTPException(409, { message: 'Tu es déjà dans un foyer.' });
+	if (existing) throw new HTTPException(409, { message: ALREADY_IN_HOUSEHOLD });
 
 	const householdId = crypto.randomUUID();
 	const creator = { id: crypto.randomUUID(), name: user.name, mascot: input.mascot, color: pickAppearance([]).color };
 	const people = [creator];
 	for (const name of input.otherNames) people.push({ id: crypto.randomUUID(), name, ...pickAppearance(people) });
 
-	await db.batch([
-		db.insert(households).values({ id: householdId, name: input.name, nameKey: householdId, timezone: input.timezone }),
-		db.insert(members).values(
-			people.map((person, index) => ({
-				...person,
-				householdId,
-				userId: index === 0 ? user.id : null
-			}))
-		)
-	]);
+	try {
+		await db.batch([
+			db
+				.insert(households)
+				.values({ id: householdId, name: input.name, nameKey: householdId, timezone: input.timezone }),
+			db.insert(members).values(
+				people.map((person, index) => ({
+					...person,
+					householdId,
+					userId: index === 0 ? user.id : null
+				}))
+			)
+		]);
+	} catch (error) {
+		if (isUniqueViolation(error)) throw new HTTPException(409, { message: ALREADY_IN_HOUSEHOLD });
+		throw error;
+	}
 	return { id: householdId };
 }
 
