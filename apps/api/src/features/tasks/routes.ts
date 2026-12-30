@@ -11,20 +11,10 @@ import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
 import { requireHousehold } from '../../middleware/access.ts';
 import type { HouseholdEnv } from '../../middleware/context.ts';
-import {
-	completeTask,
-	createTask,
-	deleteTask,
-	listTasks,
-	planDay,
-	readTask,
-	setTaskActivity,
-	setTaskShared,
-	skipTask,
-	undoCompletion,
-	unskipTask,
-	updateTask
-} from './service.ts';
+import { completeTask, undoCompletion } from './completions.ts';
+import { planDay } from './day-plan.ts';
+import { skipTask, unskipTask } from './skips.ts';
+import { createTask, deleteTask, listTasks, readTask, setTaskActivity, setTaskShared, updateTask } from './tasks.ts';
 
 export const taskRoutes = new Hono<HouseholdEnv>()
 	.use(requireHousehold)
@@ -56,14 +46,11 @@ export const taskRoutes = new Hono<HouseholdEnv>()
 	})
 	.post('/:id/complete', validate('param', idParam), validate('json', completionInput), async (c) =>
 		c.json(
-			await completeTask(
-				c.get('db'),
-				c.get('household'),
-				c.get('member'),
-				c.req.valid('param').id,
-				c.req.valid('json').lastCompletionId,
-				c.req.valid('json').seenDueOn
-			)
+			await completeTask(c.get('db'), c.get('household'), c.get('member'), {
+				taskId: c.req.valid('param').id,
+				seenCompletionId: c.req.valid('json').lastCompletionId,
+				seenDueOn: c.req.valid('json').seenDueOn
+			})
 		)
 	)
 	.post('/:id/skip', validate('param', idParam), validate('json', skipInput), async (c) =>
