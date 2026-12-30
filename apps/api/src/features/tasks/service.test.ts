@@ -256,6 +256,45 @@ describe('undoing a completion', () => {
 	});
 });
 
+describe('effort levels', () => {
+	it('creates a task at each level', async () => {
+		const { alex } = await openHousehold();
+		for (const points of [5, 10, 20, 30]) {
+			const id = await addTask(alex.client, { points });
+			expect((await readTask(alex.client, id)).points).toBe(points);
+		}
+	});
+
+	it('refuses points outside the levels', async () => {
+		const { alex } = await openHousehold();
+		for (const points of [0, 7, 15, 25, 100]) {
+			const response = await alex.client.api.tasks.$post({ json: { ...dishes, points } });
+			expect(response.status).toBe(400);
+			expect(await response.json()).toEqual({ error: 'Points : choisis un niveau d’effort.' });
+		}
+	});
+
+	it('refuses an edit that keeps legacy points from a tab opened before the update', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+
+		const response = await alex.client.api.tasks[':id'].$put({
+			param: { id },
+			json: { ...dishes, points: 15, seenDueOn: '2026-03-10' }
+		});
+		expect(response.status).toBe(400);
+		expect((await readTask(alex.client, id)).points).toBe(10);
+	});
+
+	it('credits the points of the level on completion', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { points: 30 });
+
+		expect(await (await complete(alex.client, id)).json()).toMatchObject({ points: 30, credited: true });
+		expect(await readPot()).toBe(30);
+	});
+});
+
 describe('editing a task', () => {
 	it('saves the new title, points and rhythm', async () => {
 		const { alex } = await openHousehold();

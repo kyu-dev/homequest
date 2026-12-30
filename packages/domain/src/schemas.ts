@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROOMS } from './catalog.ts';
 import { isIsoDate, isValidTimezone } from './dates.ts';
+import { isEffortPoints } from './effort.ts';
 import { isIcon, type ObjectName } from './icons.ts';
 import { mascotNames } from './mascots.ts';
 import { MAX_MEMBERS, MEMBER_COLORS } from './members.ts';
@@ -30,6 +31,9 @@ function icon(fallback: ObjectName) {
 }
 
 const isoDate = z.string('Date invalide.').refine(isIsoDate, 'Date invalide.');
+const effortPoints = z
+	.number('Points : choisis un niveau d’effort.')
+	.refine(isEffortPoints, 'Points : choisis un niveau d’effort.');
 const mascot = z.enum(mascotNames, 'Choisis une mascotte.');
 const email = z.string().trim().pipe(z.email('E-mail invalide.'));
 const password = z
@@ -74,7 +78,7 @@ export const taskInput = z.object({
 	title: text('Titre', 60),
 	room: text('Pièce', 30).transform((room) => (ROOMS.includes(room) ? room : 'Autre')),
 	icon: icon('broom'),
-	points: whole('Points', 1, 100),
+	points: effortPoints,
 	recurrence: recurrenceInput,
 	startOn: isoDate
 });

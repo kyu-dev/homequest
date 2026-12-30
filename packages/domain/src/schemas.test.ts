@@ -35,9 +35,15 @@ describe('taskInput', () => {
 	it('explains what is wrong in French', () => {
 		expect(firstError(taskInput, { ...task, title: '   ' })).toBe('Titre : champ requis.');
 		expect(firstError(taskInput, { ...task, title: 'a'.repeat(61) })).toBe('Titre : 60 caractères maximum.');
-		expect(firstError(taskInput, { ...task, points: 0 })).toBe('Points : nombre entre 1 et 100.');
-		expect(firstError(taskInput, { ...task, points: null })).toBe('Points : nombre entre 1 et 100.');
+		expect(firstError(taskInput, { ...task, points: 0 })).toBe('Points : choisis un niveau d’effort.');
+		expect(firstError(taskInput, { ...task, points: null })).toBe('Points : choisis un niveau d’effort.');
 		expect(firstError(taskInput, { ...task, startOn: '2026-02-30' })).toBe('Date invalide.');
+	});
+
+	it('accepts only the points of an effort level', () => {
+		for (const points of [5, 10, 20, 30]) expect(taskInput.parse({ ...task, points }).points).toBe(points);
+		for (const points of [1, 7, 15, 25, 99])
+			expect(firstError(taskInput, { ...task, points })).toBe('Points : choisis un niveau d’effort.');
 	});
 
 	it('accepts a drawing or one emoji as icon, and falls back when empty', () => {

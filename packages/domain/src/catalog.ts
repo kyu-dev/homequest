@@ -82,11 +82,11 @@ export const TASK_SUGGESTIONS: TaskSuggestion[] = [
 		title: 'Ranger la chambre',
 		room: 'Chambre',
 		icon: 'bed',
-		points: 15,
+		points: 20,
 		recurrence: { type: 'every_n_days', interval: 3 }
 	},
 	{ title: 'Aspirateur', room: 'Salon', icon: 'broom', points: 20, recurrence: { type: 'weekly_days', days: [0, 3] } },
-	{ title: 'Lessive', room: 'Linge', icon: 'laundry', points: 15, recurrence: { type: 'every_n_days', interval: 4 } },
+	{ title: 'Lessive', room: 'Linge', icon: 'laundry', points: 20, recurrence: { type: 'every_n_days', interval: 4 } },
 	{
 		title: 'Sortir les poubelles',
 		room: 'Cuisine',
