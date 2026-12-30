@@ -4,7 +4,7 @@
 	import type { RosterEntry } from '#lib/brand/roster.ts';
 	import type { MascotMood } from '#lib/brand/mascots/types.ts';
 	import type { ObjectName } from '#lib/brand/icons/objects.ts';
-	import BottomNav from '#lib/ui/BottomNav.svelte';
+	import MainNav from '#lib/ui/MainNav.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Progress from '#lib/ui/Progress.svelte';
 	import TaskCard from '#lib/ui/TaskCard.svelte';
@@ -73,7 +73,7 @@
 	</div>
 {/if}
 
-<BottomNav items={navigation} current="today" />
+<MainNav items={navigation} current="today" />
 
 <style>
 	.top {

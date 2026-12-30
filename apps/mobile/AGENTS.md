@@ -37,6 +37,12 @@ Run them from the root.
 - No emojis in the UI: `ItemIcon` for stored icons, `ObjectIcon` and `Glyph` elsewhere. Objects are drawn in `brand/icons/objects.ts` (66 of them: rooms, cleaning, laundry, dishes, children, plants, pets, shopping, DIY, admin); the task picker groups them through `TASK_ICON_GROUPS` in the domain catalog. Adding one means adding its name to `packages/domain/src/icons.ts` and its drawing here (the `Record<ObjectName, …>` type enforces it). For rows from the MVP that hold an emoji, `toObjectName()` maps the known ones and `ItemIcon` renders the others as is.
 - Mobile-first: safe areas, touch targets.
 
+## Wide screens
+
+- From 768px the bottom menu becomes a side rail and screens get two columns; from 1024px the rail also shows the logo and labels beside the icons. Below 768px nothing changes.
+- A screen gets the full width with `app-screen wide`, and splits with `.columns` > `.column` (written in phone order: the first column, then the second). A list of cards uses `stack cards`, which adds columns when they fit. Forms keep `app-screen` alone: one centred column.
+- `--sidebar` is the width of the rail, `0px` on a phone. Anything `position: fixed` starts from it.
+
 ## Home gestures
 
 - Task rows on the home screen are `ui/SwipeRow`: swipe right = skip the occurrence (calm `hero-soft` panel, moon glyph, toast with "Annuler" that restores it), swipe left = toggle "à deux" (sunny panel, toast with "Annuler"), tap on the check = tick, tap on the rest of the row = open the actions sheet. A skip is never styled like a deletion. Rows that cannot be skipped (one-off or not yet due) have no right panel.

@@ -20,8 +20,12 @@
 		z-index: 40;
 		right: 14px;
 		bottom: calc(env(safe-area-inset-bottom) + 84px);
-		left: 14px;
+		left: calc(var(--sidebar) + 14px);
 		max-width: 452px;
 		margin: 0 auto;
+
+		@media (min-width: 768px) {
+			bottom: calc(env(safe-area-inset-bottom) + 24px);
+		}
 	}
 </style>

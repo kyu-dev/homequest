@@ -5,10 +5,12 @@
 	let {
 		items,
 		current,
+		sidebar = false,
 		onselect
 	}: {
 		items: { id: string; label: string; glyph: GlyphName; href?: string }[];
 		current: string;
+		sidebar?: boolean;
 		onselect?: (id: string) => void;
 	} = $props();
 </script>
@@ -18,7 +20,7 @@
 	{item.label}
 {/snippet}
 
-<nav aria-label="Navigation principale">
+<nav class={[sidebar && 'sidebar']} aria-label="Navigation principale">
 	{#each items as item (item.id)}
 		{const active = $derived(item.id === current)}
 		{#if item.href}
@@ -85,5 +87,42 @@
 	.item:focus-visible {
 		border-radius: 14px;
 		outline: 3px solid var(--hero-line);
+	}
+
+	@media (min-width: 768px) {
+		.sidebar {
+			flex-direction: column;
+			gap: 14px;
+			padding: 0;
+			border: 0;
+		}
+
+		.sidebar .item {
+			flex: none;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.sidebar {
+			gap: 6px;
+		}
+
+		.sidebar .item {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 6px 12px 6px 6px;
+			border-radius: 18px;
+			font-size: 1.0625rem;
+		}
+
+		.sidebar .item:hover {
+			background: var(--sunken);
+		}
+
+		.sidebar .active,
+		.sidebar .active:hover {
+			background: var(--hero-soft);
+		}
 	}
 </style>

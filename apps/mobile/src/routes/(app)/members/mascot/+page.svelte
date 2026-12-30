@@ -99,6 +99,20 @@
 		padding: 24px 16px 28px;
 	}
 
+	@media (min-width: 768px) {
+		.scene,
+		.body {
+			max-width: 560px;
+			margin-inline: auto;
+		}
+
+		.scene {
+			margin-top: calc(env(safe-area-inset-top) + 24px);
+			padding-top: 14px;
+			border-radius: 34px;
+		}
+	}
+
 	.choices {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));

@@ -77,100 +77,103 @@
 	{/if}
 </div>
 
-<div class="lists">
-	{#if gestures.failure}<Notice>{gestures.failure}</Notice>{/if}
+<div class="lists columns">
+	<div class="column">
+		{#if gestures.failure}<Notice>{gestures.failure}</Notice>{/if}
 
-	{#each missing as member (member.id)}
-		<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
-			{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
-		</LinkCard>
-	{/each}
+		{#each missing as member (member.id)}
+			<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
+				{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
+			</LinkCard>
+		{/each}
 
-	{#each data.boosts as boost (boost.id)}
-		<BoostCard
-			title={boost.title}
-			object={boost.icon}
-			multiplier={boost.multiplier}
-			detail={boostDetail(boost, data.today, data.household.timezone)}
-		/>
-	{/each}
+		{#each data.boosts as boost (boost.id)}
+			<BoostCard
+				title={boost.title}
+				object={boost.icon}
+				multiplier={boost.multiplier}
+				detail={boostDetail(boost, data.today, data.household.timezone)}
+			/>
+		{/each}
 
-	{#if nothingPlanned}
-		<EmptyState
-			title="La liste est vide"
-			text="Ajoutez une première tâche, elle reviendra ici chaque fois qu’il faut la faire."
-		>
-			<Button href="/tasks/new" glyph="plus">Créer une tâche</Button>
-		</EmptyState>
-	{:else}
-		<section class="stack">
-			<h1 class="section-title">{headline}</h1>
-			{#each todo as task (task.id)}
-				<div animate:flip={{ duration: 280 }} out:scale={{ duration: 180, start: 0.94 }}>
-					<PlannedTaskRow
-						{task}
-						detail={task.recurrenceLabel}
-						today={data.today}
-						pending={gestures.pendingId === task.id}
-						oncomplete={gestures.complete.run}
-						onskip={gestures.skip.run}
-						ontoggleshared={gestures.toggleShared.run}
-						onmenu={openMenu}
-					/>
-				</div>
-			{/each}
-		</section>
-	{/if}
+		{#if nothingPlanned}
+			<EmptyState
+				title="La liste est vide"
+				text="Ajoutez une première tâche, elle reviendra ici chaque fois qu’il faut la faire."
+			>
+				<Button href="/tasks/new" glyph="plus">Créer une tâche</Button>
+			</EmptyState>
+		{:else}
+			<section class="stack cards">
+				<h1 class="section-title">{headline}</h1>
+				{#each todo as task (task.id)}
+					<div animate:flip={{ duration: 280 }} out:scale={{ duration: 180, start: 0.94 }}>
+						<PlannedTaskRow
+							{task}
+							detail={task.recurrenceLabel}
+							today={data.today}
+							pending={gestures.pendingId === task.id}
+							oncomplete={gestures.complete.run}
+							onskip={gestures.skip.run}
+							ontoggleshared={gestures.toggleShared.run}
+							onmenu={openMenu}
+						/>
+					</div>
+				{/each}
+			</section>
+		{/if}
+	</div>
+	<div class="column">
+		{#if data.pinnedReward}
+			{const reward = $derived(data.pinnedReward)}
+			<RewardCard
+				title={reward.title}
+				object={reward.icon}
+				cost={reward.costPoints}
+				balance={data.household.pointsBalance}
+				href="/rewards"
+				pinned
+			>
+				{#snippet action()}<Button variant="spark" size="s" block href="/rewards">C’est dans la poche</Button>{/snippet}
+			</RewardCard>
+		{/if}
 
-	{#if data.pinnedReward}
-		{const reward = $derived(data.pinnedReward)}
-		<RewardCard
-			title={reward.title}
-			object={reward.icon}
-			cost={reward.costPoints}
-			balance={data.household.pointsBalance}
-			href="/rewards"
-			pinned
-		>
-			{#snippet action()}<Button variant="spark" size="s" block href="/rewards">C’est dans la poche</Button>{/snippet}
-		</RewardCard>
-	{/if}
+		{#if data.doneToday.length > 0}
+			<section class="stack cards">
+				<h2 class="section-title">Fait aujourd’hui</h2>
+				{#each data.doneToday as completion (completion.id)}
+					<div animate:flip={{ duration: 280 }}>
+						<CompletedTaskRow
+							{completion}
+							timezone={data.household.timezone}
+							pending={gestures.pendingId === completion.id}
+							onundo={gestures.undo.run}
+						/>
+					</div>
+				{/each}
+			</section>
+		{/if}
 
-	{#if data.doneToday.length > 0}
-		<section class="stack">
-			<h2 class="section-title">Fait aujourd’hui</h2>
-			{#each data.doneToday as completion (completion.id)}
-				<div animate:flip={{ duration: 280 }}>
-					<CompletedTaskRow
-						{completion}
-						timezone={data.household.timezone}
-						pending={gestures.pendingId === completion.id}
-						onundo={gestures.undo.run}
-					/>
-				</div>
-			{/each}
-		</section>
-	{/if}
-
-	{#if data.soon.length > 0}
-		<section class="stack">
-			<h2 class="section-title">Bientôt</h2>
-			{#each data.soon as task (task.id)}
-				<div animate:flip={{ duration: 280 }} out:scale={{ duration: 180, start: 0.94 }}>
-					<PlannedTaskRow
-						{task}
-						detail={formatDueLabel(task.nextDueOn, data.today)}
-						today={data.today}
-						pending={gestures.pendingId === task.id}
-						oncomplete={gestures.complete.run}
-						onskip={gestures.skip.run}
-						ontoggleshared={gestures.toggleShared.run}
-						onmenu={openMenu}
-					/>
-				</div>
-			{/each}
-		</section>
-	{/if}
+		{#if data.soon.length > 0}
+			<section class="stack cards">
+				<h2 class="section-title">Bientôt</h2>
+				{#each data.soon as task (task.id)}
+					<div animate:flip={{ duration: 280 }} out:scale={{ duration: 180, start: 0.94 }}>
+						<PlannedTaskRow
+							{task}
+							detail={formatDueLabel(task.nextDueOn, data.today)}
+							today={data.today}
+							pending={gestures.pendingId === task.id}
+							oncomplete={gestures.complete.run}
+							onskip={gestures.skip.run}
+							ontoggleshared={gestures.toggleShared.run}
+							onmenu={openMenu}
+						/>
+					</div>
+				{/each}
+			</section>
+		{/if}
+	</div>
 </div>
 
 <UndoToast toast={toast.current} mascot={mascot.name} />
@@ -216,9 +219,22 @@
 	}
 
 	.lists {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
 		gap: 26px;
 		padding: 22px 16px 28px;
+	}
+
+	@media (min-width: 768px) {
+		.top {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: center;
+			gap: 12px 20px;
+			margin: calc(env(safe-area-inset-top) + 24px) 16px 0;
+			padding: 16px 20px 18px;
+			border-radius: 34px;
+		}
+
+		.top > :global(.bar) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

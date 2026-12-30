@@ -37,70 +37,75 @@
 	<title>Journal · HomeQuest</title>
 </svelte:head>
 
-<div class="app-screen">
+<div class="app-screen wide">
 	<AppHeader {data} />
 	<h1 class="page-title">Journal</h1>
 
-	<section class="recap">
-		<div class="scene">
-			<Mascot name={data.mascot} mood={data.weekly.tasksDone > 0 ? 'cheer' : 'nudge'} size={104} />
-			<h2>{data.weekly.tasksDone > 0 ? 'Belle semaine, l’équipe' : 'On s’y met cette semaine ?'}</h2>
+	<div class="columns">
+		<div class="column">
+			<section class="recap">
+				<div class="scene">
+					<Mascot name={data.mascot} mood={data.weekly.tasksDone > 0 ? 'cheer' : 'nudge'} size={104} />
+					<h2>{data.weekly.tasksDone > 0 ? 'Belle semaine, l’équipe' : 'On s’y met cette semaine ?'}</h2>
+				</div>
+				<dl>
+					<div>
+						<dt>{data.weekly.tasksDone > 1 ? 'tâches faites' : 'tâche faite'}</dt>
+						<dd>{data.weekly.tasksDone}</dd>
+					</div>
+					<div>
+						<dt>{data.weekly.pointsEarned > 1 ? 'points gagnés' : 'point gagné'}</dt>
+						<dd>{data.weekly.pointsEarned}</dd>
+					</div>
+				</dl>
+				<div class="switch">
+					<Segmented label="Afficher par membre" name="recapMetric" bind:value={metric} options={metricOptions} />
+				</div>
+				<ul aria-label={metric === 'points' ? 'Points gagnés par membre' : 'Tâches faites par membre'}>
+					{#each recap as member (member.id)}
+						<li>
+							<Avatar name={member.mascot} size={36} />
+							<span class="name">{member.name}</span>
+							<span class="track">
+								<i style:width="{(member.value / maxValue) * 100}%" style:background={member.color}></i>
+							</span>
+							<b>{member.value}</b>
+						</li>
+					{/each}
+				</ul>
+			</section>
 		</div>
-		<dl>
-			<div>
-				<dt>{data.weekly.tasksDone > 1 ? 'tâches faites' : 'tâche faite'}</dt>
-				<dd>{data.weekly.tasksDone}</dd>
-			</div>
-			<div>
-				<dt>{data.weekly.pointsEarned > 1 ? 'points gagnés' : 'point gagné'}</dt>
-				<dd>{data.weekly.pointsEarned}</dd>
-			</div>
-		</dl>
-		<div class="switch">
-			<Segmented label="Afficher par membre" name="recapMetric" bind:value={metric} options={metricOptions} />
-		</div>
-		<ul aria-label={metric === 'points' ? 'Points gagnés par membre' : 'Tâches faites par membre'}>
-			{#each recap as member (member.id)}
-				<li>
-					<Avatar name={member.mascot} size={36} />
-					<span class="name">{member.name}</span>
-					<span class="track">
-						<i style:width="{(member.value / maxValue) * 100}%" style:background={member.color}></i>
-					</span>
-					<b>{member.value}</b>
-				</li>
+		<div class="column">
+			{#each data.days as group (group.day)}
+				<section class="stack">
+					<h2 class="section-title first-letter:uppercase">{formatDayLabel(group.day, data.today)}</h2>
+					<ul class="feed">
+						{#each group.events as event (event.kind + event.id)}
+							<li>
+								<Tile object={event.icon} size={46} tone={kindTones[event.kind]} />
+								<span class="body">
+									<b>{event.title}</b>
+									<small>
+										{event.participantNames.length > 0 ? joinNames(event.participantNames) : kindLabels[event.kind]},
+										{formatTime(new Date(event.at), data.household.timezone)}
+									</small>
+								</span>
+								<Pill size="s" tone={event.points < 0 ? 'neutral' : 'spark'} object="spark">
+									{event.points > 0 ? '+' : '−'}{Math.abs(event.points)}
+								</Pill>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{:else}
+				<EmptyState
+					mascot={data.mascot}
+					title="L’aventure commence ici"
+					text="Chaque tâche faite s’écrira dans ce journal."
+				/>
 			{/each}
-		</ul>
-	</section>
-
-	{#each data.days as group (group.day)}
-		<section class="stack">
-			<h2 class="section-title first-letter:uppercase">{formatDayLabel(group.day, data.today)}</h2>
-			<ul class="feed">
-				{#each group.events as event (event.kind + event.id)}
-					<li>
-						<Tile object={event.icon} size={46} tone={kindTones[event.kind]} />
-						<span class="body">
-							<b>{event.title}</b>
-							<small>
-								{event.participantNames.length > 0 ? joinNames(event.participantNames) : kindLabels[event.kind]},
-								{formatTime(new Date(event.at), data.household.timezone)}
-							</small>
-						</span>
-						<Pill size="s" tone={event.points < 0 ? 'neutral' : 'spark'} object="spark">
-							{event.points > 0 ? '+' : '−'}{Math.abs(event.points)}
-						</Pill>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{:else}
-		<EmptyState
-			mascot={data.mascot}
-			title="L’aventure commence ici"
-			text="Chaque tâche faite s’écrira dans ce journal."
-		/>
-	{/each}
+		</div>
+	</div>
 </div>
 
 <style>
@@ -111,6 +116,11 @@
 		border: 2px solid var(--line);
 		border-radius: var(--radius-l);
 		background: var(--surface);
+
+		@media (min-width: 768px) {
+			position: sticky;
+			top: 28px;
+		}
 	}
 
 	.scene {

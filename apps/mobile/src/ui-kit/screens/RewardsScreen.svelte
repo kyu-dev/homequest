@@ -1,5 +1,5 @@
 <script lang="ts">
-	import BottomNav from '#lib/ui/BottomNav.svelte';
+	import MainNav from '#lib/ui/MainNav.svelte';
 	import QuestCard from '#lib/ui/QuestCard.svelte';
 	import RewardCard from '#lib/ui/RewardCard.svelte';
 	import StreakWeek from '#lib/ui/StreakWeek.svelte';
@@ -30,7 +30,7 @@
 	</section>
 </div>
 
-<BottomNav items={navigation} current="rewards" />
+<MainNav items={navigation} current="rewards" />
 
 <style>
 	.page {

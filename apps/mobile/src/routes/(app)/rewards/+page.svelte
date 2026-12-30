@@ -26,70 +26,75 @@
 	<title>Cagnotte · HomeQuest</title>
 </svelte:head>
 
-<div class="app-screen">
+<div class="app-screen wide">
 	<AppHeader {data} />
 	<h1 class="sr-only">Cagnotte</h1>
-	<StreakWeek count={data.household.streak} done={data.week.done} today={data.week.today} />
+	<div class="columns">
+		<div class="column">
+			<StreakWeek count={data.household.streak} done={data.week.done} today={data.week.today} />
 
-	{#if pot.failure}<Notice>{pot.failure}</Notice>{/if}
+			{#if pot.failure}<Notice>{pot.failure}</Notice>{/if}
 
-	<section class="stack">
-		<header class="flex items-center justify-between gap-3">
-			<h2 class="section-title">Récompenses</h2>
-			{#if data.rewards.length > 0}
-				<Button href="/rewards/new" size="s" variant="secondary" glyph="plus">Récompense</Button>
-			{/if}
-		</header>
-		{#each data.rewards as reward (reward.id)}
-			<PotReward
-				{reward}
-				{balance}
-				redeeming={pot.pendingId === reward.id}
-				pinning={pot.togglePin.pending}
-				onredeem={pot.redeem.run}
-				onpin={pot.togglePin.run}
-			/>
-		{:else}
-			<EmptyState
-				mascot={mascot.name}
-				title="Vous économisez pour quoi ?"
-				text="Soirée pizza, grasse mat’, week-end… Vos points servent à ça."
-			>
-				<Button href="/rewards/new" glyph="plus">Créer une récompense</Button>
-			</EmptyState>
-		{/each}
-	</section>
-
-	<BoostSection
-		boosts={data.boosts}
-		today={data.today}
-		timezone={data.household.timezone}
-		stopping={pot.stopBoost.pending}
-		onstop={pot.stopBoost.run}
-	/>
-
-	<QuestSection
-		quests={data.activeQuests}
-		mascot={mascot.name}
-		pendingId={pot.pendingId}
-		onadvance={pot.advance.run}
-		onremove={pot.removeQuest.run}
-	/>
-
-	{#if data.completedQuests.length > 0}
-		<section class="stack">
-			<h2 class="section-title">Quêtes réussies</h2>
-			<ul class="won">
-				{#each data.completedQuests as quest (quest.id)}
-					<li>
-						<Tile object={quest.icon} size={42} tone="hero" />
-						<b>{quest.title}</b>
-						<Pill size="s" tone="spark" object="spark">+{quest.bonusPoints}</Pill>
-					</li>
+			<section class="stack">
+				<header class="flex items-center justify-between gap-3">
+					<h2 class="section-title">Récompenses</h2>
+					{#if data.rewards.length > 0}
+						<Button href="/rewards/new" size="s" variant="secondary" glyph="plus">Récompense</Button>
+					{/if}
+				</header>
+				{#each data.rewards as reward (reward.id)}
+					<PotReward
+						{reward}
+						{balance}
+						redeeming={pot.pendingId === reward.id}
+						pinning={pot.togglePin.pending}
+						onredeem={pot.redeem.run}
+						onpin={pot.togglePin.run}
+					/>
+				{:else}
+					<EmptyState
+						mascot={mascot.name}
+						title="Vous économisez pour quoi ?"
+						text="Soirée pizza, grasse mat’, week-end… Vos points servent à ça."
+					>
+						<Button href="/rewards/new" glyph="plus">Créer une récompense</Button>
+					</EmptyState>
 				{/each}
-			</ul>
-		</section>
-	{/if}
+			</section>
+		</div>
+		<div class="column">
+			<BoostSection
+				boosts={data.boosts}
+				today={data.today}
+				timezone={data.household.timezone}
+				stopping={pot.stopBoost.pending}
+				onstop={pot.stopBoost.run}
+			/>
+
+			<QuestSection
+				quests={data.activeQuests}
+				mascot={mascot.name}
+				pendingId={pot.pendingId}
+				onadvance={pot.advance.run}
+				onremove={pot.removeQuest.run}
+			/>
+
+			{#if data.completedQuests.length > 0}
+				<section class="stack">
+					<h2 class="section-title">Quêtes réussies</h2>
+					<ul class="won">
+						{#each data.completedQuests as quest (quest.id)}
+							<li>
+								<Tile object={quest.icon} size={42} tone="hero" />
+								<b>{quest.title}</b>
+								<Pill size="s" tone="spark" object="spark">+{quest.bonusPoints}</Pill>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+		</div>
+	</div>
 </div>
 
 <CelebrationOverlay win={pot.win} {mascot} {balance} onclose={pot.dismissWin} />

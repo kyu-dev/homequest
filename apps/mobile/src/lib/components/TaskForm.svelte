@@ -139,6 +139,10 @@
 		padding-inline: 16px;
 		overflow-x: auto;
 		scrollbar-width: none;
+
+		@media (min-width: 768px) {
+			flex-wrap: wrap;
+		}
 	}
 
 	.scroller > :global(*) {

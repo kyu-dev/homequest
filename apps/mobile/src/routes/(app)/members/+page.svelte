@@ -49,76 +49,78 @@
 	<title>Foyer · HomeQuest</title>
 </svelte:head>
 
-<div class="app-screen">
+<div class="app-screen wide">
 	<h1 class="page-title">{data.household.name}</h1>
 
 	{#if notice}<Notice tone="good">{notice}</Notice>{/if}
 
-	<section class="stack">
-		<h2 class="section-title">Toi</h2>
-		<article class="member me">
-			<div class="row">
-				<Avatar name={data.member.mascot} size={50} />
-				<h3>{data.member.name}</h3>
-				<IconButton
-					glyph={editing ? 'close' : 'edit'}
-					label={editing ? 'Fermer' : 'Modifier mon profil'}
-					onclick={() => (editing = !editing)}
-				/>
-			</div>
-
-			{#if editing}
-				<div class="editor">
-					<SubmitForm label="Enregistrer" size="m" onsubmit={updateMe}>
-						<Field label="Ton prénom" name="name" value={data.member.name} maxlength={30} required />
-						<div class="stack" role="radiogroup" aria-label="Ta couleur dans le journal">
-							<span class="field-title">Ta couleur dans le journal</span>
-							<div class="colors">
-								{#each MEMBER_COLORS as color, index (color)}
-									<label style:--color={color}>
-										<input
-											type="radio"
-											name="color"
-											value={color}
-											checked={color === data.member.color}
-											aria-label="Couleur {index + 1}"
-										/>
-									</label>
-								{/each}
-							</div>
-						</div>
-					</SubmitForm>
+	<div class="columns">
+		<section class="column stack">
+			<h2 class="section-title">Toi</h2>
+			<article class="member me">
+				<div class="row">
+					<Avatar name={data.member.mascot} size={50} />
+					<h3>{data.member.name}</h3>
+					<IconButton
+						glyph={editing ? 'close' : 'edit'}
+						label={editing ? 'Fermer' : 'Modifier mon profil'}
+						onclick={() => (editing = !editing)}
+					/>
 				</div>
-			{/if}
-		</article>
-		<LinkCard
-			href="/members/mascot"
-			title="Ta mascotte, c’est {findMascot(data.member.mascot).label}"
-			detail="Tes couleurs et ton icône"
-		>
-			{#snippet lead()}<AppIcon name={data.member.mascot} size={54} />{/snippet}
-		</LinkCard>
-	</section>
 
-	<section class="stack">
-		<h2 class="section-title">Avec toi</h2>
-		{#each others as member (member.id)}
-			<LinkCard href="/members/{member.id}" title={member.name} detail={describeAccess(member)}>
-				{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
+				{#if editing}
+					<div class="editor">
+						<SubmitForm label="Enregistrer" size="m" onsubmit={updateMe}>
+							<Field label="Ton prénom" name="name" value={data.member.name} maxlength={30} required />
+							<div class="stack" role="radiogroup" aria-label="Ta couleur dans le journal">
+								<span class="field-title">Ta couleur dans le journal</span>
+								<div class="colors">
+									{#each MEMBER_COLORS as color, index (color)}
+										<label style:--color={color}>
+											<input
+												type="radio"
+												name="color"
+												value={color}
+												checked={color === data.member.color}
+												aria-label="Couleur {index + 1}"
+											/>
+										</label>
+									{/each}
+								</div>
+							</div>
+						</SubmitForm>
+					</div>
+				{/if}
+			</article>
+			<LinkCard
+				href="/members/mascot"
+				title="Ta mascotte, c’est {findMascot(data.member.mascot).label}"
+				detail="Tes couleurs et ton icône"
+			>
+				{#snippet lead()}<AppIcon name={data.member.mascot} size={54} />{/snippet}
 			</LinkCard>
-		{/each}
+		</section>
 
-		{#if adding}
-			<div class="member editor">
-				<SubmitForm label="Ajouter au foyer" size="m" onsubmit={addMember}>
-					<Field label="Prénom" name="name" maxlength={30} required hint="Tu lui enverras un lien juste après." />
-				</SubmitForm>
-				<Button variant="ghost" block onclick={() => (adding = false)}>Annuler</Button>
-			</div>
-		{:else if data.members.length < MAX_MEMBERS}
-			<Button variant="secondary" glyph="plus" block onclick={() => (adding = true)}>Ajouter quelqu’un</Button>
-		{/if}
-	</section>
+		<section class="column stack">
+			<h2 class="section-title">Avec toi</h2>
+			{#each others as member (member.id)}
+				<LinkCard href="/members/{member.id}" title={member.name} detail={describeAccess(member)}>
+					{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
+				</LinkCard>
+			{/each}
+
+			{#if adding}
+				<div class="member editor">
+					<SubmitForm label="Ajouter au foyer" size="m" onsubmit={addMember}>
+						<Field label="Prénom" name="name" maxlength={30} required hint="Tu lui enverras un lien juste après." />
+					</SubmitForm>
+					<Button variant="ghost" block onclick={() => (adding = false)}>Annuler</Button>
+				</div>
+			{:else if data.members.length < MAX_MEMBERS}
+				<Button variant="secondary" glyph="plus" block onclick={() => (adding = true)}>Ajouter quelqu’un</Button>
+			{/if}
+		</section>
+	</div>
 
 	{#if disconnect.error}<Notice>{disconnect.error}</Notice>{/if}
 	<Button variant="ghost" block loading={disconnect.pending} onclick={() => disconnect.run()}>

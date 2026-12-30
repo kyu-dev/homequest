@@ -3,7 +3,7 @@
 	import type { MascotName } from '#lib/brand/mascots/types.ts';
 	import type { ItemIconName, ObjectName } from '#lib/brand/icons/objects.ts';
 	import { EFFORT_LEVELS, TASK_ICONS, type EffortLevel } from '@homequest/domain';
-	import BottomNav from '#lib/ui/BottomNav.svelte';
+	import MainNav from '#lib/ui/MainNav.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
 	import DayPicker from '#lib/ui/DayPicker.svelte';
@@ -190,7 +190,7 @@
 	<Notice>Foyer ou mot de passe incorrect.</Notice>
 	<div><Button variant="secondary" onclick={() => (sheetOpen = true)}>Ouvrir une confirmation</Button></div>
 	<Toast mascot={name} action="Annuler">Vaisselle, +10</Toast>
-	<div class="nav"><BottomNav items={navigation} current={tab} onselect={(id) => (tab = id)} /></div>
+	<div class="nav"><MainNav items={navigation} current={tab} onselect={(id) => (tab = id)} /></div>
 {/snippet}
 
 <div class="kit">

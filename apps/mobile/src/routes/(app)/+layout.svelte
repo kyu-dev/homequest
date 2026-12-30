@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import type { GlyphName } from '#lib/brand/icons/glyphs.ts';
+	import Wordmark from '#lib/brand/Wordmark.svelte';
 	import { matchAppIcon } from '#lib/native/app-icon.ts';
-	import BottomNav from '#lib/ui/BottomNav.svelte';
+	import MainNav from '#lib/ui/MainNav.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -22,8 +23,13 @@
 	$effect(() => void matchAppIcon(data.mascot));
 </script>
 
-<div class="content">{@render children()}</div>
-<div class="nav"><BottomNav items={tabs} {current} /></div>
+<div class="page">
+	<div class="content">{@render children()}</div>
+</div>
+<div class="nav">
+	<div class="brand"><Wordmark height={24} /></div>
+	<MainNav items={tabs} {current} sidebar />
+</div>
 
 <style>
 	.content {
@@ -39,5 +45,36 @@
 		right: 0;
 		bottom: 0;
 		left: 0;
+	}
+
+	.brand {
+		display: none;
+	}
+
+	@media (min-width: 768px) {
+		.page {
+			padding-left: var(--sidebar);
+		}
+
+		.content {
+			max-width: 960px;
+			padding-bottom: 0;
+		}
+
+		.nav {
+			top: 0;
+			right: auto;
+			width: var(--sidebar);
+			padding: calc(env(safe-area-inset-top) + 28px) 12px 28px calc(env(safe-area-inset-left) + 12px);
+			border-right: 2px solid var(--line);
+			background: var(--surface);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.brand {
+			display: block;
+			padding: 0 12px 28px;
+		}
 	}
 </style>

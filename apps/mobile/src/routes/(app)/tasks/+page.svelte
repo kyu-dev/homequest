@@ -43,7 +43,7 @@
 	{/each}
 {/snippet}
 
-<div class="app-screen">
+<div class="app-screen wide">
 	<AppHeader {data} />
 
 	<header class="flex items-center justify-between gap-3">
@@ -62,7 +62,7 @@
 		</EmptyState>
 	{:else}
 		{#if rooms.length > 1}
-			<div class="-mx-4 flex gap-2 overflow-x-auto px-4 *:shrink-0" style:scrollbar-width="none">
+			<div class="-mx-4 flex gap-2 overflow-x-auto px-4 *:shrink-0 md:flex-wrap" style:scrollbar-width="none">
 				<Chip active={!selectedRoom} onclick={() => (selectedRoom = null)}>Toutes</Chip>
 				{#each rooms as room (room)}
 					<Chip object={ROOM_ICONS[room]} active={selectedRoom === room} onclick={() => (selectedRoom = room)}>
@@ -71,9 +71,9 @@
 				{/each}
 			</div>
 		{/if}
-		{#if activeTasks.length > 0}<section class="stack">{@render taskList(activeTasks)}</section>{/if}
+		{#if activeTasks.length > 0}<section class="stack cards">{@render taskList(activeTasks)}</section>{/if}
 		{#if archivedTasks.length > 0}
-			<section class="stack">
+			<section class="stack cards">
 				<h2 class="section-title">Archivées</h2>
 				{@render taskList(archivedTasks)}
 			</section>
