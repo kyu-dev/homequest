@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import {
 	addDays,
 	boostedPoints,
@@ -23,6 +23,7 @@ import { addPoints } from '../../lib/db/pot.ts';
 import {
 	households,
 	members,
+	skipDays,
 	taskCompletions,
 	tasks,
 	type Household,
@@ -210,11 +211,17 @@ export async function deleteTask(db: Db, householdId: string, taskId: string) {
 }
 
 async function refreshStreak(db: Db, householdId: string) {
-	const rows = await db
-		.selectDistinct({ day: taskCompletions.completedOn })
-		.from(taskCompletions)
-		.where(eq(taskCompletions.householdId, householdId));
-	const { count, lastDay } = computeStreak(rows.map(({ day }) => day));
+	const [rows, skipped] = await Promise.all([
+		db
+			.selectDistinct({ day: taskCompletions.completedOn })
+			.from(taskCompletions)
+			.where(eq(taskCompletions.householdId, householdId)),
+		db.select({ day: skipDays.day }).from(skipDays).where(eq(skipDays.householdId, householdId))
+	]);
+	const { count, lastDay } = computeStreak(
+		rows.map(({ day }) => day),
+		skipped.map(({ day }) => day)
+	);
 	await db
 		.update(households)
 		.set({ streakCount: count, lastActivityDate: lastDay })
@@ -352,29 +359,53 @@ export async function skipTask(
 			)
 		)
 		.returning({ id: tasks.id });
-	if (skipped.length > 0) return { title: task.title, skipped: true, nextDueOn };
+	if (skipped.length > 0) {
+		await recordSkipDay(db, household.id, today);
+		return { title: task.title, skipped: true, nextDueOn };
+	}
 
 	const current = await requireTask(db, household.id, task.id);
-	if (current.skippedFromOn === seenDueOn && current.nextDueOn > today)
+	if (current.skippedFromOn === seenDueOn && current.nextDueOn > today) {
+		await recordSkipDay(db, household.id, current.skippedAt ? todayIn(household.timezone, current.skippedAt) : today);
 		return { title: task.title, skipped: false, nextDueOn: current.nextDueOn };
+	}
 	throw new HTTPException(409, { message: 'Cette tâche a changé entre-temps.' });
 }
 
-export async function unskipTask(db: Db, householdId: string, taskId: string) {
+async function recordSkipDay(db: Db, householdId: string, day: string) {
+	await db.insert(skipDays).values({ householdId, day }).onConflictDoNothing();
+	await refreshStreak(db, householdId);
+}
+
+async function releaseSkipDay(db: Db, household: Household, skippedAt: Date, exceptTaskId: string) {
+	const day = todayIn(household.timezone, skippedAt);
+	const others = await db
+		.select({ skippedAt: tasks.skippedAt })
+		.from(tasks)
+		.where(and(eq(tasks.householdId, household.id), isNotNull(tasks.skippedAt), ne(tasks.id, exceptTaskId)));
+	const stillSkipped = others.some((other) => other.skippedAt && todayIn(household.timezone, other.skippedAt) === day);
+	if (!stillSkipped)
+		await db.delete(skipDays).where(and(eq(skipDays.householdId, household.id), eq(skipDays.day, day)));
+	await refreshStreak(db, household.id);
+}
+
+export async function unskipTask(db: Db, household: Household, taskId: string) {
+	const before = await requireTask(db, household.id, taskId);
 	const restored = await db
 		.update(tasks)
 		.set({ nextDueOn: sql`${tasks.skippedFromOn}`, skippedFromOn: null, skippedAt: null })
 		.where(
 			and(
 				eq(tasks.id, taskId),
-				liveTask(householdId),
+				liveTask(household.id),
 				isNotNull(tasks.skippedFromOn),
 				gte(tasks.skippedAt, new Date(Date.now() - UNDO_WINDOW_MS))
 			)
 		)
 		.returning({ id: tasks.id });
-	if (restored.length > 0) return;
-
-	await requireTask(db, householdId, taskId);
+	if (restored.length > 0) {
+		if (before.skippedAt) await releaseSkipDay(db, household, before.skippedAt, taskId);
+		return;
+	}
 	throw new HTTPException(409, { message: 'Rien à annuler : cette occurrence n’a pas été sautée récemment.' });
 }

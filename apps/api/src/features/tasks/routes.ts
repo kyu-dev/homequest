@@ -70,7 +70,7 @@ export const taskRoutes = new Hono<HouseholdEnv>()
 		c.json(await skipTask(c.get('db'), c.get('household'), c.req.valid('param').id, c.req.valid('json')))
 	)
 	.delete('/:id/skip', validate('param', idParam), async (c) => {
-		await unskipTask(c.get('db'), c.get('household').id, c.req.valid('param').id);
+		await unskipTask(c.get('db'), c.get('household'), c.req.valid('param').id);
 		return c.json({ unskipped: true });
 	})
 	.delete('/completions/:id', validate('param', idParam), async (c) => {

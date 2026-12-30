@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { DEFAULT_MASCOT, mascotNames, recurrenceTypes } from '@homequest/domain';
 
 const id = () =>
@@ -197,6 +197,17 @@ export const taskCompletions = sqliteTable(
 		index('task_completions_household_idx').on(table.householdId, table.completedAt),
 		index('task_completions_task_idx').on(table.taskId, table.completedAt)
 	]
+);
+
+export const skipDays = sqliteTable(
+	'skip_days',
+	{
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		day: text('day').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.householdId, table.day] })]
 );
 
 export const questStatuses = ['active', 'completed'] as const;

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { TaskInput } from '@homequest/domain';
 import { connect, db, dishes, openHousehold, type Client } from '../../../test/household.ts';
-import { households, members, taskCompletions, tasks } from '../../lib/db/schema.ts';
+import { households, members, skipDays, taskCompletions, tasks } from '../../lib/db/schema.ts';
 
 const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
 const HOUR_MS = 60 * 60 * 1000;
@@ -756,6 +756,106 @@ describe('a task for two', () => {
 		expect((await setShared(a.alex.client, id, true)).status).toBe(200);
 		expect((await setShared(b.alex.client, id, false)).status).toBe(404);
 		expect((await readTask(a.alex.client, id)).shared).toBe(true);
+	});
+});
+
+describe('a skipped day and the streak', () => {
+	const DAY_MS = 24 * HOUR_MS;
+
+	async function skipNow(client: Client, id: string) {
+		const day = await readDay(client);
+		const task = [...day.overdue, ...day.dueToday, ...day.soon].find((card) => card.id === id);
+		return skip(client, id, task?.nextDueOn, task?.lastCompletionId ?? null);
+	}
+
+	it('neither cuts nor extends the streak: done, only task skipped, done makes 2', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+		await complete(alex.client, id);
+
+		wait(DAY_MS);
+		await skipNow(alex.client, id);
+		expect(await readStreak(alex.client)).toBe(1);
+
+		wait(DAY_MS);
+		expect(await readStreak(alex.client)).toBe(1);
+		const [seen] = (await readDay(alex.client)).dueToday;
+		await complete(alex.client, id, seen?.lastCompletionId ?? null);
+		expect(await readStreak(alex.client)).toBe(2);
+	});
+
+	it('keeps the streak alive the day after a skip, and lets it die when two days pass', async () => {
+		const { alex } = await openHousehold();
+		const id = await addTask(alex.client);
+		await complete(alex.client, id);
+		wait(DAY_MS);
+		await skipNow(alex.client, id);
+
+		wait(DAY_MS);
+		expect(await readStreak(alex.client)).toBe(1);
+		wait(DAY_MS);
+		expect(await readStreak(alex.client)).toBe(0);
+	});
+
+	it('gives the day back when the skip is undone, so the streak is cut again', async () => {
+		const { alex, ...household } = await openHousehold();
+		const id = await addTask(alex.client);
+		await complete(alex.client, id);
+		wait(DAY_MS);
+		await skipNow(alex.client, id);
+		await unskip(alex.client, id);
+
+		expect(await db.$count(skipDays, eq(skipDays.householdId, household.id))).toBe(0);
+		wait(DAY_MS);
+		expect(await readStreak(alex.client)).toBe(0);
+	});
+
+	it('keeps the day while another task of the household is still skipped that day', async () => {
+		const { alex } = await openHousehold();
+		const first = await addTask(alex.client);
+		const second = await addTask(alex.client, { title: 'Poubelles' });
+		await complete(alex.client, first);
+		await complete(alex.client, second);
+		wait(DAY_MS);
+		await skipNow(alex.client, first);
+		await skipNow(alex.client, second);
+
+		await unskip(alex.client, first);
+		wait(DAY_MS);
+		expect(await readStreak(alex.client)).toBe(1);
+
+		wait(-DAY_MS);
+		await unskip(alex.client, second);
+		wait(DAY_MS);
+		expect(await readStreak(alex.client)).toBe(0);
+	});
+
+	it('records one skip day, even with simultaneous skips of several tasks', async () => {
+		const { alex, sam, ...household } = await openHousehold();
+		const first = await addTask(alex.client);
+		const second = await addTask(alex.client, { title: 'Poubelles' });
+
+		await Promise.all([skipNow(alex.client, first), skipNow(sam.client, second), skipNow(alex.client, first)]);
+
+		expect(await db.$count(skipDays, eq(skipDays.householdId, household.id))).toBe(1);
+	});
+
+	it('does not touch the streak of another household', async () => {
+		const a = await openHousehold();
+		const b = await openHousehold();
+		const idA = await addTask(a.alex.client);
+		const idB = await addTask(b.alex.client);
+		await complete(a.alex.client, idA);
+		await complete(b.alex.client, idB);
+		wait(DAY_MS);
+
+		await skipNow(a.alex.client, idA);
+		wait(DAY_MS);
+
+		expect(await readStreak(a.alex.client)).toBe(1);
+		expect(await readStreak(b.alex.client)).toBe(0);
+		expect(await db.$count(skipDays, eq(skipDays.householdId, a.id))).toBe(1);
+		expect(await db.$count(skipDays, eq(skipDays.householdId, b.id))).toBe(0);
 	});
 });
 

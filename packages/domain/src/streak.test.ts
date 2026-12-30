@@ -2,6 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { todayIn } from './dates.ts';
 import { computeStreak, effectiveStreak } from './streak.ts';
 
+describe('computeStreak with skipped days', () => {
+	it('lets a skipped day pass without adding to the streak nor cutting it', () => {
+		expect(computeStreak(['2026-03-10', '2026-03-12'], ['2026-03-11'])).toEqual({ count: 2, lastDay: '2026-03-12' });
+	});
+
+	it('keeps the streak of the days before a trailing skipped day, and moves the last day', () => {
+		expect(computeStreak(['2026-03-09', '2026-03-10'], ['2026-03-11'])).toEqual({ count: 2, lastDay: '2026-03-11' });
+	});
+
+	it('does not count a day that was both skipped and done twice', () => {
+		expect(computeStreak(['2026-03-10'], ['2026-03-10'])).toEqual({ count: 1, lastDay: '2026-03-10' });
+	});
+
+	it('is still cut by a day with neither a completion nor a skip', () => {
+		expect(computeStreak(['2026-03-08', '2026-03-10'], ['2026-03-11'])).toEqual({ count: 1, lastDay: '2026-03-11' });
+	});
+
+	it('is 0 with only skipped days', () => {
+		expect(computeStreak([], ['2026-03-10'])).toEqual({ count: 0, lastDay: '2026-03-10' });
+	});
+
+	it('is shown as alive the day after a skipped day, and dead two days after', () => {
+		const streak = computeStreak(['2026-03-09'], ['2026-03-10']);
+		expect(effectiveStreak(streak, '2026-03-11')).toBe(1);
+		expect(effectiveStreak(streak, '2026-03-12')).toBe(0);
+	});
+});
+
 describe('computeStreak', () => {
 	it('is empty without activity', () => {
 		expect(computeStreak([])).toEqual({ count: 0, lastDay: null });
