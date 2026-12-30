@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
-	import { formatTime } from '@homequest/domain';
+	import { formatUntil } from '@homequest/domain';
 	import { fade } from 'svelte/transition';
 	import { createAction } from '#lib/api/action.svelte.ts';
 	import { api, send } from '#lib/api/client.ts';
@@ -155,8 +155,9 @@
 				title={boost.title}
 				object={boost.icon}
 				multiplier={boost.multiplier}
-				detail="{boost.room ?? 'Toute la maison'}, jusqu’à {formatTime(
+				detail="{boost.room ?? 'Toute la maison'}, jusqu’à {formatUntil(
 					new Date(boost.endsAt),
+					data.today,
 					data.household.timezone
 				)}"
 			>

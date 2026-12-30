@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
-	import { formatDueLabel, formatTime, joinNames } from '@homequest/domain';
+	import { formatDueLabel, formatTime, formatUntil, joinNames } from '@homequest/domain';
 	import { flip } from 'svelte/animate';
 	import { fly, scale } from 'svelte/transition';
 	import { createAction } from '#lib/api/action.svelte.ts';
@@ -228,7 +228,11 @@
 			title={boost.title}
 			object={boost.icon}
 			multiplier={boost.multiplier}
-			detail="{boost.room ?? 'Toute la maison'}, jusqu’à {formatTime(new Date(boost.endsAt), data.household.timezone)}"
+			detail="{boost.room ?? 'Toute la maison'}, jusqu’à {formatUntil(
+				new Date(boost.endsAt),
+				data.today,
+				data.household.timezone
+			)}"
 		/>
 	{/each}
 

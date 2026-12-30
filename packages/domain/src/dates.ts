@@ -122,3 +122,17 @@ export function zonedTimeToMs(day: string, time: string, timezone: string): numb
 	const wall = Date.UTC(year, month - 1, date, hour, minute);
 	return wall - offsetAt(wall - offsetAt(wall, timezone), timezone);
 }
+
+export function formatUntil(end: Date, today: string, timezone: string): string {
+	const time = formatTime(end, timezone);
+	const diff = daysBetween(today, todayIn(timezone, end));
+	if (diff <= 0) return time;
+	if (diff === 1) return `demain, ${time}`;
+	const day = new Intl.DateTimeFormat('fr-FR', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		timeZone: timezone
+	}).format(end);
+	return `${day}, ${time}`;
+}
