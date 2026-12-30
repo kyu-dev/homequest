@@ -82,6 +82,13 @@ export default {
 			to: { path: '^apps/mobile/src/(routes|lib/(api|ui|brand|components))/' }
 		},
 		{
+			name: 'e2e-stands-alone',
+			comment: 'End-to-end tests drive the built app over HTTP and import nothing from the other packages.',
+			severity: 'error',
+			from: { path: '^apps/e2e/' },
+			to: { path: '^(packages/domain|apps/(api|mobile))/' }
+		},
+		{
 			name: 'no-cycles',
 			severity: 'error',
 			from: {},
