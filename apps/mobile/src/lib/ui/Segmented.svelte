@@ -1,10 +1,10 @@
-<script lang="ts">
+<script lang="ts" generics="T extends string">
 	let {
 		options,
 		value = $bindable(),
 		label,
 		name
-	}: { options: { value: string; label: string }[]; value: string; label: string; name?: string } = $props();
+	}: { options: { value: T; label: string; hint?: string }[]; value: T; label: string; name?: string } = $props();
 
 	const uid = $props.id();
 	const index = $derived(
@@ -20,7 +20,8 @@
 	{#each options as option (option.value)}
 		<label class={[option.value === value && 'active']}>
 			<input type="radio" name={name ?? uid} value={option.value} bind:group={value} />
-			{option.label}
+			<span class="label">{option.label}</span>
+			{#if option.hint}<span class="hint">{option.hint}</span>{/if}
 		</label>
 	{/each}
 </div>
@@ -52,6 +53,7 @@
 		position: relative;
 		display: grid;
 		place-items: center;
+		gap: 2px;
 		min-height: 42px;
 		padding: 0 6px 3px;
 		color: var(--ink-soft);
@@ -59,6 +61,10 @@
 		text-align: center;
 		cursor: pointer;
 		transition: color 160ms ease-out;
+	}
+
+	.hint {
+		font: 600 0.75rem/1.1 var(--type-body);
 	}
 
 	.active {

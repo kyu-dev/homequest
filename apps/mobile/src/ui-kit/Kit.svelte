@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { MascotName } from '#lib/brand/mascots/types.ts';
 	import type { ItemIconName, ObjectName } from '#lib/brand/icons/objects.ts';
-	import { TASK_ICONS } from '@homequest/domain';
+	import { EFFORT_LEVELS, TASK_ICONS, type EffortLevel } from '@homequest/domain';
 	import BottomNav from '#lib/ui/BottomNav.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
@@ -39,6 +39,7 @@
 	let household = $state('Chez nous');
 	let secret = $state('123');
 	let rhythm = $state('days');
+	let effort = $state<EffortLevel>('medium');
 	let interval = $state(3);
 	let days = $state([1, 4]);
 	let reminders = $state(true);
@@ -59,7 +60,7 @@
 			title: 'Faire les courses',
 			detail: 'Le samedi',
 			object: 'groceries' as ObjectName,
-			points: 15,
+			points: 20,
 			late: '2 jours de retard',
 			done: false
 		},
@@ -133,6 +134,14 @@
 	<Switch label="Nous le rappeler à 18 h" bind:checked={reminders} />
 {/snippet}
 
+{#snippet effortPicker()}
+	<Segmented
+		label="Niveau d’effort"
+		bind:value={effort}
+		options={EFFORT_LEVELS.map(({ value, label, points }) => ({ value, label, hint: `${points} pts` }))}
+	/>
+{/snippet}
+
 {#snippet cards()}
 	{#each tasks as task (task.title)}
 		<TaskCard {...task} onchange={(done) => (task.done = done)} />
@@ -196,6 +205,7 @@
 	<div class="column">
 		{@render group('Compteurs et filtres', pills)}
 		{@render group('Récurrence', recurrence)}
+		{@render group('Effort', effortPicker)}
 		{@render group('Quête', quest)}
 		{@render group('Série', streak)}
 		{@render group('Progression', progress)}

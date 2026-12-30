@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { EFFORT_LEVELS, type EffortLevel } from '@homequest/domain';
 	import type { ObjectName } from '#lib/brand/icons/objects.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
@@ -6,7 +7,6 @@
 	import Field from '#lib/ui/Field.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
-	import Stepper from '#lib/ui/Stepper.svelte';
 
 	const rooms: { label: string; object: ObjectName }[] = [
 		{ label: 'Linge', object: 'laundry' },
@@ -21,7 +21,7 @@
 	let room = $state('Linge');
 	let rhythm = $state('week');
 	let days = $state([3, 0]);
-	let points = $state(15);
+	let effort = $state<EffortLevel>('medium');
 </script>
 
 <div class="page">
@@ -56,8 +56,12 @@
 	</section>
 
 	<section>
-		<h3>Ça vaut combien ?</h3>
-		<Stepper label="Points" bind:value={points} min={5} max={100} step={5} unit="points" />
+		<h3>Ça vaut combien ?</h3>
+		<Segmented
+			label="Niveau d’effort"
+			bind:value={effort}
+			options={EFFORT_LEVELS.map(({ value, label, points }) => ({ value, label, hint: `${points} pts` }))}
+		/>
 	</section>
 </div>
 

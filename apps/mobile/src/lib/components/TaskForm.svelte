@@ -1,9 +1,13 @@
 <script lang="ts">
 	import {
 		describeRecurrence,
+		EFFORT_LEVELS,
+		EFFORT_POINTS,
+		effortFromPoints,
 		ROOM_ICONS,
 		ROOMS,
 		TASK_ICONS,
+		type EffortLevel,
 		type Recurrence,
 		type RecurrenceType,
 		type TaskSuggestion
@@ -37,7 +41,7 @@
 	let title = $derived(initial.title);
 	let room = $derived(initial.room);
 	let icon = $derived(initial.icon);
-	let points = $derived(initial.points);
+	let effort = $derived<EffortLevel>(effortFromPoints(initial.points));
 	let recurrenceType = $derived<string>(initial.recurrence.type);
 	let recurrenceInterval = $derived(intervalOf(initial.recurrence));
 	let recurrenceDays = $derived(daysOf(initial.recurrence));
@@ -48,6 +52,8 @@
 		{ value: 'weekly_days', label: 'Semaine' },
 		{ value: 'monthly', label: 'Mois' }
 	];
+
+	const effortOptions = EFFORT_LEVELS.map(({ value, label, points }) => ({ value, label, hint: `${points} pts` }));
 
 	const summary = $derived(
 		recurrenceType === 'weekly_days' && recurrenceDays.length === 0
@@ -60,7 +66,7 @@
 		title = suggestion.title;
 		room = suggestion.room;
 		icon = suggestion.icon;
-		points = suggestion.points;
+		effort = effortFromPoints(suggestion.points);
 		recurrenceType = suggestion.recurrence.type;
 		recurrenceInterval = intervalOf(suggestion.recurrence);
 		recurrenceDays = daysOf(suggestion.recurrence);
@@ -112,8 +118,9 @@
 <input type="hidden" name="seenDueOn" value={initial.nextDueOn} />
 
 <section class="stack">
-	<h2 class="field-title">Ça vaut combien ?</h2>
-	<Stepper label="Points" name="points" bind:value={points} min={5} max={100} step={5} unit="points" />
+	<h2 class="field-title">Ça vaut combien ?</h2>
+	<Segmented label="Niveau d’effort" name="effort" bind:value={effort} options={effortOptions} />
+	<input type="hidden" name="points" value={EFFORT_POINTS[effort]} />
 </section>
 
 <style>
