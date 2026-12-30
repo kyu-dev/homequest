@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boostedPoints, isBoostActive, pickBoost, type Boost } from './boosts.ts';
+import { boostedPoints, pickBoost, type Boost } from './boosts.ts';
 
 const NOON = Date.parse('2026-03-10T12:00:00Z');
 const SIX_PM = Date.parse('2026-03-10T17:00:00Z');
@@ -8,16 +8,11 @@ function boost(changes: Partial<Boost> = {}): Boost {
 	return { id: 'b', title: 'Rush', icon: 'flame', multiplier: 2, room: null, endsAt: SIX_PM, ...changes };
 }
 
-describe('isBoostActive', () => {
-	it('lasts until the end of the window, excluded', () => {
-		expect(isBoostActive(boost(), SIX_PM - 1)).toBe(true);
-		expect(isBoostActive(boost(), SIX_PM)).toBe(false);
-	});
-});
-
 describe('pickBoost', () => {
-	it('ignores an ended bonus', () => {
+	it('ignores an ended bonus, the end of the window being excluded', () => {
 		expect(pickBoost([boost({ endsAt: NOON - 1 })], 'Cuisine', NOON)).toBeNull();
+		expect(pickBoost([boost()], 'Cuisine', SIX_PM - 1)).not.toBeNull();
+		expect(pickBoost([boost()], 'Cuisine', SIX_PM)).toBeNull();
 	});
 
 	it('applies a bonus without a scope to every room', () => {

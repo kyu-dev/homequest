@@ -11,12 +11,8 @@ export type Boost = {
 	endsAt: number;
 };
 
-export function isBoostActive(boost: Pick<Boost, 'endsAt'>, now: number): boolean {
-	return boost.endsAt > now;
-}
-
 export function pickBoost(boosts: Boost[], room: string, now: number): Boost | null {
-	const matching = boosts.filter((boost) => isBoostActive(boost, now) && (boost.room === null || boost.room === room));
+	const matching = boosts.filter((boost) => boost.endsAt > now && (boost.room === null || boost.room === room));
 	return matching.reduce<Boost | null>(
 		(best, boost) =>
 			!best ||

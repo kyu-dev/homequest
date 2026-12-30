@@ -292,6 +292,5 @@ export type Invite = typeof invites.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type TaskCompletion = typeof taskCompletions.$inferSelect;
 export type Quest = typeof quests.$inferSelect;
-export type BoostRow = typeof boosts.$inferSelect;
 export type Reward = typeof rewards.$inferSelect;
 export type RewardRedemption = typeof rewardRedemptions.$inferSelect;
