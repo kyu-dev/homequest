@@ -9,32 +9,45 @@ import { liveTask } from './tasks.ts';
 
 const SOON_DAYS = 7;
 
+function readUpcoming(db: Db, householdId: string, today: string) {
+	return db
+		.select({ task: tasks, lastCompletionId })
+		.from(tasks)
+		.where(and(liveTask(householdId), eq(tasks.active, true), lte(tasks.nextDueOn, addDays(today, SOON_DAYS))))
+		.orderBy(asc(tasks.nextDueOn), asc(tasks.title));
+}
+
+function readDoneToday(db: Db, householdId: string, today: string) {
+	return db
+		.select({
+			id: taskCompletions.id,
+			pointsAwarded: taskCompletions.pointsAwarded,
+			completedAt: taskCompletions.completedAt,
+			title: tasks.title,
+			icon: tasks.icon,
+			memberName: members.name,
+			shared: taskCompletions.shared,
+			multiplier: taskCompletions.multiplier,
+			lastCompletionId
+		})
+		.from(taskCompletions)
+		.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
+		.leftJoin(members, eq(members.id, taskCompletions.memberId))
+		.where(and(eq(taskCompletions.householdId, householdId), eq(taskCompletions.completedOn, today)))
+		.orderBy(desc(taskCompletions.completedAt));
+}
+
+function participantNames(shared: boolean, memberName: string | null, householdNames: string[]): string[] {
+	if (shared) return householdNames;
+	return memberName ? [memberName] : [];
+}
+
 export async function planDay(db: Db, household: Household) {
 	const today = todayIn(household.timezone);
 	const now = Date.now();
 	const [upcoming, doneToday, people, activeBoosts] = await Promise.all([
-		db
-			.select({ task: tasks, lastCompletionId })
-			.from(tasks)
-			.where(and(liveTask(household.id), eq(tasks.active, true), lte(tasks.nextDueOn, addDays(today, SOON_DAYS))))
-			.orderBy(asc(tasks.nextDueOn), asc(tasks.title)),
-		db
-			.select({
-				id: taskCompletions.id,
-				pointsAwarded: taskCompletions.pointsAwarded,
-				completedAt: taskCompletions.completedAt,
-				title: tasks.title,
-				icon: tasks.icon,
-				memberName: members.name,
-				shared: taskCompletions.shared,
-				multiplier: taskCompletions.multiplier,
-				lastCompletionId
-			})
-			.from(taskCompletions)
-			.innerJoin(tasks, eq(tasks.id, taskCompletions.taskId))
-			.leftJoin(members, eq(members.id, taskCompletions.memberId))
-			.where(and(eq(taskCompletions.householdId, household.id), eq(taskCompletions.completedOn, today)))
-			.orderBy(desc(taskCompletions.completedAt)),
+		readUpcoming(db, household.id, today),
+		readDoneToday(db, household.id, today),
 		db
 			.select({ name: members.name })
 			.from(members)
@@ -42,7 +55,7 @@ export async function planDay(db: Db, household: Household) {
 			.orderBy(asc(members.createdAt), asc(members.id)),
 		listActiveBoosts(db, household.id, now)
 	]);
-	const participantNames = people.map(({ name }) => name);
+	const householdNames = people.map(({ name }) => name);
 	const cards = upcoming.map((row) => {
 		const boost = pickBoost(activeBoosts, row.task.room, now);
 		return {
@@ -60,7 +73,7 @@ export async function planDay(db: Db, household: Household) {
 		boosts: activeBoosts,
 		doneToday: doneToday.map(({ lastCompletionId, ...completion }) => ({
 			...completion,
-			participantNames: completion.shared ? participantNames : completion.memberName ? [completion.memberName] : [],
+			participantNames: participantNames(completion.shared, completion.memberName, householdNames),
 			undoable: completion.id === lastCompletionId && canUndo(completion.completedAt)
 		}))
 	};

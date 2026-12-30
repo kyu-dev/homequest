@@ -7,9 +7,11 @@ import { toCard, toColumns, toRecurrence } from './task-card.ts';
 
 export const liveTask = (householdId: string) => and(eq(tasks.householdId, householdId), isNull(tasks.deletedAt));
 
+const taskNotFound = () => new HTTPException(404, { message: 'Tâche introuvable.' });
+
 export async function requireTask(db: Db, householdId: string, taskId: string): Promise<Task> {
 	const task = await db.query.tasks.findFirst({ where: and(eq(tasks.id, taskId), liveTask(householdId)) });
-	if (!task) throw new HTTPException(404, { message: 'Tâche introuvable.' });
+	if (!task) throw taskNotFound();
 	return task;
 }
 
@@ -43,7 +45,7 @@ export async function updateTask(db: Db, householdId: string, taskId: string, in
 	if (updated.length > 0) return;
 
 	const kept = await db.$count(tasks, and(eq(tasks.id, taskId), liveTask(householdId)));
-	if (kept === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
+	if (kept === 0) throw taskNotFound();
 	throw new HTTPException(409, { message: 'Cette tâche a changé entre-temps. Recharge-la avant de la modifier.' });
 }
 
@@ -54,7 +56,7 @@ export async function setTaskActivity(db: Db, household: Household, taskId: stri
 		.set(active ? { active, nextDueOn: sql`max(${tasks.nextDueOn}, ${today})` } : { active })
 		.where(and(eq(tasks.id, taskId), liveTask(household.id)))
 		.returning({ id: tasks.id });
-	if (updated.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
+	if (updated.length === 0) throw taskNotFound();
 }
 
 export async function setTaskShared(db: Db, householdId: string, taskId: string, shared: boolean) {
@@ -63,7 +65,7 @@ export async function setTaskShared(db: Db, householdId: string, taskId: string,
 		.set({ shared })
 		.where(and(eq(tasks.id, taskId), liveTask(householdId)))
 		.returning({ id: tasks.id });
-	if (updated.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
+	if (updated.length === 0) throw taskNotFound();
 }
 
 export async function deleteTask(db: Db, householdId: string, taskId: string) {
@@ -72,5 +74,5 @@ export async function deleteTask(db: Db, householdId: string, taskId: string) {
 		.set({ deletedAt: new Date() })
 		.where(and(eq(tasks.id, taskId), liveTask(householdId)))
 		.returning({ id: tasks.id });
-	if (deleted.length === 0) throw new HTTPException(404, { message: 'Tâche introuvable.' });
+	if (deleted.length === 0) throw taskNotFound();
 }
