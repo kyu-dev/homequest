@@ -10,7 +10,7 @@
 
 	const options: { value: QuestPace; label: string; hint: string }[] = [
 		{ value: 'off', label: 'Jamais', hint: 'Aucune' },
-		{ value: 'calm', label: 'Tranquille', hint: `${QUESTS_PER_WEEK.calm} / sem.` },
+		{ value: 'calm', label: 'Calme', hint: `${QUESTS_PER_WEEK.calm} / sem.` },
 		{ value: 'normal', label: 'Normal', hint: `${QUESTS_PER_WEEK.normal} / sem.` },
 		{ value: 'full', label: 'À fond', hint: '1 / jour' }
 	];

@@ -4,7 +4,7 @@ import { EFFORT_LEVELS, EFFORT_POINTS, effortFromPoints, isEffortPoints } from '
 describe('effort levels', () => {
 	it('maps each level to its points and French label', () => {
 		expect(EFFORT_POINTS).toEqual({ quick: 5, medium: 10, long: 20, heavy: 30 });
-		expect(EFFORT_LEVELS.map(({ label }) => label)).toEqual(['Rapide', 'Moyen', 'Long', 'Grosse corvée']);
+		expect(EFFORT_LEVELS.map(({ label }) => label)).toEqual(['Rapide', 'Moyen', 'Long', 'Corvée']);
 	});
 
 	it('finds the level of exact points', () => {

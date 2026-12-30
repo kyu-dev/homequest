@@ -2,7 +2,7 @@ export const EFFORT_LEVELS = [
 	{ value: 'quick', label: 'Rapide', points: 5 },
 	{ value: 'medium', label: 'Moyen', points: 10 },
 	{ value: 'long', label: 'Long', points: 20 },
-	{ value: 'heavy', label: 'Grosse corvée', points: 30 }
+	{ value: 'heavy', label: 'Corvée', points: 30 }
 ] as const;
 
 export type EffortLevel = (typeof EFFORT_LEVELS)[number]['value'];

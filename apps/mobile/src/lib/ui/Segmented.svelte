@@ -49,9 +49,9 @@
 		position: relative;
 		display: grid;
 		place-content: center;
-		gap: 2px;
+		gap: 4px;
 		min-height: 39px;
-		padding: 0 6px;
+		padding: 10px 4px;
 		border-radius: 14px;
 		color: var(--ink-soft);
 		font: 700 0.9375rem/1.1 var(--type-display);

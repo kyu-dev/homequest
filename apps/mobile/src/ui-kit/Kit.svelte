@@ -137,7 +137,7 @@
 	<Segmented
 		label="Niveau d’effort"
 		bind:value={effort}
-		options={EFFORT_LEVELS.map(({ value, label, points }) => ({ value, label, hint: `${points} pts` }))}
+		options={EFFORT_LEVELS.map(({ value, label, points }) => ({ value, label: `${points} pts`, hint: label }))}
 	/>
 {/snippet}
 

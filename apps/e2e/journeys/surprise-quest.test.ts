@@ -39,9 +39,9 @@ test('the household chooses how often quests come', async ({ page, household: _h
 	await expect(pace.getByRole('radio', { name: 'Normal' })).toBeChecked();
 
 	const saved = page.waitForResponse((response) => response.url().endsWith('/api/quests/pace') && response.ok());
-	await pace.getByRole('radio', { name: 'Tranquille' }).check();
+	await pace.getByRole('radio', { name: 'Calme' }).check();
 	await saved;
 	await page.reload();
 
-	await expect(pace.getByRole('radio', { name: 'Tranquille' })).toBeChecked();
+	await expect(pace.getByRole('radio', { name: 'Calme' })).toBeChecked();
 });

@@ -74,7 +74,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 
 ### Completing a task
 
-- Points come from four effort levels: Rapide (5), Moyen (10), Long (20), Grosse corvée (30). Any other value is refused.
+- Points come from four effort levels: Rapide (5), Moyen (10), Long (20), Corvée (30). Any other value is refused.
 - A completion credits the pot and moves `next_due_on`: `every_n_days` → completion day + N, `weekly_days` → next chosen weekday, `monthly` → same day next month (clamped), `once` → the task becomes inactive.
 - Completing can also send `seenDueOn`: it is then refused when a skip got there first.
 

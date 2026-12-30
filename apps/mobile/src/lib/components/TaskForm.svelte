@@ -56,7 +56,11 @@
 		{ value: 'monthly', label: 'Mois' }
 	];
 
-	const effortOptions = EFFORT_LEVELS.map(({ value, label, points }) => ({ value, label, hint: `${points} pts` }));
+	const effortOptions = EFFORT_LEVELS.map(({ value, label, points }) => ({
+		value,
+		label: `${points} pts`,
+		hint: label
+	}));
 
 	const summary = $derived(
 		recurrenceType === 'weekly_days' && recurrenceDays.length === 0
