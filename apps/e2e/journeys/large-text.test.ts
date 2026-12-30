@@ -20,7 +20,6 @@ test('no screen is wider than the phone when its text is set larger', async ({ p
 		'/tasks/new',
 		'/rewards',
 		'/rewards/new',
-		'/rewards/boosts/new',
 		'/rewards/quests/new',
 		'/history',
 		'/members',

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
-	boostInput,
 	householdInput,
 	questInput,
 	recurrenceInput,
@@ -91,30 +90,6 @@ describe('rewards and quests', () => {
 			icon: 'trophy',
 			description: ''
 		});
-	});
-});
-
-describe('boostInput', () => {
-	const boost = {
-		title: 'Rush',
-		icon: 'flame',
-		multiplier: 2,
-		room: null,
-		endsAt: Date.parse('2026-03-10T17:00:00Z')
-	};
-
-	it('accepts a bonus for the whole house or for one room of the catalog', () => {
-		expect(boostInput.parse(boost)).toMatchObject({ room: null });
-		expect(boostInput.parse({ ...boost, room: 'Cuisine' })).toMatchObject({ room: 'Cuisine' });
-	});
-
-	it('refuses a room that is not in the catalog', () => {
-		expect(firstError(boostInput, { ...boost, room: 'Cave' })).toBe('Pièce invalide.');
-	});
-
-	it('refuses a multiplier outside the allowed range', () => {
-		expect(firstError(boostInput, { ...boost, multiplier: 1 })).toBe('Multiplicateur : nombre entre 2 et 5.');
-		expect(firstError(boostInput, { ...boost, multiplier: 6 })).toBe('Multiplicateur : nombre entre 2 et 5.');
 	});
 });
 

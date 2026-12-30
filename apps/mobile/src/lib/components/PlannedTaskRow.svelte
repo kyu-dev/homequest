@@ -42,8 +42,7 @@
 		detail={task.shared ? `${detail}, à deux` : detail}
 		{late}
 		object={task.icon}
-		points={task.boostedPoints}
-		boost={task.boostMultiplier}
+		points={task.points}
 		done={pending}
 		onopen={() => onmenu(task)}
 	>

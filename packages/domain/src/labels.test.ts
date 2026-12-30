@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDayLabel, formatDueLabel, formatTime, formatUntil } from './labels.ts';
+import { formatDayLabel, formatDueLabel, formatTime } from './labels.ts';
 
 describe('formatDayLabel', () => {
 	it('names today, yesterday and tomorrow', () => {
@@ -32,29 +32,5 @@ describe('formatTime', () => {
 	it('reads the hour in the household time zone', () => {
 		expect(formatTime(new Date('2026-03-10T17:00:00Z'), 'Europe/Paris')).toMatch(/^18[:\sh]00$/);
 		expect(formatTime(new Date('2026-03-10T17:00:00Z'), 'UTC')).toMatch(/^17[:\sh]00$/);
-	});
-});
-
-describe('formatUntil', () => {
-	const paris = 'Europe/Paris';
-	const today = '2026-03-10';
-
-	it('gives only the time when the end is today', () => {
-		expect(formatUntil(new Date('2026-03-10T17:00:00Z'), today, paris)).toMatch(/^18[:\sh]00$/);
-	});
-
-	it('names tomorrow', () => {
-		expect(formatUntil(new Date('2026-03-11T17:00:00Z'), today, paris)).toMatch(/^demain, 18/);
-	});
-
-	it('gives the weekday and date further away, in the household time zone', () => {
-		const label = formatUntil(new Date('2026-03-13T17:00:00Z'), today, paris);
-
-		expect(label).toMatch(/^ven\.? 13 mars/);
-		expect(label).toMatch(/18/);
-	});
-
-	it('counts the day in the household time zone, not in UTC', () => {
-		expect(formatUntil(new Date('2026-03-10T23:30:00Z'), today, paris)).toMatch(/^demain, 00/);
 	});
 });

@@ -11,8 +11,7 @@ export type PlannedTask = {
 	recurrenceLabel: string;
 	shared: boolean;
 	lastCompletionId: string | null;
-	boostMultiplier: number;
-	boostedPoints: number;
+	points: number;
 };
 
 export type Completion = {
@@ -21,7 +20,6 @@ export type Completion = {
 	icon: ItemIconName;
 	pointsAwarded: number;
 	completedAt: string;
-	multiplier: number;
 	participantNames: string[];
 	undoable: boolean;
 };

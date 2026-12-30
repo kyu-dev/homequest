@@ -1,7 +1,6 @@
 import { and, asc, desc, eq, lte } from 'drizzle-orm';
-import { addDays, boostedPoints, canUndo, participantNames, pickBoost, todayIn } from '@homequest/domain';
+import { addDays, canUndo, participantNames, todayIn } from '@homequest/domain';
 import type { Db } from '../../lib/db/index.ts';
-import { listActiveBoosts } from '../../lib/db/boosts.ts';
 import { listMembers } from '../../lib/db/members.ts';
 import { members, taskCompletions, tasks, type Household } from '../../lib/db/schema.ts';
 import { lastCompletionId } from './completions.ts';
@@ -28,7 +27,6 @@ function readDoneToday(db: Db, householdId: string, today: string) {
 			icon: tasks.icon,
 			memberName: members.name,
 			shared: taskCompletions.shared,
-			multiplier: taskCompletions.multiplier,
 			lastCompletionId
 		})
 		.from(taskCompletions)
@@ -40,29 +38,18 @@ function readDoneToday(db: Db, householdId: string, today: string) {
 
 export async function planDay(db: Db, household: Household) {
 	const today = todayIn(household.timezone);
-	const now = Date.now();
-	const [upcoming, doneToday, householdMembers, activeBoosts] = await Promise.all([
+	const [upcoming, doneToday, householdMembers] = await Promise.all([
 		readUpcoming(db, household.id, today),
 		readDoneToday(db, household.id, today),
-		listMembers(db, household.id),
-		listActiveBoosts(db, household.id, now)
+		listMembers(db, household.id)
 	]);
 	const householdNames = householdMembers.map(({ name }) => name);
-	const cards = upcoming.map((row) => {
-		const boost = pickBoost(activeBoosts, row.task.room, now);
-		return {
-			...toCard(row.task),
-			lastCompletionId: row.lastCompletionId,
-			boostMultiplier: boost?.multiplier ?? 1,
-			boostedPoints: boostedPoints(row.task.points, boost)
-		};
-	});
+	const cards = upcoming.map(({ task, lastCompletionId }) => ({ ...toCard(task), lastCompletionId }));
 
 	return {
 		overdue: cards.filter((task) => task.nextDueOn < today),
 		dueToday: cards.filter((task) => task.nextDueOn === today),
 		soon: cards.filter((task) => task.nextDueOn > today),
-		boosts: activeBoosts,
 		doneToday: doneToday.map(({ lastCompletionId, ...completion }) => ({
 			...completion,
 			participantNames: participantNames(completion, householdNames),

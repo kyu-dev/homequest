@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { db, openHousehold, type Client } from '../../../test/household.ts';
+import { db, openHousehold } from '../../../test/household.ts';
 import { addTask, complete, freezeClock, HOUR_MS, readDay, wait } from '../../../test/tasks.ts';
 import { members } from '../../lib/db/schema.ts';
 
@@ -57,36 +57,5 @@ describe('the day plan', () => {
 		expect((await readDay(alex.client)).doneToday[0]?.participantNames).toEqual(['Alex', 'Sam', 'Robin']);
 		const { weekly } = await (await alex.client.api.history.$get()).json();
 		expect(weekly.byMember.map((entry) => entry.points).sort()).toEqual([6, 6, 8]);
-	});
-});
-
-describe('the boosts of the day', () => {
-	const addBoost = async (client: Client, room: string | null, multiplier: number) => {
-		const response = await client.api.boosts.$post({
-			json: { title: 'Bonus', icon: 'flame', multiplier, room, endsAt: Date.now() + HOUR_MS }
-		});
-		expect(response.status).toBe(201);
-		return (await response.json()).id;
-	};
-
-	it('multiplies the points of a matching task and lists the active boost', async () => {
-		const { alex } = await openHousehold();
-		await addTask(alex.client);
-		const boost = await addBoost(alex.client, null, 2);
-
-		const day = await readDay(alex.client);
-
-		expect(day.boosts.map(({ id }) => id)).toEqual([boost]);
-		expect(day.dueToday[0]).toMatchObject({ boostMultiplier: 2, boostedPoints: 20 });
-	});
-
-	it('leaves a task of another room at its normal points', async () => {
-		const { alex } = await openHousehold();
-		await addTask(alex.client);
-		await addBoost(alex.client, 'Salon', 3);
-
-		const day = await readDay(alex.client);
-
-		expect(day.dueToday[0]).toMatchObject({ boostMultiplier: 1, boostedPoints: 10 });
 	});
 });

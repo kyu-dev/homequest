@@ -7,7 +7,6 @@
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import AppHeader from '#lib/components/AppHeader.svelte';
-	import { boostDetail } from '#lib/components/boost-detail.ts';
 	import { createCheer } from '#lib/components/cheer.svelte.ts';
 	import CompletedTaskRow from '#lib/components/CompletedTaskRow.svelte';
 	import PlannedTaskRow from '#lib/components/PlannedTaskRow.svelte';
@@ -17,7 +16,6 @@
 	import { createUndoToast } from '#lib/components/undo-toast.svelte.ts';
 	import UndoToast from '#lib/components/UndoToast.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
-	import BoostCard from '#lib/ui/BoostCard.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -85,15 +83,6 @@
 			<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
 				{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
 			</LinkCard>
-		{/each}
-
-		{#each data.boosts as boost (boost.id)}
-			<BoostCard
-				title={boost.title}
-				object={boost.icon}
-				multiplier={boost.multiplier}
-				detail={boostDetail(boost, data.today, data.household.timezone)}
-			/>
 		{/each}
 
 		{#if nothingPlanned}

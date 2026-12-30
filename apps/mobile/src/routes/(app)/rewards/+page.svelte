@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { findMascot } from '#lib/brand/roster.ts';
 	import AppHeader from '#lib/components/AppHeader.svelte';
-	import BoostSection from '#lib/components/BoostSection.svelte';
 	import CelebrationOverlay from '#lib/components/CelebrationOverlay.svelte';
 	import { createPotActions } from '#lib/components/pot-actions.svelte.ts';
 	import PotReward from '#lib/components/PotReward.svelte';
@@ -63,14 +62,6 @@
 			</section>
 		</div>
 		<div class="column">
-			<BoostSection
-				boosts={data.boosts}
-				today={data.today}
-				timezone={data.household.timezone}
-				stopping={pot.stopBoost.pending}
-				onstop={pot.stopBoost.run}
-			/>
-
 			<QuestSection
 				quests={data.activeQuests}
 				mascot={mascot.name}

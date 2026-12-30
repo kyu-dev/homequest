@@ -17,9 +17,7 @@
 	} = $props();
 
 	const detail = $derived(
-		`${completionCredit(completion.participantNames)}, ${formatTime(new Date(completion.completedAt), timezone)}${
-			completion.multiplier > 1 ? `, bonus ×${completion.multiplier}` : ''
-		}`
+		`${completionCredit(completion.participantNames)}, ${formatTime(new Date(completion.completedAt), timezone)}`
 	);
 </script>
 

@@ -56,8 +56,7 @@ All tables are scoped by `household_id`, except the Better Auth tables (`user`, 
 | `members`            | Profiles of a household: name, `mascot`, `color`, unique `user_id` linking the Better Auth account (null until claimed). `avatar_emoji` is unused since the mascots                                                                                                                                                                                       |
 | `invites`            | SHA-256 of a single-use token for one member, deleted when used                                                                                                                                                                                                                                                                                           |
 | `tasks`              | Title, room, emoji, points (fixed by the effort level: 5, 10, 20 or 30), `recurrence_type` (`once` \| `every_n_days` \| `weekly_days` \| `monthly`), `recurrence_interval`, `recurrence_days_json` (0 = Sunday … 6 = Saturday), `next_due_on`, `active`, `shared`, `skipped_from_on` + `skipped_at` (last skip, for its undo), `deleted_at` (soft delete) |
-| `task_completions`   | Who did what and when; `completed_on` (local day), `previous_due_on` (for undo) and `shared` and `multiplier` (snapshots of the task and of the bonus when it was done; `points_awarded` already includes the multiplier)                                                                                                                                 |
-| `boosts`             | Timed bonus: `title`, `icon_emoji`, `multiplier` (2 to 5), optional `room` scope, `ends_at`                                                                                                                                                                                                                                                               |
+| `task_completions`   | Who did what and when; `completed_on` (local day), `previous_due_on` (for undo) and `shared` (snapshot of the task when it was done)                                                                                                                                                                                                                      |
 | `skip_days`          | `household_id` + `day` (composite key): local days on which a task of the household was skipped; neutral for the streak                                                                                                                                                                                                                                   |
 | `quests`             | Cooperative goals: `target_count`, `current_count`, `bonus_points`, `status` (`active` \| `completed`)                                                                                                                                                                                                                                                    |
 | `rewards`            | Custom rewards with `cost_points`; at most one `pinned`, `deleted_at` (soft delete)                                                                                                                                                                                                                                                                       |
@@ -101,13 +100,6 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 - The completion copies `shared`, so changing the task later never rewrites the past.
 - Editing a task without sending `shared` leaves it as it is, so an old client cannot unshare it.
 - Weekly figures split the points equally between the members (`creditShares`), odd points going to whoever ticked it, so the members add up to what the pot received. A member who left no longer counts.
-
-### Timed bonuses
-
-- A multiplier (×2 to ×5), an end at most 7 days ahead and an optional room (none = the whole house).
-- Bonuses never stack: the highest multiplier wins, then the one ending first (`pickBoost`).
-- The completion stores the multiplier and the points it gave, so the undo removes the right amount even after the bonus ended.
-- Stopping a bonus deletes its row.
 
 ### Quests and rewards
 

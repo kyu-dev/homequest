@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { MAX_MULTIPLIER, MIN_MULTIPLIER } from './boosts.ts';
 import { ROOMS } from './catalog.ts';
 import { isIsoDate } from './calendar.ts';
 import { isValidTimezone } from './timezone.ts';
@@ -114,17 +113,6 @@ export const questInput = z.object({
 	bonusPoints: whole('Bonus', 0, 10_000)
 });
 
-export const boostInput = z.object({
-	title: text('Titre', 60),
-	icon: icon('flame'),
-	multiplier: whole('Multiplicateur', MIN_MULTIPLIER, MAX_MULTIPLIER),
-	room: z
-		.string()
-		.nullable()
-		.refine((room) => room === null || ROOMS.includes(room), 'Pièce invalide.'),
-	endsAt: z.number('Fin : date invalide.').int('Fin : date invalide.')
-});
-
 export const questStepInput = z.object({ currentCount: whole('Avancement', 0, 1000) });
 
 export const newMemberInput = z.object({ name: text('Prénom', MAX_NAME_LENGTH) });
@@ -157,7 +145,6 @@ export type TaskInput = z.output<typeof taskInput>;
 export type SkipInput = z.output<typeof skipInput>;
 export type TaskUpdateInput = z.output<typeof taskUpdateInput>;
 export type RewardInput = z.output<typeof rewardInput>;
-export type BoostInput = z.output<typeof boostInput>;
 export type QuestInput = z.output<typeof questInput>;
 export type ProfileInput = z.output<typeof profileInput>;
 export type JoinProfileInput = z.output<typeof joinProfileInput>;

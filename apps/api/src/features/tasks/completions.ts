@@ -1,8 +1,7 @@
 import { and, desc, eq, exists, gte, isNull, sql } from 'drizzle-orm';
-import { boostedPoints, canUndo, nextDueAfterCompletion, pickBoost, todayIn } from '@homequest/domain';
+import { canUndo, nextDueAfterCompletion, todayIn } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
-import { listActiveBoosts } from '../../lib/db/boosts.ts';
 import { changePotBalance } from '../../lib/db/pot.ts';
 import { households, taskCompletions, tasks, type Household, type Member } from '../../lib/db/schema.ts';
 import { refreshStreak } from './streak.ts';
@@ -28,8 +27,7 @@ export async function completeTask(db: Db, household: Household, member: Member,
 	const task = await requireTask(db, household.id, taskId);
 	const today = todayIn(household.timezone);
 	const now = Date.now();
-	const boost = pickBoost(await listActiveBoosts(db, household.id, now), task.room, now);
-	const points = boostedPoints(task.points, boost);
+	const { title, points } = task;
 	const nextDueOn = nextDueAfterCompletion(toRecurrence(task), today);
 	const completionId = crypto.randomUUID();
 	const recorded = exists(
@@ -42,7 +40,6 @@ export async function completeTask(db: Db, household: Household, member: Member,
 			memberId: member.id,
 			completionId,
 			points,
-			multiplier: boost?.multiplier ?? 1,
 			today,
 			now,
 			seenCompletionId,
@@ -56,12 +53,12 @@ export async function completeTask(db: Db, household: Household, member: Member,
 	]);
 
 	await refreshStreak(db, household.id);
-	if (inserted.length > 0) return { completionId, title: task.title, points, credited: true };
+	if (inserted.length > 0) return { completionId, title, points, credited: true };
 
 	const latest = await findLatestCompletion(db, task.id);
 	if (!latest || latest.id === seenCompletionId)
 		throw new HTTPException(409, { message: 'Cette tâche n’est plus disponible.' });
-	return { completionId: latest.id, title: task.title, points: latest.pointsAwarded, credited: false };
+	return { completionId: latest.id, title, points: latest.pointsAwarded, credited: false };
 }
 
 function insertCompletion(
@@ -71,14 +68,13 @@ function insertCompletion(
 		memberId: string;
 		completionId: string;
 		points: number;
-		multiplier: number;
 		today: string;
 		now: number;
 		seenCompletionId: string | null;
 		seenDueOn?: string | undefined;
 	}
 ) {
-	const { taskId, memberId, completionId, points, multiplier, today, now, seenCompletionId, seenDueOn } = source;
+	const { taskId, memberId, completionId, points, today, now, seenCompletionId, seenDueOn } = source;
 	return db
 		.insert(taskCompletions)
 		.select(
@@ -90,7 +86,6 @@ function insertCompletion(
 					memberId: sql<string>`${memberId}`.as('member_id'),
 					pointsAwarded: sql<number>`${points}`.as('points_awarded'),
 					shared: sql<boolean>`${tasks.shared}`.as('shared'),
-					multiplier: sql<number>`${multiplier}`.as('multiplier'),
 					completedOn: sql<string>`${today}`.as('completed_on'),
 					previousDueOn: sql<string>`${tasks.nextDueOn}`.as('previous_due_on'),
 					completedAt: sql<Date>`${now}`.as('completed_at')

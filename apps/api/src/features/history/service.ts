@@ -23,7 +23,6 @@ type HistoryEvent = {
 	title: string;
 	memberName: string | null;
 	participantNames: string[];
-	multiplier: number;
 	points: number;
 };
 
@@ -36,7 +35,6 @@ function readCompletions(db: Db, householdId: string) {
 			title: tasks.title,
 			icon: tasks.icon,
 			shared: taskCompletions.shared,
-			multiplier: taskCompletions.multiplier,
 			memberName: members.name
 		})
 		.from(taskCompletions)
@@ -118,7 +116,6 @@ function feedEvents(feed: Feed, timezone: string): HistoryEvent[] {
 				title: quest.title,
 				memberName: null,
 				participantNames: [],
-				multiplier: 1,
 				points: quest.bonusPoints
 			};
 		}),
@@ -127,7 +124,6 @@ function feedEvents(feed: Feed, timezone: string): HistoryEvent[] {
 			kind: 'reward' as const,
 			day: dayIn(timezone, row.at),
 			participantNames: row.memberName ? [row.memberName] : [],
-			multiplier: 1,
 			points: -row.points
 		}))
 	];

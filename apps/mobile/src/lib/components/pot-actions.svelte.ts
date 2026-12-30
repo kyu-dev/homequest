@@ -50,12 +50,7 @@ export function createPotActions() {
 		await refreshAll();
 	});
 
-	const stopBoost = createAction(async (id: string) => {
-		await send(api.boosts[':id'].$delete({ param: { id } }));
-		await refreshAll();
-	});
-
-	const failure = $derived(redeem.error ?? advance.error ?? togglePin.error ?? removeQuest.error ?? stopBoost.error);
+	const failure = $derived(redeem.error ?? advance.error ?? togglePin.error ?? removeQuest.error);
 
 	return {
 		get win() {
@@ -73,7 +68,6 @@ export function createPotActions() {
 		redeem,
 		advance,
 		togglePin,
-		removeQuest,
-		stopBoost
+		removeQuest
 	};
 }
