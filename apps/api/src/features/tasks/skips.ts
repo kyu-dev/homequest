@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, ne, sql } from 'drizzle-orm';
 import {
 	canSkip,
 	dayIn,
@@ -38,7 +38,6 @@ export async function skipTask(
 				liveTask(household.id),
 				eq(tasks.active, true),
 				eq(tasks.nextDueOn, seenDueOn),
-				lte(tasks.nextDueOn, today),
 				sql`${lastCompletionId} is ${seenCompletionId}`
 			)
 		)
