@@ -134,7 +134,7 @@ export const profileInput = z.object({
 	color: z.enum(MEMBER_COLORS, 'Couleur invalide.')
 });
 
-export const joinProfileInput = z.object({ name: text('Ton prénom', MAX_NAME_LENGTH), mascot });
+const joinProfileInput = z.object({ name: text('Ton prénom', MAX_NAME_LENGTH), mascot });
 
 export const householdInput = z.object({
 	name: text('Nom du foyer', 40),
@@ -152,7 +152,6 @@ export const inviteParam = z.object({ token: inviteToken });
 export const inviteInput = z.object({ memberId: z.uuid('Identifiant invalide.') });
 export const acceptInviteInput = z.object({ profile: joinProfileInput.optional() });
 
-export type RecurrenceInput = z.input<typeof recurrenceInput>;
 export type TaskInput = z.output<typeof taskInput>;
 export type SkipInput = z.output<typeof skipInput>;
 export type TaskUpdateInput = z.output<typeof taskUpdateInput>;
