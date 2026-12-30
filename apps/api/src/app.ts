@@ -6,6 +6,7 @@ import { boostRoutes } from './features/boosts/routes.ts';
 import { historyRoutes } from './features/history/routes.ts';
 import { householdRoutes } from './features/household/routes.ts';
 import { inviteRoutes } from './features/invites/routes.ts';
+import { questRoutes } from './features/quests/routes.ts';
 import { rewardRoutes } from './features/rewards/routes.ts';
 import { taskRoutes } from './features/tasks/routes.ts';
 import { corsOrigins } from './lib/origins.ts';
@@ -29,6 +30,7 @@ export const app = new Hono<AppEnv>()
 	.route('/api/invites', inviteRoutes)
 	.route('/api/household', householdRoutes)
 	.route('/api/tasks', taskRoutes)
+	.route('/api/rewards/quests', questRoutes)
 	.route('/api/rewards', rewardRoutes)
 	.route('/api/boosts', boostRoutes)
 	.route('/api/history', historyRoutes)
