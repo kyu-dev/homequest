@@ -21,19 +21,21 @@ Run them from the root.
 ## Structure
 
 - `src/index.ts` sends `/api/*` to `app.ts`, which mounts the features and exports `AppType`, and anything else to `website.ts`: the static app and the link preview of `/join/:token`.
-- A feature (`src/features/<name>/`) holds `routes.ts` (Zod validation and HTTP only), `service.ts` (rules applied to the database) and `service.test.ts`, nothing else.
+- A feature (`src/features/<name>/`) holds `routes.ts` (Zod validation and HTTP only) and `service.ts` (rules applied to the database). When it has several jobs, one module per job replaces `service.ts`, named after the job: `tasks/` has `tasks.ts`, `day-plan.ts`, `completions.ts`, `skips.ts` and `streak.ts`.
+- Each module has its test next to it (`<module>.test.ts`). Helpers shared by several test files live in `test/`.
 - A feature never imports from another one. Share through `packages/domain` or `src/lib`.
 - `src/lib/auth.ts` builds a Better Auth instance per request from the D1 binding; `src/middleware` turns its session into the household and member of the request. Better Auth owns `/api/auth/*`, invites live under `/api/invites`.
 
 ## Conventions
 
 - Every route validates its params and body with a Zod schema from the domain, through `validate()`.
-- Expected failures throw `HTTPException` with a message for the user. Errors are always `{ error: string }`.
+- Expected failures throw `HTTPException` with a message for the user. Errors are always `{ error: string }`. A message used by several features lives in `src/lib/messages.ts`.
 - Bindings reach the code through Hono's `c.env` only.
 - Schema changes: edit `src/lib/db/schema.ts`, then run `pnpm db:generate`. Migrations are committed, never hand-edited.
 
 ## Tests
 
+- Tests freeze `Date` when time matters, and pass in any order.
 - Tests call the HTTP routes inside workerd (`@cloudflare/vitest-plugin`), on a real D1 with the committed migrations applied. Accounts are created through the real Better Auth sign-up endpoint.
 - Every new route needs a test that household B can neither read nor change the data of household A.
 - Anything that moves points needs a test with two simultaneous requests.
@@ -63,26 +65,62 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 
 ## Business rules
 
-- Task points come from four effort levels: Rapide (5), Moyen (10), Long (20), Grosse corvée (30). Creating or editing a task accepts only these values. `effortFromPoints` finds the level of any points, nearest first, ties up; migration 0005 snapped every stored row to a level, so a reloaded form always submits a valid value. A tab opened before the update that submits legacy points unchanged gets a 400: reload the task.
-- Completing a task sends the last completion the screen knows (`lastCompletionId`). If another one came first, nothing is credited: a double tap, a network retry or both partners tapping count once.
-- Redeeming a reward sends the last redemption seen (`lastRedemptionId`) and advancing a quest the count seen (`currentCount`), for the same reason.
-- Completing, undoing, redeeming and advancing a quest are each one D1 batch whose statements depend on the first one, never a read followed by a write.
-- Completing a task inserts a completion, credits the pot and sets `next_due_on`: `every_n_days` → completion day + N, `weekly_days` → next configured weekday, `monthly` → same day next month (clamped), `once` → `active = false`.
-- Undo is allowed for the latest completion of a task within 24 h: it restores `previous_due_on`, reactivates the task and removes the points.
-- The streak is recomputed from distinct `completed_on` days; it is displayed as 0 once a full day is missed. A repeated completion or undo recomputes it too, so a retry repairs one left behind by an interrupted request.
-- Deleting a task is soft: `deleted_at` is set and the task disappears from every list, read, edit and completion (404), while its completions, points, streak days and history stay. Undoing a completion of a deleted task removes its points and the completion but never brings the task back. Deleting twice answers 404. This replaces the old refusal (409) to delete a task with completions.
-- Deleting a reward is soft (`rewards.deleted_at`, and it is unpinned): it leaves every list, read, edit, pin and unlock (404), while its `reward_redemptions` stay and the journal keeps reading them. A hard delete would cascade over them.
-- Skipping (`POST /api/tasks/:id/skip`, `{ seenDueOn, lastCompletionId }`) only concerns the current occurrence (`next_due_on <= today`) of an active recurring task. Model: no row is written in `task_completions`; the task's `next_due_on` moves to what a completion today would give, and the previous date is kept in `skipped_from_on` with `skipped_at`. Why: a skip is not an event Arthur wants to browse (no history, no points, no streak day), so a completion-like table would be weight for nothing; two nullable columns are enough to undo it. It never touches points. A skip writes its local day in `skip_days` (insert or ignore) and refreshes the streak: a skipped day without a completion is neutral, it adds nothing to the streak but does not cut it, so done / only task skipped / done makes 2, and the displayed streak is still alive the day after a skip (`computeStreak(activeDays, skippedDays)`; `households.last_activity_date` is the latest active or skipped day, which `effectiveStreak` reads). Undoing a skip releases its day unless another task of the household is still skipped that day (a task completed afterwards forgets its skip, so that rare case can release the day early).
-- A skip is one conditional update (`next_due_on = seenDueOn` and the last completion still the one seen), so a double tap, both partners, or a skip racing a completion move the task once. Completing can send `seenDueOn` too, and is then refused when a skip got there first. A repeated skip answers `skipped: false`.
-- `DELETE /api/tasks/:id/skip` restores `skipped_from_on` within 24 h, once: completing, undoing a completion or editing the task clears both columns, so the undo is then refused (409).
-- A task for two (`tasks.shared`, set when creating or editing (an edit without the field leaves it as it is, so an old client cannot unshare a task), or by `PUT /api/tasks/:id/shared`) is one task with one completion and one history entry: whoever ticks it credits the common pot once (same concurrency guard as any completion), and the completion copies `shared` so toggling the task later never rewrites the past. Model: a boolean, not a participants table. "À deux" means every member of the household, so with more than two members all of them are named. The history and the day list return `participantNames` (all members, oldest first, when shared; the member who ticked otherwise).
-- Per-member weekly figures (`weekly.byMember`, `tasksDone` and `points`) credit each participant of a shared completion: the points are split equally (`creditShares` in the domain), the odd points going to whoever ticked it, so the members always add up to what went into the pot. A member who left is no longer a participant of past shared completions.
-- The journal's `weekly.byMember` gives each member `tasksDone` and `points` for the week, computed from `task_completions` only (quest bonuses stay in `pointsEarned`); the app sorts and switches between the two.
-- Timed bonuses (`boosts`, `/api/boosts`: list active, create, stop). Model: a multiplier (×2 to ×5), a window end (`ends_at`, at most 7 days ahead, starting when it is created) and an optional room scope (null = the whole house). Completing a task inside an active, matching bonus credits `points × multiplier` (`pickBoost` / `boostedPoints` in the domain); bonuses never stack, the highest multiplier wins (ties: the one ending first). The multiplier is read once per completion and written with the completion, so the pot credit, the completion's `points_awarded` and the undo (which removes `points_awarded`) always match, even if the bonus ended or was stopped in between. `GET /api/tasks/today` returns the active `boosts` and, per task, `boostMultiplier` / `boostedPoints`. Stopping a bonus deletes its row (completions only keep the multiplier, no reference).
-- The old counter quests (`quests`, `/api/rewards/quests*`) are kept unchanged and keep working (advance, bonus on completion, delete), so no data is lost, and the app still creates them next to the bonuses (cooperative quests and timed bonuses are two separate features).
-- A quest advances with `+1` and credits its bonus points when done.
-- Redeeming a reward debits the pot with a conditional update (`points_balance >= cost_points`), so the balance never goes negative.
+### One tap counts once
+
+- The app sends what it last saw, and nothing moves when someone else was faster: `lastCompletionId` to complete a task, `seenDueOn` to skip it, `lastRedemptionId` to redeem a reward, `currentCount` to advance a quest. A double tap, a network retry or two members tapping together count once.
+- Every movement of points is one D1 batch whose statements depend on the first one, never a read followed by a write.
+
+### Completing a task
+
+- Points come from four effort levels: Rapide (5), Moyen (10), Long (20), Grosse corvée (30). Any other value is refused.
+- A completion credits the pot and moves `next_due_on`: `every_n_days` → completion day + N, `weekly_days` → next chosen weekday, `monthly` → same day next month (clamped), `once` → the task becomes inactive.
+- Completing can also send `seenDueOn`: it is then refused when a skip got there first.
+
+### Undoing a completion
+
+- Only the latest completion of a task, within 24 h. It removes the points, restores `previous_due_on` and reactivates the task.
+- Refused (409) when the pot no longer holds the points: they were spent, and undoing would make the reward free.
+- On a deleted task it removes the completion and its points, and the task stays deleted.
+
+### Skipping an occurrence
+
+- Only an active recurring task that is due (`next_due_on <= today`). `next_due_on` moves as if the task were done today. No points, no history entry.
+- The previous date stays in `skipped_from_on`, with `skipped_at`, so the skip can be undone once within 24 h. Completing, undoing a completion or editing the task clears both columns, and the undo is then refused (409).
+- The local day goes into `skip_days`, which the streak reads. Undoing the skip releases the day, unless another task is still skipped that day.
+
+### Streak
+
+- Counts the days with at least one completion. A day with only a skip is neutral: it neither adds to the streak nor cuts it.
+- Shown as 0 once a full day is missed. Each completion, skip and undo recomputes it, so a retry repairs a streak left behind by an interrupted request.
+
+### Tasks for two
+
+- `tasks.shared` means every member of the household takes part. It is still one task, one completion and one credit, whoever ticks it.
+- The completion copies `shared`, so changing the task later never rewrites the past.
+- Editing a task without sending `shared` leaves it as it is, so an old client cannot unshare it.
+- Weekly figures split the points equally between the members (`creditShares`), odd points going to whoever ticked it, so the members add up to what the pot received. A member who left no longer counts.
+
+### Timed bonuses
+
+- A multiplier (×2 to ×5), an end at most 7 days ahead and an optional room (none = the whole house).
+- Bonuses never stack: the highest multiplier wins, then the one ending first (`pickBoost`).
+- The completion stores the multiplier and the points it gave, so the undo removes the right amount even after the bonus ended.
+- Stopping a bonus deletes its row.
+
+### Quests and rewards
+
+- A quest advances one step at a time and credits its bonus at the last step, once.
+- A reward debits the pot only when it holds enough points, so the pot never goes negative.
+- At most one reward is pinned.
+
+### Deleting
+
+- Tasks and rewards are soft deleted (`deleted_at`): they leave every list and answer 404, while completions, redemptions, points, streak and history stay. Deleting twice answers 404.
+
+### Members
+
 - Only a member can change their own mascot: `PUT /api/household/me/mascot` takes no member id.
+- An account belongs to one household at most: a second one is refused (409), even with two requests at the same moment.
 
 ## Auth
 
