@@ -259,6 +259,7 @@ describe('the click after a long press', () => {
 describe('the click after a swipe', () => {
 	it('is swallowed right after a swipe', () => {
 		const { gesture, moveTo } = setup();
+		vi.advanceTimersByTime(CLICK_GUARD_MS + 1);
 		gesture.start(press(0, 0));
 		moveTo(COMMIT_DISTANCE, 0);
 		gesture.end();

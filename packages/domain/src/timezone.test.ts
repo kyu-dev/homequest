@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isValidTimezone, dayIn, todayIn, zonedTimeToMs } from './timezone.ts';
+import { dayIn, isValidTimezone, todayIn, zonedTimeToMs } from './timezone.ts';
 
 afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe('todayIn', () => {
+describe('the day in a timezone', () => {
 	it('gives two different days at the same instant in two timezones', () => {
 		const instant = new Date('2026-03-10T23:30:00Z');
 
@@ -81,5 +81,10 @@ describe('zonedTimeToMs', () => {
 
 	it('is the identity in UTC', () => {
 		expect(new Date(zonedTimeToMs('2026-03-10', '18:00', 'UTC')).toISOString()).toBe('2026-03-10T18:00:00.000Z');
+	});
+
+	it('uses the offset of that very hour on the days the clocks change', () => {
+		expect(zonedTimeToMs('2026-10-25', '01:30', 'Europe/Paris')).toBe(Date.parse('2026-10-24T23:30:00Z'));
+		expect(zonedTimeToMs('2026-03-08', '03:30', 'America/New_York')).toBe(Date.parse('2026-03-08T07:30:00Z'));
 	});
 });
