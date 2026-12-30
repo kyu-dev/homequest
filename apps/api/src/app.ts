@@ -9,6 +9,7 @@ import { inviteRoutes } from './features/invites/routes.ts';
 import { questRoutes } from './features/quests/routes.ts';
 import { rewardRoutes } from './features/rewards/routes.ts';
 import { taskRoutes } from './features/tasks/routes.ts';
+import { UNEXPECTED_ERROR } from './lib/messages.ts';
 import { corsOrigins } from './lib/origins.ts';
 import { csrfGuard, readAccess } from './middleware/access.ts';
 import type { AppEnv } from './middleware/context.ts';
@@ -38,7 +39,7 @@ export const app = new Hono<AppEnv>()
 	.onError((error, c) => {
 		if (error instanceof HTTPException) return c.json({ error: error.message }, error.status);
 		console.error(error);
-		return c.json({ error: 'Ça a coincé de notre côté. Réessaie dans un instant.' }, 500);
+		return c.json({ error: UNEXPECTED_ERROR }, 500);
 	});
 
 export type AppType = typeof app;
