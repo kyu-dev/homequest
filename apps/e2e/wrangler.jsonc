@@ -19,6 +19,6 @@
 	],
 	"vars": {
 		"BETTER_AUTH_URL": "http://localhost:8793",
-		"BETTER_AUTH_SECRET": "e2e-only-better-auth-secret"
+		"BETTER_AUTH_SECRET": "e2e-only-secret-never-used-by-a-deployed-worker"
 	}
 }
