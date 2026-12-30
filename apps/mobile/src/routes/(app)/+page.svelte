@@ -11,6 +11,7 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import { tapFeedback } from '#lib/native/haptics.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
+	import BoostCard from '#lib/ui/BoostCard.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Check from '#lib/ui/Check.svelte';
@@ -174,7 +175,8 @@
 			detail={task.shared ? `${detail}, à deux` : detail}
 			{late}
 			object={task.icon}
-			points={task.points}
+			points={task.boostedPoints}
+			boost={task.boostMultiplier}
 			done={pending}
 		>
 			{#snippet control()}
@@ -219,6 +221,15 @@
 		<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
 			{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
 		</LinkCard>
+	{/each}
+
+	{#each data.boosts as boost (boost.id)}
+		<BoostCard
+			title={boost.title}
+			object={boost.icon}
+			multiplier={boost.multiplier}
+			detail="{boost.room ?? 'Toute la maison'}, jusqu’à {formatTime(new Date(boost.endsAt), data.household.timezone)}"
+		/>
 	{/each}
 
 	{#if nothingPlanned}
@@ -266,7 +277,10 @@
 						title={completion.title}
 						detail="{completion.participantNames.length > 0
 							? joinNames(completion.participantNames)
-							: 'Ancien membre'}, {formatTime(new Date(completion.completedAt), data.household.timezone)}"
+							: 'Ancien membre'}, {formatTime(
+							new Date(completion.completedAt),
+							data.household.timezone
+						)}{completion.multiplier > 1 ? `, bonus ×${completion.multiplier}` : ''}"
 						object={completion.icon}
 						points={completion.pointsAwarded}
 						done

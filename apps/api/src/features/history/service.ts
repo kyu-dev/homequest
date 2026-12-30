@@ -23,6 +23,7 @@ type HistoryEvent = {
 	memberName: string | null;
 	memberMascot: MascotName | null;
 	participantNames: string[];
+	multiplier: number;
 	points: number;
 };
 
@@ -39,6 +40,7 @@ export async function readHistory(db: Db, household: Household) {
 				title: tasks.title,
 				icon: tasks.icon,
 				shared: taskCompletions.shared,
+				multiplier: taskCompletions.multiplier,
 				memberName: members.name,
 				memberMascot: members.mascot
 			})
@@ -105,6 +107,7 @@ export async function readHistory(db: Db, household: Household) {
 				memberName: null,
 				memberMascot: null,
 				participantNames: [],
+				multiplier: 1,
 				points: quest.bonusPoints
 			};
 		}),
@@ -113,6 +116,7 @@ export async function readHistory(db: Db, household: Household) {
 			kind: 'reward' as const,
 			day: dayOf(row.at),
 			participantNames: row.memberName ? [row.memberName] : [],
+			multiplier: 1,
 			points: -row.points
 		}))
 	]

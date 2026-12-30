@@ -8,7 +8,8 @@ import {
 	isValidTimezone,
 	startOfWeek,
 	todayIn,
-	weekdayOf
+	weekdayOf,
+	zonedTimeToMs
 } from './dates.ts';
 
 describe('todayIn', () => {
@@ -84,5 +85,38 @@ describe('formatDueLabel', () => {
 		expect(label('2026-03-11')).toBe('Demain');
 		expect(label('2026-03-16')).toBe('Dans 6 jours');
 		expect(label('2026-03-17')).toBe('17 mars');
+	});
+});
+
+describe('zonedTimeToMs', () => {
+	it('reads the wall clock of the household, winter and summer', () => {
+		expect(new Date(zonedTimeToMs('2026-03-10', '18:00', 'Europe/Paris')).toISOString()).toBe(
+			'2026-03-10T17:00:00.000Z'
+		);
+		expect(new Date(zonedTimeToMs('2026-07-01', '18:00', 'Europe/Paris')).toISOString()).toBe(
+			'2026-07-01T16:00:00.000Z'
+		);
+	});
+
+	it('follows the day boundary of the timezone', () => {
+		expect(new Date(zonedTimeToMs('2026-03-10', '00:30', 'Europe/Paris')).toISOString()).toBe(
+			'2026-03-09T23:30:00.000Z'
+		);
+		expect(new Date(zonedTimeToMs('2026-03-10', '20:00', 'America/Montreal')).toISOString()).toBe(
+			'2026-03-11T00:00:00.000Z'
+		);
+	});
+
+	it('is right on the day the clocks change', () => {
+		expect(new Date(zonedTimeToMs('2026-03-29', '18:00', 'Europe/Paris')).toISOString()).toBe(
+			'2026-03-29T16:00:00.000Z'
+		);
+		expect(new Date(zonedTimeToMs('2026-10-25', '18:00', 'Europe/Paris')).toISOString()).toBe(
+			'2026-10-25T17:00:00.000Z'
+		);
+	});
+
+	it('is the identity in UTC', () => {
+		expect(new Date(zonedTimeToMs('2026-03-10', '18:00', 'UTC')).toISOString()).toBe('2026-03-10T18:00:00.000Z');
 	});
 });

@@ -11,6 +11,7 @@
 		object,
 		points,
 		late,
+		boost = 1,
 		done = false,
 		control,
 		onchange
@@ -20,6 +21,7 @@
 		object: ItemIconName;
 		points: number;
 		late?: string | undefined;
+		boost?: number;
 		done?: boolean;
 		control?: Snippet;
 		onchange?: (done: boolean) => void;
@@ -32,6 +34,7 @@
 		<h3>{title}</h3>
 		<div class="meta">
 			<Pill size="s" tone="spark" object="spark">{points}</Pill>
+			{#if boost > 1 && !done}<Pill size="s" tone="flame" title="Bonus en cours">×{boost}</Pill>{/if}
 			{#if late && !done}<span class="late">{late}</span>{:else}<span>{detail}</span>{/if}
 		</div>
 	</div>

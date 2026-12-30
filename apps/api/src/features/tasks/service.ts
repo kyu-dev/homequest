@@ -1,12 +1,14 @@
 import { and, asc, desc, eq, exists, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import {
 	addDays,
+	boostedPoints,
 	canSkip,
 	canUndo,
 	computeStreak,
 	describeRecurrence,
 	firstDueOn,
 	nextDueAfterCompletion,
+	pickBoost,
 	todayIn,
 	UNDO_WINDOW_MS,
 	type Recurrence,
@@ -16,6 +18,7 @@ import {
 } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
+import { listActiveBoosts } from '../../lib/db/boosts.ts';
 import { addPoints } from '../../lib/db/pot.ts';
 import {
 	households,
@@ -98,7 +101,8 @@ export async function listTasks(db: Db, householdId: string) {
 
 export async function planDay(db: Db, household: Household) {
 	const today = todayIn(household.timezone);
-	const [upcoming, doneToday, people] = await Promise.all([
+	const now = Date.now();
+	const [upcoming, doneToday, people, activeBoosts] = await Promise.all([
 		db
 			.select({ task: tasks, lastCompletionId })
 			.from(tasks)
@@ -113,6 +117,7 @@ export async function planDay(db: Db, household: Household) {
 				icon: tasks.icon,
 				memberName: members.name,
 				shared: taskCompletions.shared,
+				multiplier: taskCompletions.multiplier,
 				lastCompletionId
 			})
 			.from(taskCompletions)
@@ -124,15 +129,25 @@ export async function planDay(db: Db, household: Household) {
 			.select({ name: members.name })
 			.from(members)
 			.where(eq(members.householdId, household.id))
-			.orderBy(asc(members.createdAt), asc(members.id))
+			.orderBy(asc(members.createdAt), asc(members.id)),
+		listActiveBoosts(db, household.id, now)
 	]);
 	const participantNames = people.map(({ name }) => name);
-	const cards = upcoming.map((row) => ({ ...toCard(row.task), lastCompletionId: row.lastCompletionId }));
+	const cards = upcoming.map((row) => {
+		const boost = pickBoost(activeBoosts, row.task.room, now);
+		return {
+			...toCard(row.task),
+			lastCompletionId: row.lastCompletionId,
+			boostMultiplier: boost?.multiplier ?? 1,
+			boostedPoints: boostedPoints(row.task.points, boost)
+		};
+	});
 
 	return {
 		overdue: cards.filter((task) => task.nextDueOn < today),
 		dueToday: cards.filter((task) => task.nextDueOn === today),
 		soon: cards.filter((task) => task.nextDueOn > today),
+		boosts: activeBoosts.sort((a, b) => a.endsAt - b.endsAt),
 		doneToday: doneToday.map(({ lastCompletionId, ...completion }) => ({
 			...completion,
 			participantNames: completion.shared ? participantNames : completion.memberName ? [completion.memberName] : [],
@@ -224,6 +239,9 @@ export async function completeTask(
 	const task = await requireTask(db, household.id, taskId);
 	const today = todayIn(household.timezone);
 	const nextDueOn = nextDueAfterCompletion(toRecurrence(task), today);
+	const now = Date.now();
+	const boost = pickBoost(await listActiveBoosts(db, household.id, now), task.room, now);
+	const points = boostedPoints(task.points, boost);
 	const id = crypto.randomUUID();
 	const recorded = exists(
 		db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, id))
@@ -239,8 +257,9 @@ export async function completeTask(
 						householdId: tasks.householdId,
 						taskId: sql<string>`${tasks.id}`.as('task_id'),
 						memberId: sql<string>`${member.id}`.as('member_id'),
-						pointsAwarded: sql<number>`${task.points}`.as('points_awarded'),
+						pointsAwarded: sql<number>`${points}`.as('points_awarded'),
 						shared: sql<boolean>`${tasks.shared}`.as('shared'),
+						multiplier: sql<number>`${boost?.multiplier ?? 1}`.as('multiplier'),
 						completedOn: sql<string>`${today}`.as('completed_on'),
 						previousDueOn: sql<string>`${tasks.nextDueOn}`.as('previous_due_on'),
 						completedAt: sql<Date>`${Date.now()}`.as('completed_at')
@@ -261,11 +280,11 @@ export async function completeTask(
 			.update(tasks)
 			.set({ ...(nextDueOn ? { nextDueOn } : { active: false }), skippedFromOn: null, skippedAt: null })
 			.where(and(eq(tasks.id, task.id), recorded)),
-		addPoints(db, household.id, task.points, recorded)
+		addPoints(db, household.id, points, recorded)
 	]);
 
 	await refreshStreak(db, household.id);
-	if (inserted.length > 0) return { completionId: id, title: task.title, points: task.points, credited: true };
+	if (inserted.length > 0) return { completionId: id, title: task.title, points, credited: true };
 
 	const latest = await findLatestCompletion(db, task.id);
 	if (!latest || latest.id === seenCompletionId)

@@ -43,6 +43,10 @@ Run them from the root.
 - Pointer events only, no dependency. `touch-action: pan-y` leaves vertical scrolling to the browser, and `ui/swipe.ts` (`decideAxis`, `pull`, `settle`, tested in `lib/swipe.test.ts`) only locks a clearly horizontal move, so a scroll never swipes. A click right after a swipe is swallowed.
 - Non-touch and assistive tech: every row has a "Plus d'actions" button, and a long press or right click opens the same sheet (skip, share, open the task). Nothing is swipe-only.
 
+## Timed bonuses
+
+Cagnotte has a "Bonus du moment" section (create at `/rewards/boosts/new`: title, icon, ×2 to ×4, room or whole house, end day + time read in the household time zone with `zonedTimeToMs`; stop with the close button). Active bonuses show on the home as a `BoostCard`, and matching task rows show a `×N` pill next to their boosted points. Counter quests from before are listed under "Quêtes en cours" only while some are in progress.
+
 ## Journal
 
 The weekly card has a segmented switch between "Tâches faites" and "Points gagnés" per member, bars sorted from the biggest contributor down (ties by name). Display only: both figures come from `weekly.byMember`, computed from `task_completions`.

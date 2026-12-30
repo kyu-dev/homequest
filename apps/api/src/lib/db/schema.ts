@@ -186,6 +186,7 @@ export const taskCompletions = sqliteTable(
 		memberId: text('member_id').references(() => members.id, { onDelete: 'set null' }),
 		pointsAwarded: integer('points_awarded').notNull(),
 		shared: integer('shared', { mode: 'boolean' }).notNull().default(false),
+		multiplier: integer('multiplier').notNull().default(1),
 		completedOn: text('completed_on').notNull(),
 		previousDueOn: text('previous_due_on').notNull(),
 		completedAt: integer('completed_at', { mode: 'timestamp_ms' })
@@ -218,6 +219,23 @@ export const quests = sqliteTable(
 		completedAt: integer('completed_at', { mode: 'timestamp_ms' })
 	},
 	(table) => [index('quests_household_idx').on(table.householdId, table.status)]
+);
+
+export const boosts = sqliteTable(
+	'boosts',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		icon: text('icon_emoji').notNull(),
+		multiplier: integer('multiplier').notNull(),
+		room: text('room'),
+		endsAt: integer('ends_at', { mode: 'timestamp_ms' }).notNull(),
+		createdAt: createdAt()
+	},
+	(table) => [index('boosts_household_idx').on(table.householdId, table.endsAt)]
 );
 
 export const rewards = sqliteTable(
@@ -263,5 +281,6 @@ export type Invite = typeof invites.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type TaskCompletion = typeof taskCompletions.$inferSelect;
 export type Quest = typeof quests.$inferSelect;
+export type BoostRow = typeof boosts.$inferSelect;
 export type Reward = typeof rewards.$inferSelect;
 export type RewardRedemption = typeof rewardRedemptions.$inferSelect;

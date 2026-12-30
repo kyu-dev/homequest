@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { authRoutes } from './features/auth/routes.ts';
+import { boostRoutes } from './features/boosts/routes.ts';
 import { historyRoutes } from './features/history/routes.ts';
 import { householdRoutes } from './features/household/routes.ts';
 import { inviteRoutes } from './features/invites/routes.ts';
@@ -29,6 +30,7 @@ export const app = new Hono<AppEnv>()
 	.route('/api/household', householdRoutes)
 	.route('/api/tasks', taskRoutes)
 	.route('/api/rewards', rewardRoutes)
+	.route('/api/boosts', boostRoutes)
 	.route('/api/history', historyRoutes)
 	.notFound((c) => c.json({ error: 'Introuvable.' }, 404))
 	.onError((error, c) => {

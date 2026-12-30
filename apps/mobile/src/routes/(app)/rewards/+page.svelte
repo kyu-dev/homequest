@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import { formatTime } from '@homequest/domain';
 	import { fade } from 'svelte/transition';
 	import { createAction } from '#lib/api/action.svelte.ts';
 	import { api, send } from '#lib/api/client.ts';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import { successFeedback } from '#lib/native/haptics.ts';
+	import BoostCard from '#lib/ui/BoostCard.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Celebration from '#lib/ui/Celebration.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -73,7 +75,12 @@
 		await refreshAll();
 	});
 
-	const failure = $derived(redeem.error ?? advance.error ?? togglePin.error ?? removeQuest.error);
+	const stopBoost = createAction(async (id: string) => {
+		await send(api.boosts[':id'].$delete({ param: { id } }));
+		await refreshAll();
+	});
+
+	const failure = $derived(redeem.error ?? advance.error ?? togglePin.error ?? removeQuest.error ?? stopBoost.error);
 
 	function askRemoval(quest: { id: string; title: string }) {
 		removing = quest;
@@ -140,36 +147,63 @@
 
 	<section class="stack">
 		<header class="flex items-center justify-between gap-3">
-			<h2 class="section-title">Quêtes</h2>
-			<Button href="/rewards/quests/new" size="s" variant="secondary" glyph="plus">Quête</Button>
+			<h2 class="section-title">Bonus du moment</h2>
+			<Button href="/rewards/boosts/new" size="s" variant="secondary" glyph="plus">Bonus</Button>
 		</header>
-		{#each data.activeQuests as quest (quest.id)}
-			<QuestCard
-				title={quest.title}
-				detail={quest.description}
-				object={quest.icon}
-				current={quest.currentCount}
-				target={quest.targetCount}
-				bonus={quest.bonusPoints}
+		{#each data.boosts as boost (boost.id)}
+			<BoostCard
+				title={boost.title}
+				object={boost.icon}
+				multiplier={boost.multiplier}
+				detail="{boost.room ?? 'Toute la maison'}, jusqu’à {formatTime(
+					new Date(boost.endsAt),
+					data.household.timezone
+				)}"
 			>
 				{#snippet corner()}
 					<IconButton
 						tone="quiet"
-						glyph="trash"
-						label="Abandonner « {quest.title} »"
-						onclick={() => askRemoval(quest)}
+						glyph="close"
+						disabled={stopBoost.pending}
+						label="Arrêter le bonus « {boost.title} »"
+						onclick={() => stopBoost.run(boost.id)}
 					/>
 				{/snippet}
-				{#snippet action()}
-					<Button size="s" glyph="plus" loading={pendingId === quest.id} onclick={() => advance.run(quest)}>1</Button>
-				{/snippet}
-			</QuestCard>
+			</BoostCard>
 		{:else}
 			<p class="soft-text mx-1">
-				Un défi à relever à deux, comme « 5 lessives cette semaine », avec un bonus de points à la clé.
+				Un coup de boost limité dans le temps, comme « points ×2 pour les tâches faites avant 18 h ».
 			</p>
 		{/each}
 	</section>
+
+	{#if data.activeQuests.length > 0}
+		<section class="stack">
+			<h2 class="section-title">Quêtes en cours</h2>
+			{#each data.activeQuests as quest (quest.id)}
+				<QuestCard
+					title={quest.title}
+					detail={quest.description}
+					object={quest.icon}
+					current={quest.currentCount}
+					target={quest.targetCount}
+					bonus={quest.bonusPoints}
+				>
+					{#snippet corner()}
+						<IconButton
+							tone="quiet"
+							glyph="trash"
+							label="Abandonner « {quest.title} »"
+							onclick={() => askRemoval(quest)}
+						/>
+					{/snippet}
+					{#snippet action()}
+						<Button size="s" glyph="plus" loading={pendingId === quest.id} onclick={() => advance.run(quest)}>1</Button>
+					{/snippet}
+				</QuestCard>
+			{/each}
+		</section>
+	{/if}
 
 	{#if data.completedQuests.length > 0}
 		<section class="stack">

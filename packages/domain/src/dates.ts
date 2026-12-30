@@ -92,3 +92,33 @@ export function formatTime(date: Date, timezone: string): string {
 		timeZone: timezone
 	}).format(date);
 }
+
+function offsetAt(ms: number, timezone: string): number {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone: timezone,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: 'numeric',
+		day: 'numeric',
+		hour: 'numeric',
+		minute: 'numeric',
+		second: 'numeric'
+	}).formatToParts(ms);
+	const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+	const asUtc = Date.UTC(
+		value('year'),
+		value('month') - 1,
+		value('day'),
+		value('hour'),
+		value('minute'),
+		value('second')
+	);
+	return asUtc - Math.floor(ms / 1000) * 1000;
+}
+
+export function zonedTimeToMs(day: string, time: string, timezone: string): number {
+	const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+	const [hour = 0, minute = 0] = time.split(':').map(Number);
+	const wall = Date.UTC(year, month - 1, date, hour, minute);
+	return wall - offsetAt(wall - offsetAt(wall, timezone), timezone);
+}
