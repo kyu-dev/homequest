@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todayIn } from './dates.ts';
+import { todayIn } from './timezone.ts';
 import { computeStreak, effectiveStreak } from './streak.ts';
 
 describe('computeStreak with skipped days', () => {

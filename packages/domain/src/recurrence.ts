@@ -1,4 +1,5 @@
-import { addDays, addMonthsClamped, weekdayOf, WEEKDAY_SHORT_LABELS } from './dates.ts';
+import { addDays, addMonthsClamped, weekdayOf } from './calendar.ts';
+import { WEEKDAY_SHORT_LABELS } from './labels.ts';
 
 export const recurrenceTypes = ['once', 'every_n_days', 'weekly_days', 'monthly'] as const;
 export type RecurrenceType = (typeof recurrenceTypes)[number];

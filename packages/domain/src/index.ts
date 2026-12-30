@@ -1,13 +1,15 @@
 export * from './boosts.ts';
+export { addDays, addMonthsClamped, daysBetween, isIsoDate, startOfWeek, weekdayOf } from './calendar.ts';
 export * from './catalog.ts';
-export * from './dates.ts';
 export * from './effort.ts';
 export * from './icons.ts';
 export * from './invites.ts';
+export { formatDayLabel, formatDueLabel, formatTime, formatUntil, WEEKDAY_SHORT_LABELS } from './labels.ts';
 export * from './mascots.ts';
 export * from './members.ts';
 export * from './recurrence.ts';
 export * from './schemas.ts';
 export * from './sharing.ts';
 export * from './streak.ts';
+export { isValidTimezone, todayIn, zonedTimeToMs } from './timezone.ts';
 export * from './undo.ts';
