@@ -4,11 +4,10 @@
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
 	import Wordmark from '#lib/brand/Wordmark.svelte';
+	import FormIntro from '#lib/components/FormIntro.svelte';
 	import SubmitForm from '#lib/components/SubmitForm.svelte';
-	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
-	import IconButton from '#lib/ui/IconButton.svelte';
 	import type { PageProps } from './$types';
 
 	type Step = 'hello' | 'signup' | 'login';
@@ -60,14 +59,9 @@
 	</main>
 {:else}
 	<main class="app-screen form">
-		<header>
-			<IconButton glyph="back" label="Retour" onclick={() => (step = 'hello')} />
-			<h1 class="page-title">{screens[step].title}</h1>
-		</header>
-		<div class="guide">
-			<Mascot name={mascot.name} size={104} />
-			<Bubble>{screens[step].line}</Bubble>
-		</div>
+		<FormIntro title={screens[step].title} mascot={mascot.name} onback={() => (step = 'hello')}>
+			{screens[step].line}
+		</FormIntro>
 
 		{#if step === 'signup'}
 			<SubmitForm label="Créer mon compte" onsubmit={openAccount}>
@@ -161,18 +155,5 @@
 		color: var(--ink);
 		margin: 0 auto;
 		padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
-	}
-
-	header {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-	}
-
-	.guide {
-		display: grid;
-		grid-template-columns: 104px minmax(0, 1fr);
-		align-items: center;
-		gap: 14px;
 	}
 </style>

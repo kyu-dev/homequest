@@ -2,11 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import Glyph from '../brand/icons/Glyph.svelte';
 	import type { GlyphName } from '../brand/icons/glyphs.ts';
-	import { decideAxis, LONG_PRESS_MS, pull, settle, type Axis } from './swipe.ts';
+	import { SwipeGesture } from './swipe-gesture.ts';
 
 	type Side = { label: string; glyph: GlyphName; tone: 'calm' | 'sunny' };
-
-	const CLICK_GUARD_MS = 400;
 
 	let {
 		leading,
@@ -29,79 +27,20 @@
 	let face: HTMLDivElement;
 	let offset = $state(0);
 	let dragging = $state(false);
-	let origin: { x: number; y: number } | null = null;
-	let axis: Axis = 'undecided';
-	let pressTimer: ReturnType<typeof setTimeout> | undefined;
-	let swipedAt = -Infinity;
-	let suppressNextClick = false;
-	let suppressTimer: ReturnType<typeof setTimeout> | undefined;
 
-	function releaseLongPress() {
-		clearTimeout(suppressTimer);
-		if (suppressNextClick) suppressTimer = setTimeout(() => (suppressNextClick = false), CLICK_GUARD_MS);
-	}
+	const gesture = new SwipeGesture({
+		canSwipeRight: () => Boolean(leading),
+		canSwipeLeft: () => Boolean(trailing),
+		isDisabled: () => disabled,
+		capturePointer: (pointerId) => face.setPointerCapture(pointerId),
+		leadingAction: () => onleading,
+		trailingAction: () => ontrailing,
+		menuAction: () => onmenu
+	});
 
-	function reset() {
-		clearTimeout(pressTimer);
-		origin = null;
-		axis = 'undecided';
-		dragging = false;
-		offset = 0;
-	}
-
-	function start(event: PointerEvent) {
-		if (disabled || (event.pointerType === 'mouse' && event.button !== 0)) return;
-		origin = { x: event.clientX, y: event.clientY };
-		axis = 'undecided';
-		suppressNextClick = false;
-		clearTimeout(suppressTimer);
-		clearTimeout(pressTimer);
-		if (onmenu)
-			pressTimer = setTimeout(() => {
-				if (axis !== 'undecided') return;
-				origin = null;
-				suppressNextClick = true;
-				onmenu();
-			}, LONG_PRESS_MS);
-	}
-
-	function move(event: PointerEvent) {
-		if (!origin) return;
-		const dx = event.clientX - origin.x;
-		if (axis === 'undecided') {
-			axis = decideAxis(dx, event.clientY - origin.y);
-			if (axis === 'vertical') return reset();
-			if (axis === 'horizontal') {
-				clearTimeout(pressTimer);
-				dragging = true;
-				face.setPointerCapture(event.pointerId);
-			}
-		}
-		if (axis === 'horizontal') offset = pull(dx, Boolean(leading), Boolean(trailing));
-	}
-
-	function end() {
-		clearTimeout(pressTimer);
-		const action = axis === 'horizontal' ? settle(offset) : null;
-		if (axis === 'horizontal') swipedAt = performance.now();
-		reset();
-		releaseLongPress();
-		if (action === 'leading') onleading?.();
-		if (action === 'trailing') ontrailing?.();
-	}
-
-	function swallowClickAfterGesture(event: MouseEvent) {
-		const afterSwipe = performance.now() - swipedAt <= CLICK_GUARD_MS;
-		if (!afterSwipe && !suppressNextClick) return;
-		suppressNextClick = false;
-		event.preventDefault();
-		event.stopPropagation();
-	}
-
-	function openMenu(event: Event) {
-		if (!onmenu) return;
-		event.preventDefault();
-		onmenu();
+	function draw() {
+		offset = gesture.offset;
+		dragging = gesture.dragging;
 	}
 </script>
 
@@ -123,15 +62,24 @@
 		class={['face', dragging && 'dragging']}
 		style:transform={offset === 0 ? undefined : `translateX(${offset}px)`}
 		role="presentation"
-		onpointerdown={start}
-		onpointermove={move}
-		onpointerup={end}
-		onpointercancel={() => {
-			reset();
-			releaseLongPress();
+		onpointerdown={(event) => {
+			gesture.start(event);
+			draw();
 		}}
-		onclickcapture={swallowClickAfterGesture}
-		oncontextmenu={openMenu}
+		onpointermove={(event) => {
+			gesture.move(event);
+			draw();
+		}}
+		onpointerup={() => {
+			gesture.end();
+			draw();
+		}}
+		onpointercancel={() => {
+			gesture.cancel();
+			draw();
+		}}
+		onclickcapture={(event) => gesture.swallowClick(event)}
+		oncontextmenu={(event) => gesture.openMenu(event)}
 	>
 		{@render children()}
 	</div>

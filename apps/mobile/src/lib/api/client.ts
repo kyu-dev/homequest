@@ -1,7 +1,7 @@
 import type { AppType } from '@homequest/api';
 import { error, redirect } from '@sveltejs/kit';
 import { hc, type ClientResponse } from 'hono/client';
-import { FriendlyError, OFFLINE_MESSAGE } from '#lib/errors.ts';
+import { FriendlyError, OFFLINE_MESSAGE, SERVER_FAILURE_MESSAGE } from '#lib/errors.ts';
 import { isNative } from '#lib/native/platform.ts';
 import { forgetToken, readToken, saveToken } from './session.ts';
 
@@ -30,7 +30,7 @@ export const { api } = hc<AppType>(API_ORIGIN, {
 async function readError(response: { json(): Promise<unknown> }): Promise<string> {
 	const body = await response.json().catch(() => null);
 	const isExplained = typeof body === 'object' && body !== null && 'error' in body;
-	return isExplained ? String(body.error) : 'Ça a coincé de notre côté. Réessaie dans un instant.';
+	return isExplained ? String(body.error) : SERVER_FAILURE_MESSAGE;
 }
 
 export async function send<T>(request: Promise<ClientResponse<T, number, 'json'>>): Promise<T> {
