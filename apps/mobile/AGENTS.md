@@ -34,7 +34,7 @@ Run them from the root.
 - Cute, cozy Duolingo-like style led by five animated mascots: light and dark modes, 3D tap buttons, playful micro-animations.
 - Brand tokens live in `src/lib/brand/brand.css`. Fonts: Gabarito (display) and Figtree (body).
 - UI kit: interactive elements have a thick bottom edge, read-only ones are flat. Text on `--hero-500` uses `--on-hero` and stays above WCAG AA (4.5:1).
-- No emojis in the UI: `ItemIcon` for stored icons, `ObjectIcon` and `Glyph` elsewhere. Objects are drawn in `brand/icons/objects.ts`. For rows from the MVP that hold an emoji, `toObjectName()` maps the known ones and `ItemIcon` renders the others as is.
+- No emojis in the UI: `ItemIcon` for stored icons, `ObjectIcon` and `Glyph` elsewhere. Objects are drawn in `brand/icons/objects.ts` (56 of them: rooms, cleaning, laundry, dishes, plants, pets, shopping, DIY, admin); the task picker groups them through `TASK_ICON_GROUPS` in the domain catalog. Adding one means adding its name to `packages/domain/src/icons.ts` and its drawing here (the `Record<ObjectName, …>` type enforces it). For rows from the MVP that hold an emoji, `toObjectName()` maps the known ones and `ItemIcon` renders the others as is.
 - Mobile-first: safe areas, touch targets.
 
 ## Mascot and app icon

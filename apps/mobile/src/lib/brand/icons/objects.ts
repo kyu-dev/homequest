@@ -319,6 +319,302 @@ export const objects: Record<ObjectName, ObjectDrawing> = {
 			),
 			flat(circle(32, 22, 5), '#FFD85C')
 		]
+	},
+	shower: {
+		layers: [
+			line('M44 14H56V3', '#8F9FC8', 5),
+			solid('M8 22C8 12 17 7 28 7C39 7 48 12 48 22Z', '#D6E0F8', '#9AA9CE', 0.9),
+			line('M15 30L12 38M26 30V40M37 30L40 38', '#5AB8FF', 4.5),
+			flat(circle(12, 47, 3), '#A9DDFF'),
+			flat(circle(26, 52, 3), '#7CCBFF'),
+			flat(circle(41, 46, 3), '#A9DDFF')
+		]
+	},
+	fridge: {
+		layers: [
+			solid(box(13, 3, 38, 58, 9), '#CFE9FF', '#8EC4F0', 0),
+			flat('M13 25H51V28H13Z', '#8EC4F0'),
+			solid(box(40, 11, 5, 10, 2.5), '#7C63F8', '#5237D0', 0),
+			solid(box(40, 33, 5, 16, 2.5), '#7C63F8', '#5237D0', 0),
+			flat(heart(24, 15, 5), '#FF7F97')
+		]
+	},
+	computer: {
+		layers: [
+			solid(box(7, 6, 50, 36, 7), '#5AB8FF', '#2F8CEB'),
+			flat(box(12, 11, 40, 26, 4), '#EAF7FF'),
+			flat(heart(32, 24, 9), '#FF7F97'),
+			flat(box(27, 42, 10, 9, 0), '#8F9FC8'),
+			solid(box(16, 50, 32, 9, 4.5), '#7C63F8', '#5237D0', 0.7)
+		]
+	},
+	car: {
+		layers: [
+			solid(
+				'M4 42C4 35 8 32 13 30L19 18C20.5 14.5 23.5 13 27 13H37C40.5 13 43.5 14.5 45 18L51 30C56 32 60 35 60 42V49H4Z',
+				'#FF5C7A',
+				'#DD3560'
+			),
+			flat('M24 19H31V29H17Z', '#DCEFFF'),
+			flat('M34 19H40C41 19 42 19.5 43 21.5L47 29H34Z', '#DCEFFF'),
+			flat(circle(10, 40, 3), '#FFD044'),
+			solid(circle(18, 50, 8.5), '#2A2148', '#120D2B', 0),
+			flat(circle(18, 50, 3.5), '#BCCBEF'),
+			solid(circle(47, 50, 8.5), '#2A2148', '#120D2B', 0),
+			flat(circle(47, 50, 3.5), '#BCCBEF')
+		]
+	},
+	tree: {
+		layers: [
+			solid(box(27, 38, 10, 23, 3), '#C98A5B', '#9A5E36', 0),
+			solid(circle(18, 35, 12), '#46BF5F', '#268A45'),
+			solid(circle(46, 35, 12), '#46BF5F', '#268A45'),
+			solid(circle(32, 21, 18), '#5CD070', '#2F9E48'),
+			flat(circle(25, 15, 4), '#A6F0AE')
+		]
+	},
+	bucket: {
+		layers: [
+			line('M14 22C14 2 50 2 50 22', '#8F9FC8', 4),
+			solid('M10 20H54L49 56C48.5 59 46.5 60.5 44 60.5H20C17.5 60.5 15.5 59 15 56Z', '#5AB8FF', '#2F8CEB', 0),
+			solid(box(8, 16, 48, 9, 4.5), '#7CCBFF', '#3E9DEF'),
+			flat(circle(24, 9, 5), '#EAF7FF'),
+			flat(circle(35, 6, 3.5), '#EAF7FF'),
+			flat(heart(32, 40, 8), '#EAF7FF')
+		]
+	},
+	vacuum: {
+		layers: [
+			solid(circle(32, 33, 27), '#7C63F8', '#5237D0'),
+			flat(circle(32, 33, 18), '#EDE8FF'),
+			solid(circle(32, 33, 8), '#FFC92E', '#F39C0C', 0.9),
+			line('M11 20C15 13 22 9 30 8', '#B6A6FF', 4),
+			flat(circle(32, 33, 3), '#FFF3C4')
+		]
+	},
+	sponge: {
+		layers: [
+			solid(box(5, 18, 54, 34, 9), '#FFD044', '#F39C0C'),
+			solid('M5 37H59V43C59 48 55 52 50 52H14C9 52 5 48 5 43Z', '#5CD070', '#2F9E48', 0),
+			flat(circle(18, 26, 3), '#F39C0C'),
+			flat(circle(34, 25, 3.5), '#F39C0C'),
+			flat(circle(47, 29, 2.5), '#F39C0C'),
+			flat(circle(50, 10, 6), '#BFE6FF'),
+			flat(circle(39, 6, 3.5), '#A9DDFF')
+		]
+	},
+	window: {
+		layers: [
+			solid(box(6, 5, 52, 54, 9), '#C98A5B', '#9A5E36'),
+			flat(box(12, 11, 18, 21, 4), '#CFE9FF'),
+			flat(box(34, 11, 18, 21, 4), '#BFE6FF'),
+			flat(box(12, 36, 18, 17, 4), '#BFE6FF'),
+			flat(box(34, 36, 18, 17, 4), '#CFE9FF'),
+			line('M16 27L23 16', '#FFFFFF', 3)
+		]
+	},
+	iron: {
+		layers: [
+			line('M20 22C20 6 46 6 46 22', '#FF5C7A', 5),
+			solid('M6 46L9 34C11 25 19 19 29 19H43C53 19 61 28 61 38V46Z', '#7C63F8', '#5237D0'),
+			solid('M2 46H62C62 52 58 57 52 57H12C6 57 2 52 2 46Z', '#BCCBEF', '#8F9FC8', 0),
+			flat(circle(24, 33, 3.5), '#FFC92E'),
+			flat(box(32, 30, 18, 6, 3), '#B6A6FF')
+		]
+	},
+	shirt: {
+		layers: [
+			solid(
+				'M22 6C24 11 28 13 32 13C36 13 40 11 42 6L58 14L52 29L44 25.5V58H20V25.5L12 29L6 14Z',
+				'#5AB8FF',
+				'#2F8CEB'
+			),
+			flat('M22 6C24 14 40 14 42 6C40 3 36 2 32 2C28 2 24 3 22 6Z', '#EAF7FF'),
+			flat(heart(32, 42, 6), '#FFFFFF')
+		]
+	},
+	cutlery: {
+		layers: [
+			line('M10 4V19M16 4V24M22 4V19', '#B9C9EE', 4),
+			line('M10 19C10 28 22 28 22 19', '#B9C9EE', 4),
+			line('M16 26V59', '#9AA9CE', 6),
+			solid(ellipse(46, 18, 9, 14), '#D6E0F8', '#9AA9CE', 0.9),
+			line('M46 28V59', '#9AA9CE', 6)
+		]
+	},
+	oven: {
+		layers: [
+			solid(box(5, 5, 54, 54, 9), '#E9EEFB', '#B9C9EE', 0),
+			flat(circle(17, 15, 3.5), '#7C63F8'),
+			flat(circle(28, 15, 3.5), '#FF5C7A'),
+			flat(circle(39, 15, 3.5), '#FFC92E'),
+			flat(box(11, 24, 42, 29, 6), '#2A2148'),
+			flat(box(16, 30, 32, 18, 4), '#FF9A4D'),
+			line('M15 24H49', '#FFFFFF', 3)
+		]
+	},
+	watering: {
+		layers: [
+			line('M44 28C57 28 57 47 44 47', '#2F8CEB', 5),
+			line('M14 34L4 18', '#2F8CEB', 5),
+			solid(ellipse(4, 15, 7, 3.5), '#7CCBFF', '#3E9DEF', 0.9),
+			solid('M13 24H45V51C45 57 41 60 36 60H22C17 60 13 57 13 51Z', '#5AB8FF', '#2F8CEB', 0),
+			flat(heart(29, 43, 8), '#EAF7FF'),
+			flat(circle(3, 28, 2.5), '#A9DDFF'),
+			flat(circle(8, 36, 2.5), '#7CCBFF')
+		]
+	},
+	cat: {
+		layers: [
+			solid('M9 30L9 5L27 16Z', '#FFB876', '#F5843A'),
+			solid('M55 30L55 5L37 16Z', '#FFB876', '#F5843A'),
+			flat('M13 22L13 11L21 16Z', '#FFC2CE'),
+			flat('M51 22L51 11L43 16Z', '#FFC2CE'),
+			solid(ellipse(32, 37, 25, 22), '#FFB876', '#F5843A'),
+			flat(ellipse(23, 35, 3, 4), '#2A2148'),
+			flat(ellipse(41, 35, 3, 4), '#2A2148'),
+			flat('M28.5 42H35.5L32 46.5Z', '#FF5C7A'),
+			line('M3 42L14 43M3 50L14 47M61 42L50 43M61 50L50 47', '#C98A5B', 2.5)
+		]
+	},
+	dog: {
+		layers: [
+			solid(ellipse(10, 33, 8, 17), '#9A5E36', '#6E3F20'),
+			solid(ellipse(54, 33, 8, 17), '#9A5E36', '#6E3F20'),
+			solid(ellipse(32, 33, 21, 25), '#E2A06C', '#B26F3F'),
+			flat(ellipse(32, 46, 12, 10), '#FFE1BC'),
+			flat(circle(24, 28, 3), '#2A2148'),
+			flat(circle(40, 28, 3), '#2A2148'),
+			flat(ellipse(32, 41, 5.5, 4), '#2A2148'),
+			flat('M32 45V50M27 51C30 53 34 53 37 51', '#FF5C7A')
+		]
+	},
+	fish: {
+		layers: [
+			solid('M44 32L62 16V48Z', '#FFB876', '#F5843A'),
+			solid(ellipse(27, 32, 23, 16), '#FF9A4D', '#E45F14'),
+			flat('M22 17C28 12 36 14 38 20C33 18 27 17 22 17Z', '#FFD044'),
+			flat(circle(15, 28, 4.5), '#FFFFFF'),
+			flat(circle(14, 28, 2.2), '#2A2148'),
+			flat(circle(8, 8, 3), '#BFE6FF'),
+			flat(circle(15, 4, 2), '#BFE6FF')
+		]
+	},
+	bone: {
+		layers: [
+			line('M16 48L48 16', '#F6E3C0', 10),
+			solid(circle(10, 43, 7.5), '#FFF1D6', '#D9B77E'),
+			solid(circle(21, 54, 7.5), '#FFF1D6', '#D9B77E'),
+			solid(circle(43, 10, 7.5), '#FFF1D6', '#D9B77E'),
+			solid(circle(54, 21, 7.5), '#FFF1D6', '#D9B77E')
+		]
+	},
+	cart: {
+		layers: [
+			line('M3 8H11L18 40H50', '#9AA9CE', 4.5),
+			flat(circle(28, 14, 6), '#FF6464'),
+			flat(circle(41, 11, 5), '#5CD070'),
+			solid('M12 18H60L53 41H19Z', '#5AB8FF', '#2F8CEB', 0.8),
+			flat(heart(36, 30, 6), '#EAF7FF'),
+			solid(circle(23, 53, 5.5), '#2A2148', '#120D2B', 0),
+			solid(circle(47, 53, 5.5), '#2A2148', '#120D2B', 0)
+		]
+	},
+	apple: {
+		layers: [
+			line('M32 18C32 12 30 8 27 5', '#8F5430', 4),
+			solid('M32 18C24 12 7 14 7 34C7 50 19 61 32 57C45 61 57 50 57 34C57 14 40 12 32 18Z', '#FF6464', '#D93A4C'),
+			solid('M34 16C34 8 40 3 49 3C49 12 43 16 34 16Z', '#5CD070', '#2F9E48'),
+			flat(ellipse(17, 33, 3, 7), '#FFC2CE')
+		]
+	},
+	hammer: {
+		layers: [
+			solid(box(28, 18, 9, 43, 4), '#C98A5B', '#9A5E36'),
+			solid(box(6, 4, 52, 18, 6), '#B9C9EE', '#8F9FC8'),
+			flat(box(6, 4, 14, 18, 6), '#7C63F8'),
+			flat(box(14, 8, 38, 4, 2), '#EAF0FF')
+		]
+	},
+	wrench: {
+		turn: 40,
+		layers: [
+			solid(box(27, 24, 10, 38, 5), '#BCCBEF', '#8F9FC8'),
+			solid(circle(32, 17, 15), '#BCCBEF', '#8F9FC8', 0.9),
+			flat(circle(32, 17, 6), '#7C63F8'),
+			flat(circle(32, 55, 2.5), '#7C63F8')
+		]
+	},
+	bulb: {
+		layers: [
+			line('M7 10L12 15M57 10L52 15M32 1V5', '#F39C0C', 3.5),
+			solid(
+				'M32 6C19 6 11 15 11 26C11 34 15 38 19 43V46H45V43C49 38 53 34 53 26C53 15 45 6 32 6Z',
+				'#FFD044',
+				'#F39C0C',
+				0.95
+			),
+			line('M25 34L29 24L35 34L39 24', '#FFFFFF', 3),
+			solid(box(20, 46, 24, 14, 5), '#BCCBEF', '#8F9FC8', 0),
+			flat('M22 52H42V55H22Z', '#8F9FC8')
+		]
+	},
+	paint: {
+		layers: [
+			line('M9 24C9 4 55 4 55 24', '#8F9FC8', 3.5),
+			solid('M10 22H54V52C54 58 48 61 42 61H22C16 61 10 58 10 52Z', '#FFFFFF', '#C6D4F4', 0),
+			flat(box(10, 39, 44, 11, 0), '#7C63F8'),
+			solid(box(6, 16, 52, 10, 5), '#BCCBEF', '#8F9FC8'),
+			solid(
+				'M16 26H48V31C48 36 44 36 43 32C41 38 36 38 34 32C32 37 27 37 25 32C23 36 16 36 16 31Z',
+				'#FF5C7A',
+				'#DD3560',
+				0
+			)
+		]
+	},
+	mail: {
+		layers: [
+			solid(box(4, 12, 56, 40, 9), '#FFFFFF', '#C6D4F4', 0),
+			flat('M7 19C7 16 10 15 12 17L32 34L52 17C54 15 57 16 57 19V22L32 42L7 22Z', '#7C63F8'),
+			flat(heart(32, 46, 5), '#FF5C7A')
+		]
+	},
+	document: {
+		layers: [
+			solid('M15 4H38L54 20V54C54 58 51 60 48 60H16C12 60 10 57 10 53V9C10 6 12 4 15 4Z', '#FFFFFF', '#C6D4F4', 0),
+			flat('M38 4L54 20H42C40 20 38 18 38 16Z', '#C6D4F4'),
+			line('M19 33H45M19 42H45M19 51H33', '#7C63F8', 4)
+		]
+	},
+	coin: {
+		layers: [
+			solid(circle(32, 32, 27), '#FFC92E', '#F39C0C', 0.95),
+			flat(circle(32, 32, 19.5), '#FFD85C'),
+			line('M40 23C30 17 22 24 22 32C22 40 30 47 40 41', '#E08A00', 4.5),
+			line('M19 29H35M19 35H35', '#E08A00', 3.5)
+		]
+	},
+	calendar: {
+		layers: [
+			solid(box(6, 9, 52, 50, 9), '#FFFFFF', '#C6D4F4', 0),
+			solid('M6 18C6 13 10 9 15 9H49C54 9 58 13 58 18V27H6Z', '#FF5C7A', '#DD3560', 0),
+			line('M20 3V14M44 3V14', '#8F9FC8', 5),
+			flat(circle(18, 37, 3.2), '#7C63F8'),
+			flat(circle(32, 37, 3.2), '#7C63F8'),
+			flat(circle(46, 37, 3.2), '#7C63F8'),
+			flat(circle(18, 49, 3.2), '#7C63F8'),
+			flat(circle(32, 49, 3.2), '#FFC92E')
+		]
+	},
+	box: {
+		layers: [
+			solid(box(7, 20, 50, 39, 6), '#E8A864', '#BD7638'),
+			solid(box(3, 11, 58, 15, 5), '#F1C899', '#D39A5E'),
+			flat(box(26, 26, 12, 33, 0), '#FFE1BC'),
+			flat(box(26, 11, 12, 15, 0), '#FFE1BC'),
+			flat(box(12, 40, 9, 8, 2), '#FFF1D6')
+		]
 	}
 };
 

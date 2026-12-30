@@ -7,31 +7,36 @@ export const ROOM_ICONS: Record<string, ObjectName> = {
 	Toilettes: 'toilet',
 	Chambre: 'bed',
 	Salon: 'sofa',
+	Bureau: 'computer',
 	Entrée: 'key',
 	Linge: 'laundry',
-	Extérieur: 'plant',
+	Garage: 'car',
+	Extérieur: 'tree',
+	Animaux: 'paw',
+	Courses: 'cart',
+	Bricolage: 'hammer',
+	Administratif: 'document',
 	Autre: 'house'
 };
 
 export const ROOMS = Object.keys(ROOM_ICONS);
 
-export const TASK_ICONS: ObjectName[] = [
-	'broom',
-	'dishes',
-	'laundry',
-	'trash',
-	'bed',
-	'toilet',
-	'bath',
-	'pot',
-	'spray',
-	'plant',
-	'groceries',
-	'paw',
-	'sofa',
-	'key',
-	'house'
+export const TASK_ICON_GROUPS: { label: string; icons: ObjectName[] }[] = [
+	{ label: 'Ménage', icons: ['broom', 'vacuum', 'bucket', 'sponge', 'spray', 'window', 'trash', 'box'] },
+	{
+		label: 'Pièces',
+		icons: ['pot', 'fridge', 'oven', 'bath', 'shower', 'toilet', 'bed', 'sofa', 'computer', 'key', 'house']
+	},
+	{ label: 'Linge', icons: ['laundry', 'shirt', 'iron'] },
+	{ label: 'Vaisselle', icons: ['dishes', 'cutlery', 'coffee'] },
+	{ label: 'Plantes', icons: ['plant', 'watering', 'tree'] },
+	{ label: 'Animaux', icons: ['paw', 'cat', 'dog', 'fish', 'bone'] },
+	{ label: 'Courses', icons: ['groceries', 'cart', 'apple'] },
+	{ label: 'Bricolage', icons: ['hammer', 'wrench', 'bulb', 'paint', 'car'] },
+	{ label: 'Administratif', icons: ['mail', 'document', 'coin', 'calendar'] }
 ];
+
+export const TASK_ICONS: ObjectName[] = TASK_ICON_GROUPS.flatMap((group) => group.icons);
 
 export const REWARD_ICONS: ObjectName[] = [
 	'gift',
@@ -97,8 +102,31 @@ export const TASK_SUGGESTIONS: TaskSuggestion[] = [
 	{
 		title: 'Arroser les plantes',
 		room: 'Salon',
-		icon: 'plant',
+		icon: 'watering',
 		points: 5,
 		recurrence: { type: 'every_n_days', interval: 3 }
+	},
+	{ title: 'Serpillière', room: 'Cuisine', icon: 'bucket', points: 20, recurrence: { type: 'weekly_days', days: [6] } },
+	{ title: 'Repasser', room: 'Linge', icon: 'iron', points: 20, recurrence: { type: 'weekly_days', days: [0] } },
+	{
+		title: 'Nourrir le chat',
+		room: 'Animaux',
+		icon: 'cat',
+		points: 5,
+		recurrence: { type: 'every_n_days', interval: 1 }
+	},
+	{
+		title: 'Faire les courses',
+		room: 'Courses',
+		icon: 'cart',
+		points: 20,
+		recurrence: { type: 'weekly_days', days: [6] }
+	},
+	{
+		title: 'Payer les factures',
+		room: 'Administratif',
+		icon: 'mail',
+		points: 10,
+		recurrence: { type: 'monthly', interval: 1 }
 	}
 ];
