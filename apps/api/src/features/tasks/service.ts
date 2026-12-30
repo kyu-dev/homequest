@@ -1,13 +1,16 @@
-import { and, asc, desc, eq, exists, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import {
 	addDays,
+	canSkip,
 	canUndo,
 	computeStreak,
 	describeRecurrence,
 	firstDueOn,
 	nextDueAfterCompletion,
 	todayIn,
+	UNDO_WINDOW_MS,
 	type Recurrence,
+	type SkipInput,
 	type TaskInput,
 	type TaskUpdateInput
 } from '@homequest/domain';
@@ -63,7 +66,18 @@ function toColumns({ recurrence, startOn, ...task }: TaskInput) {
 
 function toCard(task: Task) {
 	const { id, title, room, icon, points, nextDueOn, active } = task;
-	return { id, title, room, icon, points, nextDueOn, active, recurrenceLabel: describeRecurrence(toRecurrence(task)) };
+	const recurring = task.recurrenceType !== 'once';
+	return {
+		id,
+		title,
+		room,
+		icon,
+		points,
+		nextDueOn,
+		active,
+		recurring,
+		recurrenceLabel: describeRecurrence(toRecurrence(task))
+	};
 }
 
 async function requireTask(db: Db, householdId: string, taskId: string): Promise<Task> {
@@ -133,7 +147,7 @@ export async function updateTask(db: Db, householdId: string, taskId: string, in
 	const { seenDueOn, ...task } = input;
 	const updated = await db
 		.update(tasks)
-		.set(toColumns(task))
+		.set({ ...toColumns(task), skippedFromOn: null, skippedAt: null })
 		.where(and(eq(tasks.id, taskId), liveTask(householdId), eq(tasks.nextDueOn, seenDueOn)))
 		.returning({ id: tasks.id });
 	if (updated.length > 0) return;
@@ -186,7 +200,8 @@ export async function completeTask(
 	household: Household,
 	member: Member,
 	taskId: string,
-	seenCompletionId: string | null
+	seenCompletionId: string | null,
+	seenDueOn?: string
 ) {
 	const task = await requireTask(db, household.id, taskId);
 	const today = todayIn(household.timezone);
@@ -217,6 +232,7 @@ export async function completeTask(
 							eq(tasks.id, task.id),
 							eq(tasks.active, true),
 							isNull(tasks.deletedAt),
+							seenDueOn ? eq(tasks.nextDueOn, seenDueOn) : undefined,
 							sql`${lastCompletionId} is ${seenCompletionId}`
 						)
 					)
@@ -224,7 +240,7 @@ export async function completeTask(
 			.returning({ id: taskCompletions.id }),
 		db
 			.update(tasks)
-			.set(nextDueOn ? { nextDueOn } : { active: false })
+			.set({ ...(nextDueOn ? { nextDueOn } : { active: false }), skippedFromOn: null, skippedAt: null })
 			.where(and(eq(tasks.id, task.id), recorded)),
 		addPoints(db, household.id, task.points, recorded)
 	]);
@@ -258,7 +274,7 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 	const [, , undone] = await db.batch([
 		db
 			.update(tasks)
-			.set({ nextDueOn: completion.previousDueOn, active: true })
+			.set({ nextDueOn: completion.previousDueOn, active: true, skippedFromOn: null, skippedAt: null })
 			.where(and(eq(tasks.id, completion.taskId), isLatest)),
 		addPoints(db, household.id, -completion.pointsAwarded, isLatest),
 		db
@@ -269,4 +285,58 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 	if (undone.length === 0)
 		throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
 	await refreshStreak(db, household.id);
+}
+
+export async function skipTask(
+	db: Db,
+	household: Household,
+	taskId: string,
+	{ seenDueOn, lastCompletionId: seenCompletionId }: SkipInput
+) {
+	const task = await requireTask(db, household.id, taskId);
+	const today = todayIn(household.timezone);
+	const recurrence = toRecurrence(task);
+	const nextDueOn = nextDueAfterCompletion(recurrence, today);
+	if (!task.active || !nextDueOn || !canSkip(recurrence, seenDueOn, today))
+		throw new HTTPException(409, { message: 'Seule l’occurrence du jour d’une tâche récurrente peut être sautée.' });
+
+	const skipped = await db
+		.update(tasks)
+		.set({ nextDueOn, skippedFromOn: seenDueOn, skippedAt: new Date() })
+		.where(
+			and(
+				eq(tasks.id, task.id),
+				liveTask(household.id),
+				eq(tasks.active, true),
+				eq(tasks.nextDueOn, seenDueOn),
+				lte(tasks.nextDueOn, today),
+				sql`${lastCompletionId} is ${seenCompletionId}`
+			)
+		)
+		.returning({ id: tasks.id });
+	if (skipped.length > 0) return { title: task.title, skipped: true, nextDueOn };
+
+	const current = await requireTask(db, household.id, task.id);
+	if (current.skippedFromOn === seenDueOn && current.nextDueOn > today)
+		return { title: task.title, skipped: false, nextDueOn: current.nextDueOn };
+	throw new HTTPException(409, { message: 'Cette tâche a changé entre-temps.' });
+}
+
+export async function unskipTask(db: Db, householdId: string, taskId: string) {
+	const restored = await db
+		.update(tasks)
+		.set({ nextDueOn: sql`${tasks.skippedFromOn}`, skippedFromOn: null, skippedAt: null })
+		.where(
+			and(
+				eq(tasks.id, taskId),
+				liveTask(householdId),
+				isNotNull(tasks.skippedFromOn),
+				gte(tasks.skippedAt, new Date(Date.now() - UNDO_WINDOW_MS))
+			)
+		)
+		.returning({ id: tasks.id });
+	if (restored.length > 0) return;
+
+	await requireTask(db, householdId, taskId);
+	throw new HTTPException(409, { message: 'Rien à annuler : cette occurrence n’a pas été sautée récemment.' });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeRecurrence, firstDueOn, nextDueAfterCompletion } from './recurrence.ts';
+import { canSkip, describeRecurrence, firstDueOn, nextDueAfterCompletion } from './recurrence.ts';
 
 const TUESDAY = '2026-03-10';
 
@@ -51,5 +51,22 @@ describe('describeRecurrence', () => {
 		expect(describeRecurrence({ type: 'weekly_days', days: [1, 4] })).toBe('Chaque lun, jeu');
 		expect(describeRecurrence({ type: 'weekly_days', days: [0, 1, 2, 3, 4, 5, 6] })).toBe('Tous les jours');
 		expect(describeRecurrence({ type: 'monthly', interval: 3 })).toBe('Tous les 3 mois');
+	});
+});
+
+describe('canSkip', () => {
+	const daily = { type: 'every_n_days', interval: 1 } as const;
+
+	it('skips the current occurrence, due today or late', () => {
+		expect(canSkip(daily, TUESDAY, TUESDAY)).toBe(true);
+		expect(canSkip(daily, '2026-03-01', TUESDAY)).toBe(true);
+	});
+
+	it('refuses an occurrence that is not due yet', () => {
+		expect(canSkip(daily, '2026-03-11', TUESDAY)).toBe(false);
+	});
+
+	it('refuses a one-off task, which has no next occurrence', () => {
+		expect(canSkip({ type: 'once' }, TUESDAY, TUESDAY)).toBe(false);
 	});
 });

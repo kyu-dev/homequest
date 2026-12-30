@@ -1,4 +1,4 @@
-import { completionInput, idParam, taskActivityInput, taskInput, taskUpdateInput } from '@homequest/domain';
+import { completionInput, idParam, skipInput, taskActivityInput, taskInput, taskUpdateInput } from '@homequest/domain';
 import { Hono } from 'hono';
 import { validate } from '../../lib/validate.ts';
 import { requireHousehold } from '../../middleware/access.ts';
@@ -11,7 +11,9 @@ import {
 	planDay,
 	readTask,
 	setTaskActivity,
+	skipTask,
 	undoCompletion,
+	unskipTask,
 	updateTask
 } from './service.ts';
 
@@ -45,10 +47,18 @@ export const taskRoutes = new Hono<HouseholdEnv>()
 				c.get('household'),
 				c.get('member'),
 				c.req.valid('param').id,
-				c.req.valid('json').lastCompletionId
+				c.req.valid('json').lastCompletionId,
+				c.req.valid('json').seenDueOn
 			)
 		)
 	)
+	.post('/:id/skip', validate('param', idParam), validate('json', skipInput), async (c) =>
+		c.json(await skipTask(c.get('db'), c.get('household'), c.req.valid('param').id, c.req.valid('json')))
+	)
+	.delete('/:id/skip', validate('param', idParam), async (c) => {
+		await unskipTask(c.get('db'), c.get('household').id, c.req.valid('param').id);
+		return c.json({ unskipped: true });
+	})
 	.delete('/completions/:id', validate('param', idParam), async (c) => {
 		await undoCompletion(c.get('db'), c.get('household'), c.req.valid('param').id);
 		return c.json({ undone: true });

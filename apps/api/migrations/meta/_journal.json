@@ -57,6 +57,13 @@
       "when": 1798620942235,
       "tag": "0007_soft_delete_rewards",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798621173456,
+      "tag": "0008_skip_occurrence",
+      "breakpoints": true
     }
   ]
 }

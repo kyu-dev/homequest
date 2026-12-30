@@ -34,6 +34,10 @@ export function nextDueAfterCompletion(recurrence: Recurrence, completedOn: stri
 	}
 }
 
+export function canSkip(recurrence: Recurrence, nextDueOn: string, today: string): boolean {
+	return recurrence.type !== 'once' && nextDueOn <= today;
+}
+
 export function describeRecurrence(recurrence: Recurrence): string {
 	switch (recurrence.type) {
 		case 'once':
