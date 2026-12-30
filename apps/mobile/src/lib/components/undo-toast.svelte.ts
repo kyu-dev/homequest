@@ -1,4 +1,4 @@
-const UNDO_WINDOW_MS = 6000;
+const TOAST_DURATION_MS = 6000;
 
 export type Undoable = { text: string; undo: () => void };
 
@@ -15,7 +15,7 @@ export function createUndoToast() {
 		show(toast: Undoable) {
 			current = toast;
 			clearTimeout(timer);
-			timer = setTimeout(() => (current = null), UNDO_WINDOW_MS);
+			timer = setTimeout(() => (current = null), TOAST_DURATION_MS);
 		},
 		dismiss() {
 			clearTimeout(timer);

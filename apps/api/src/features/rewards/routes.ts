@@ -8,7 +8,7 @@ import {
 	deleteReward,
 	pinReward,
 	readPinnedReward,
-	readPot,
+	readPotView,
 	readReward,
 	redeemReward,
 	updateReward
@@ -16,7 +16,7 @@ import {
 
 export const rewardRoutes = new Hono<HouseholdEnv>()
 	.use(requireHousehold)
-	.get('/', async (c) => c.json(await readPot(c.get('db'), c.get('household'))))
+	.get('/', async (c) => c.json(await readPotView(c.get('db'), c.get('household'))))
 	.get('/pinned', async (c) => c.json({ reward: await readPinnedReward(c.get('db'), c.get('household').id) }))
 	.get('/:id', validate('param', idParam), async (c) =>
 		c.json({ reward: await readReward(c.get('db'), c.get('household').id, c.req.valid('param').id) })

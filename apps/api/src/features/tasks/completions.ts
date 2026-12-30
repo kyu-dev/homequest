@@ -3,7 +3,7 @@ import { boostedPoints, canUndo, nextDueAfterCompletion, pickBoost, todayIn } fr
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
 import { listActiveBoosts } from '../../lib/db/boosts.ts';
-import { addPoints } from '../../lib/db/pot.ts';
+import { changePotBalance } from '../../lib/db/pot.ts';
 import { households, taskCompletions, tasks, type Household, type Member } from '../../lib/db/schema.ts';
 import { refreshStreak } from './streak.ts';
 import { toRecurrence } from './task-card.ts';
@@ -52,7 +52,7 @@ export async function completeTask(db: Db, household: Household, member: Member,
 			.update(tasks)
 			.set({ ...(nextDueOn ? { nextDueOn } : { active: false }), skippedFromOn: null, skippedAt: null })
 			.where(and(eq(tasks.id, task.id), recorded)),
-		addPoints(db, household.id, points, recorded)
+		changePotBalance(db, household.id, points, recorded)
 	]);
 
 	await refreshStreak(db, household.id);
@@ -167,7 +167,7 @@ async function removeCompletion(db: Db, household: Household, completion: TaskCo
 				)
 			)
 			.returning({ id: taskCompletions.id }),
-		addPoints(db, household.id, -completion.pointsAwarded, marked),
+		changePotBalance(db, household.id, -completion.pointsAwarded, marked),
 		db
 			.update(tasks)
 			.set({ nextDueOn: completion.previousDueOn, active: true, skippedFromOn: null, skippedAt: null })

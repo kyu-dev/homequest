@@ -2,7 +2,7 @@ import { and, eq, exists, gte } from 'drizzle-orm';
 import type { QuestInput } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
-import { addPoints } from '../../lib/db/pot.ts';
+import { changePotBalance } from '../../lib/db/pot.ts';
 import { quests } from '../../lib/db/schema.ts';
 
 const questNotFound = () => new HTTPException(404, { message: 'Quête introuvable.' });
@@ -32,7 +32,7 @@ export async function advanceQuest(db: Db, householdId: string, questId: string,
 			.set({ currentCount: seenCount + 1 })
 			.where(countStillSeen)
 			.returning({ id: quests.id }),
-		addPoints(db, householdId, quest.bonusPoints, bonusEarned),
+		changePotBalance(db, householdId, quest.bonusPoints, bonusEarned),
 		db
 			.update(quests)
 			.set({ status: 'completed', completedAt: new Date() })

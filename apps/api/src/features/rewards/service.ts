@@ -2,7 +2,7 @@ import { and, asc, desc, eq, exists, gte, isNull, ne, sql } from 'drizzle-orm';
 import { addDays, daysBetween, startOfWeek, todayIn, type RewardInput } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
-import { addPoints } from '../../lib/db/pot.ts';
+import { changePotBalance } from '../../lib/db/pot.ts';
 import {
 	households,
 	quests,
@@ -82,7 +82,7 @@ async function readRewards(db: Db, householdId: string) {
 	return rows.map((row) => ({ ...toReward(row.reward), lastRedemptionId: row.lastRedemptionId }));
 }
 
-export async function readPot(db: Db, household: Household) {
+export async function readPotView(db: Db, household: Household) {
 	const [rewardList, activeQuests, completedQuests, week] = await Promise.all([
 		readRewards(db, household.id),
 		readActiveQuests(db, household.id),
@@ -174,7 +174,7 @@ async function recordRedemption(db: Db, reward: Reward, request: RedemptionReque
 					.where(and(liveReward(household.id), eq(rewards.id, reward.id), enoughPoints, noNewerRedemption))
 			)
 			.returning({ id: rewardRedemptions.id }),
-		addPoints(db, household.id, -reward.costPoints, redemptionRecorded)
+		changePotBalance(db, household.id, -reward.costPoints, redemptionRecorded)
 	]);
 	return inserted.length > 0;
 }
