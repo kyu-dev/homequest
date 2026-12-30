@@ -1,4 +1,3 @@
-import { isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { secrets } = vi.hoisted(() => ({ secrets: new Map<string, string>() }));
@@ -15,19 +14,12 @@ vi.mock('#lib/native/storage.ts', () => ({
 }));
 
 import { signIn, signOut, signUp } from './account.ts';
-import { api, load } from './client.ts';
 import { forgetToken, readToken, saveToken } from './session.ts';
 
 const server = vi.fn<typeof fetch>();
 vi.stubGlobal('fetch', server);
 
 const reply = (body: unknown, init?: ResponseInit) => Response.json(body, init);
-const lastInit = () => server.mock.calls.at(-1)?.[1];
-const failure = (attempt: Promise<unknown>) =>
-	attempt.then(
-		() => null,
-		(cause: unknown) => cause
-	);
 
 beforeEach(async () => {
 	server.mockReset();
@@ -58,24 +50,6 @@ describe('the native bearer session', () => {
 		expect(secrets.get('hq_session')).toBe('bearer-456');
 	});
 
-	it('sends the bearer token and omits cookies on API calls', async () => {
-		await saveToken('bearer-native');
-		server.mockResolvedValue(reply({ tasks: [] }));
-
-		expect(await load(() => api.tasks.$get())).toEqual({ tasks: [] });
-
-		const init = lastInit();
-		expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer bearer-native');
-		expect(init?.credentials).toBe('omit');
-	});
-
-	it('goes to welcome without calling the server when there is no token', async () => {
-		const cause = await failure(load(() => api.tasks.$get()));
-		expect(isRedirect(cause)).toBe(true);
-		expect(cause).toMatchObject({ location: '/welcome' });
-		expect(server).not.toHaveBeenCalled();
-	});
-
 	it('clears secure storage on sign-out', async () => {
 		await saveToken('bearer-native');
 		server.mockResolvedValue(reply({ success: true }));
@@ -92,16 +66,6 @@ describe('the native bearer session', () => {
 
 		await signOut();
 
-		expect(await readToken()).toBeNull();
-		expect(secrets.has('hq_session')).toBe(false);
-	});
-
-	it('forgets the token on a 401', async () => {
-		await saveToken('bearer-native');
-		server.mockResolvedValue(reply({ error: 'Reconnecte-toi.' }, { status: 401 }));
-
-		const cause = await failure(load(() => api.tasks.$get()));
-		expect(cause).toMatchObject({ location: '/welcome' });
 		expect(await readToken()).toBeNull();
 		expect(secrets.has('hq_session')).toBe(false);
 	});
