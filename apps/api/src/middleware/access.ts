@@ -4,6 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { authBaseUrl, createAuth } from '../lib/auth.ts';
 import { openDb } from '../lib/db/index.ts';
 import { households, members } from '../lib/db/schema.ts';
+import { REFUSED_REQUEST } from '../lib/messages.ts';
 import { trustedOrigins } from '../lib/origins.ts';
 import type { Access, AppEnv, HouseholdEnv, SessionEnv } from './context.ts';
 
@@ -25,7 +26,7 @@ export const csrfGuard = createMiddleware<AppEnv>(async (c, next) => {
 
 	const origin = c.req.header('Origin') ?? refererOrigin(c.req.header('Referer'));
 	if (!origin || !trustedOrigins(authBaseUrl(c.env)).includes(origin))
-		throw new HTTPException(403, { message: 'Requête refusée. Réessaie depuis l’app.' });
+		throw new HTTPException(403, { message: REFUSED_REQUEST });
 	await next();
 });
 

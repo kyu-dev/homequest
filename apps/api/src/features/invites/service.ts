@@ -4,7 +4,9 @@ import { HTTPException } from 'hono/http-exception';
 import type { AcceptInviteInput, JoinProfileInput } from '@homequest/domain';
 import { randomToken, sha256 } from '../../lib/crypto.ts';
 import type { Db } from '../../lib/db/index.ts';
+import { isUniqueViolation } from '../../lib/db/errors.ts';
 import { households, invites, members, type Household, type Member } from '../../lib/db/schema.ts';
+import { ALREADY_IN_HOUSEHOLD } from '../../lib/messages.ts';
 import type { Access, AccessUser } from '../../middleware/context.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -58,16 +60,12 @@ export async function describeInvite(db: Db, token: string, access: Access | nul
 	};
 }
 
-function isUniqueViolation(error: unknown): boolean {
-	return error instanceof Error && /unique constraint failed/i.test(error.message);
-}
-
 export async function acceptInvite(db: Db, user: AccessUser, token: string, input: AcceptInviteInput) {
 	const found = await findInvite(db, token);
 	if (!found) throw new HTTPException(404, { message: 'Ce lien ne marche plus. Demandes-en un nouveau.' });
 
 	const existing = await db.query.members.findFirst({ where: eq(members.userId, user.id) });
-	if (existing) throw new HTTPException(409, { message: 'Tu es déjà dans un foyer.' });
+	if (existing) throw new HTTPException(409, { message: ALREADY_IN_HOUSEHOLD });
 
 	const { id, member } = found;
 	if (member.userId) throw new HTTPException(409, { message: `Ce lien est pour ${member.name}.` });
@@ -95,7 +93,7 @@ export async function acceptInvite(db: Db, user: AccessUser, token: string, inpu
 				.returning({ id: invites.id })
 		]);
 	} catch (error) {
-		if (isUniqueViolation(error)) throw new HTTPException(409, { message: 'Tu es déjà dans un foyer.' });
+		if (isUniqueViolation(error)) throw new HTTPException(409, { message: ALREADY_IN_HOUSEHOLD });
 		throw error;
 	}
 	if (linked.length === 0)
