@@ -30,7 +30,9 @@ describe('pickBoost', () => {
 		const triple = boost({ id: 'x3', multiplier: 3, endsAt: SIX_PM + 1000 });
 		const earlierTriple = boost({ id: 'x3b', multiplier: 3, endsAt: SIX_PM });
 		expect(pickBoost([double, triple], 'Cuisine', NOON)?.id).toBe('x3');
+		expect(pickBoost([triple, double], 'Cuisine', NOON)?.id).toBe('x3');
 		expect(pickBoost([triple, earlierTriple], 'Cuisine', NOON)?.id).toBe('x3b');
+		expect(pickBoost([earlierTriple, triple], 'Cuisine', NOON)?.id).toBe('x3b');
 	});
 
 	it('returns nothing without a bonus', () => {
