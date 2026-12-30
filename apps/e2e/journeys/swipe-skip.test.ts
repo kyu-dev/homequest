@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { addTask, expectPot, openTab, swipeTask, undoFromToast } from '../support/flows.ts';
 
-test('glisser une tâche vers la droite la saute, Annuler la ramène sans toucher aux points', async ({
+test('swiping a task right skips it, and Annuler brings it back without touching the points', async ({
 	page,
 	household: _household
 }) => {

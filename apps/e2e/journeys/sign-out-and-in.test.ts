@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { openTab } from '../support/flows.ts';
 
-test('on se déconnecte puis on revient dans le même foyer', async ({ page, account, household }) => {
+test('signing out then back in returns to the same household', async ({ page, account, household }) => {
 	await openTab(page, 'Foyer');
 	await page.getByRole('button', { name: 'Déconnecter cet appareil' }).click();
 	await expect(page.getByRole('button', { name: 'Créer un compte', exact: true })).toBeVisible();

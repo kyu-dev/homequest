@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { expectPot, openTab } from '../support/flows.ts';
 
-test('finir une quête verse son bonus dans la cagnotte', async ({ page, household: _household }) => {
+test('finishing a quest adds its bonus to the pot', async ({ page, household: _household }) => {
 	await openTab(page, 'Cagnotte');
 	await page.getByRole('link', { name: 'Quête', exact: true }).click();
 	await page.getByLabel('Quel défi ?').fill('Deux lessives');

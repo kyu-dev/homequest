@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { addTask, checkTask, expectPot, openTab } from '../support/flows.ts';
 
-test('un bonus double les points de la tâche correspondante', async ({ page, household: _household }) => {
+test('a bonus doubles the points of a matching task', async ({ page, household: _household }) => {
 	await addTask(page, 'Nettoyer le plan de travail');
 	await openTab(page, 'Cagnotte');
 	await page.getByRole('link', { name: 'Bonus', exact: true }).click();

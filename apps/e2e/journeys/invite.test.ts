@@ -2,12 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '../fixtures.ts';
 import { openTab } from '../support/flows.ts';
 
-test('inviter quelqu’un depuis le Foyer le fait entrer dans le même foyer', async ({
-	page,
-	account,
-	household,
-	inviteeContext
-}) => {
+test('someone invited from Foyer joins the same household', async ({ page, account, household, inviteeContext }) => {
 	await openTab(page, 'Foyer');
 	await page.getByRole('link', { name: /Lou/ }).click();
 	await page.getByRole('button', { name: 'Inviter Lou' }).click();

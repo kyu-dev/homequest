@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { addTask, openTab, swipeTask, undoFromToast } from '../support/flows.ts';
 
-test('glisser une tâche vers la gauche la met à deux, Annuler l’en retire', async ({ page, household: _household }) => {
+test('swiping a task left makes it a task for two, and Annuler reverts it', async ({ page, household: _household }) => {
 	await addTask(page, 'Arroser les plantes');
 	await openTab(page, 'Accueil');
 

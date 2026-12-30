@@ -1,10 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { addTask, checkTask, expectPot, openTab } from '../support/flows.ts';
 
-test('débloquer une récompense dépense la cagnotte et s’écrit dans le journal', async ({
-	page,
-	household: _household
-}) => {
+test('unlocking a reward spends the pot and appears in the journal', async ({ page, household: _household }) => {
 	await addTask(page, 'Passer l’aspirateur');
 	await openTab(page, 'Accueil');
 	await checkTask(page, 'Passer l’aspirateur');

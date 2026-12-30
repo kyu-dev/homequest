@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { addTask, checkTask, expectPot, expectStreak, openTab, undoFromToast } from '../support/flows.ts';
 
-test('cocher une tâche remplit la cagnotte et allume la série, Annuler remet tout à zéro', async ({
+test('ticking a task fills the pot and starts the streak, and Annuler resets both', async ({
 	page,
 	household: _household
 }) => {
@@ -22,7 +22,7 @@ test('cocher une tâche remplit la cagnotte et allume la série, Annuler remet t
 	await expect(page.getByRole('heading', { name: 'Encore 1 aujourd’hui' })).toBeVisible();
 });
 
-test('une tâche faite peut aussi être annulée depuis la liste du jour', async ({ page, household: _household }) => {
+test('a completed task can also be undone from the list of the day', async ({ page, household: _household }) => {
 	await addTask(page, 'Sortir les poubelles');
 	await openTab(page, 'Accueil');
 	await checkTask(page, 'Sortir les poubelles');

@@ -1,5 +1,4 @@
 {
-	// Local-only Worker for the end-to-end tests: the built app and API on a throwaway D1.
 	"name": "homequest-e2e",
 	"main": "../api/.cloudflare/output/v1/workers/default/bundle/index.js",
 	"compatibility_date": "2026-12-01",

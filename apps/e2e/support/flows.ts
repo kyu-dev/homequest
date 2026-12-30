@@ -52,7 +52,7 @@ export async function expectStreak(page: Page, days: number): Promise<void> {
 export async function swipeTask(page: Page, title: string, direction: 'left' | 'right'): Promise<void> {
 	const check = page.getByRole('checkbox', { name: `Marquer « ${title} » comme faite` });
 	const box = await check.boundingBox();
-	if (!box) throw new Error(`La tâche « ${title} » n’est pas visible.`);
+	if (!box) throw new Error(`The task « ${title} » is not visible.`);
 	const y = box.y + box.height / 2;
 	const startX = direction === 'right' ? box.x - 200 : box.x - 40;
 	const endX = direction === 'right' ? startX + 160 : startX - 160;

@@ -6,13 +6,15 @@ pnpm workspace, TypeScript strict. Before working in a package, read its own fil
 
 - [apps/api/AGENTS.md](apps/api/AGENTS.md): Worker, database, business rules, auth, deployment
 - [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md): Svelte app, UI kit, native apps
+- [apps/e2e/AGENTS.md](apps/e2e/AGENTS.md): end-to-end journeys in a real browser
 
 ## Commands
 
 Run them from the root.
 
 - `pnpm dev`: app on http://localhost:5173, API on 8787 (workerd, local D1)
-- `pnpm verify`: format check, lint, types, boundaries and every test, as in CI
+- `pnpm verify`: format check, lint, types, boundaries and every unit and API test, as in CI
+- `pnpm test:e2e`: build, then the end-to-end journeys in Chromium, also run in CI before a deployment
 - `pnpm build`: build the app, then the Worker that serves it
 - `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm arch:check`, `pnpm test`: one step at a time
 - `pnpm --filter @homequest/<domain|api|mobile> test`: tests of one package
@@ -22,6 +24,7 @@ Run them from the root.
 - `packages/domain`: business rules (dates, recurrence, streak, undo), Zod schemas and catalogs shared by the API and the app. It imports nothing but Zod: no Svelte, Drizzle, Cloudflare, Hono or Capacitor, and no I/O.
 - `apps/api`: the Worker. It imports the domain and never the app.
 - `apps/mobile`: the app. It imports the domain, and knows the Worker only through the `AppType` type, from `src/lib/api`.
+- `apps/e2e`: drives the built app over HTTP. It imports none of the other packages.
 - No `any`, no import cycle.
 
 `pnpm arch:check` (dependency-cruiser) and `pnpm lint` (oxlint) enforce the boundaries, locally and in CI. Fix the design, never the rule.

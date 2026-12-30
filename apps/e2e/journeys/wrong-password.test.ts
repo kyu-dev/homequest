@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { openTab } from '../support/flows.ts';
 
-test('un mauvais mot de passe affiche le message d’erreur', async ({ page, account, household: _household }) => {
+test('a wrong password shows the error message', async ({ page, account, household: _household }) => {
 	await openTab(page, 'Foyer');
 	await page.getByRole('button', { name: 'Déconnecter cet appareil' }).click();
 	await page.getByRole('button', { name: 'J’ai déjà un compte' }).click();

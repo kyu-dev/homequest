@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures.ts';
 import { addTask, openTab, undoFromToast } from '../support/flows.ts';
 
-test('le menu Plus d’actions saute la tâche puis la met à deux, chaque fois avec Annuler', async ({
+test('the Plus d’actions menu skips a task and makes it a task for two, each reverted by Annuler', async ({
 	page,
 	household: _household
 }) => {

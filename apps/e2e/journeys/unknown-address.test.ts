@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures.ts';
 
-test('une adresse inconnue montre l’écran rien à cette adresse', async ({ page }) => {
+test('an unknown address shows the not found screen', async ({ page }) => {
 	await page.goto('/adresse-inconnue');
 
 	await expect(page.getByRole('heading', { name: 'Rien à cette adresse' })).toBeVisible();
