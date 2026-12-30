@@ -1,7 +1,7 @@
 export type Axis = 'undecided' | 'horizontal' | 'vertical';
 export type SwipeAction = 'leading' | 'trailing';
 
-export const LOCK_DISTANCE = 10;
+const LOCK_DISTANCE = 10;
 export const COMMIT_DISTANCE = 88;
 export const MAX_PULL = 128;
 export const LONG_PRESS_MS = 550;

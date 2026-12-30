@@ -4,20 +4,18 @@
 	let {
 		checked,
 		label,
-		type = 'button',
 		disabled = false,
 		onchange
 	}: {
 		checked: boolean;
 		label: string;
-		type?: 'button' | 'submit';
 		disabled?: boolean;
 		onchange?: ((checked: boolean) => void) | undefined;
 	} = $props();
 </script>
 
 <button
-	{type}
+	type="button"
 	class={['check', checked && 'checked']}
 	role="checkbox"
 	aria-checked={checked}

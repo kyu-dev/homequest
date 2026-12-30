@@ -5,7 +5,6 @@
 	--type-display: 'Gabarito Variable', ui-rounded, system-ui, sans-serif;
 	--type-body: 'Figtree Variable', system-ui, sans-serif;
 
-	--radius-s: 12px;
 	--radius-m: 18px;
 	--radius-l: 26px;
 	--radius-full: 999px;
@@ -150,19 +149,5 @@
 }
 
 @theme inline {
-	--font-display: var(--type-display);
 	--font-body: var(--type-body);
-	--color-canvas: var(--canvas);
-	--color-surface: var(--surface);
-	--color-sunken: var(--sunken);
-	--color-line: var(--line);
-	--color-ink: var(--ink);
-	--color-ink-soft: var(--ink-soft);
-	--color-hero: var(--hero-500);
-	--color-hero-soft: var(--hero-soft);
-	--color-hero-text: var(--hero-text);
-	--color-on-hero: var(--on-hero);
-	--color-flame: var(--flame);
-	--color-spark: var(--spark);
-	--color-pop: var(--pop);
 }

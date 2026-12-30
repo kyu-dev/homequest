@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { characters } from './mascots/characters.ts';
-	import type { MascotMood, MascotName } from './mascots/types.ts';
+	import type { MascotName } from './mascots/types.ts';
 	import { portraits } from './portraits.ts';
 
 	let {
 		name,
 		size = 120,
-		mood = 'happy',
 		bleed = false,
 		zoom = 1,
 		class: className
-	}: { name: MascotName; size?: number; mood?: MascotMood; bleed?: boolean; zoom?: number; class?: string } = $props();
+	}: { name: MascotName; size?: number; bleed?: boolean; zoom?: number; class?: string } = $props();
 
 	const uid = $props.id();
 	const squircle =
@@ -44,7 +43,7 @@
 			height={512 * zoom}
 			overflow="visible"
 		>
-			<Character {mood} gaze={{ x: 0.35, y: 0.1 }} />
+			<Character mood="happy" gaze={{ x: 0.35, y: 0.1 }} />
 		</svg>
 	</g>
 	{#if !bleed}

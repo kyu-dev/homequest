@@ -10,7 +10,7 @@
 		value: number;
 		max: number;
 		label: string;
-		tone?: 'hero' | 'spark' | 'flame';
+		tone?: 'hero' | 'spark';
 		segmented?: boolean;
 		size?: 'm' | 'l';
 	} = $props();
@@ -51,10 +51,6 @@
 
 	.spark {
 		--bar: var(--spark);
-	}
-
-	.flame {
-		--bar: var(--flame);
 	}
 
 	.l {

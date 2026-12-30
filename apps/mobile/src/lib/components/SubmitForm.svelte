@@ -6,17 +6,13 @@
 
 	let {
 		label,
-		variant = 'primary',
 		size = 'l',
 		onsubmit,
-		onfail,
 		children
 	}: {
 		label: string;
-		variant?: 'primary' | 'secondary';
 		size?: 'm' | 'l';
 		onsubmit: (form: FormData) => Promise<void>;
-		onfail?: (message: string) => void;
 		children?: Snippet;
 	} = $props();
 
@@ -25,14 +21,13 @@
 	async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();
 		await submission.run(new FormData(event.currentTarget));
-		if (submission.error) onfail?.(submission.error);
 	}
 </script>
 
 <form onsubmit={submit}>
 	{@render children?.()}
-	{#if submission.error && !onfail}<Notice>{submission.error}</Notice>{/if}
-	<Button type="submit" {size} block {variant} loading={submission.pending}>{label}</Button>
+	{#if submission.error}<Notice>{submission.error}</Notice>{/if}
+	<Button type="submit" {size} block loading={submission.pending}>{label}</Button>
 </form>
 
 <style>

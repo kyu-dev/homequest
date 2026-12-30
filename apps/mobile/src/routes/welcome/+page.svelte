@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { MascotName } from '@homequest/domain';
 	import { homeAfterAuth, signIn, signUp } from '#lib/api/account.ts';
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import { findMascot } from '#lib/brand/roster.ts';
@@ -17,9 +16,8 @@
 	let { data }: PageProps = $props();
 
 	let step = $state<Step>('hello');
-	let myMascot = $derived<MascotName>(data.mascot);
 
-	const mascot = $derived(findMascot(myMascot));
+	const mascot = $derived(findMascot(data.mascot));
 
 	const screens: Record<Exclude<Step, 'hello'>, { title: string; line: string }> = {
 		signup: { title: 'Créer un compte', line: 'Un prénom, un e-mail et un mot de passe, et c’est parti.' },
@@ -61,7 +59,7 @@
 		</div>
 	</main>
 {:else}
-	<main class="app-screen form" data-mascot={myMascot}>
+	<main class="app-screen form">
 		<header>
 			<IconButton glyph="back" label="Retour" onclick={() => (step = 'hello')} />
 			<h1 class="page-title">{screens[step].title}</h1>

@@ -2,12 +2,12 @@
 	import Volume from '../mascots/Volume.svelte';
 	import { objects, type ObjectName } from './objects.ts';
 
-	let { name, size = 40, class: className }: { name: ObjectName; size?: number; class?: string } = $props();
+	let { name, size = 40 }: { name: ObjectName; size?: number } = $props();
 
 	const drawing = $derived(objects[name]);
 </script>
 
-<svg viewBox="0 0 64 64" width={size} height={size} class={['object', className]} aria-hidden="true">
+<svg viewBox="0 0 64 64" width={size} height={size} class="object" aria-hidden="true">
 	<g
 		transform={
 			drawing.turn ? `rotate(${drawing.turn} 32 32) translate(32 32) scale(0.94) translate(-32 -32)` : undefined

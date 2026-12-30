@@ -8,21 +8,13 @@
 		mood = 'happy',
 		size = 200,
 		gaze = { x: 0.35, y: 0.1 },
-		animated = true,
-		shadow = true,
-		effects = true,
-		label,
-		class: className
+		label
 	}: {
 		name: MascotName;
 		mood?: MascotMood;
 		size?: number | string;
 		gaze?: Gaze | undefined;
-		animated?: boolean;
-		shadow?: boolean;
-		effects?: boolean;
 		label?: string;
-		class?: string;
 	} = $props();
 
 	const Character = $derived(characters[name]);
@@ -32,16 +24,16 @@
 	viewBox="0 0 400 400"
 	width={size}
 	height={size}
-	class={['mascot', animated && 'animated', mood, className]}
+	class={['mascot', mood]}
 	role={label ? 'img' : undefined}
 	aria-label={label}
 	aria-hidden={label ? undefined : 'true'}
 >
-	{#if shadow}<ellipse class="shadow" cx="200" cy="378" rx="122" ry="12" fill="#1D1533" opacity="0.14" />{/if}
+	<ellipse class="shadow" cx="200" cy="378" rx="122" ry="12" fill="#1D1533" opacity="0.14" />
 
 	<g class="figure"><Character {mood} {gaze} /></g>
 
-	{#if effects && mood === 'cheer'}
+	{#if mood === 'cheer'}
 		<g class="effects">
 			<path class="pop" d={sparkle(30, 92, 20)} fill="#FFC22E" />
 			<path class="pop late" d={sparkle(374, 78, 16)} fill="#FF7A9C" />
@@ -49,13 +41,13 @@
 			<circle class="pop later" cx="58" cy="40" r="7" fill="#5CC8FF" />
 			<circle class="pop" cx="384" cy="136" r="6" fill="#FFC22E" />
 		</g>
-	{:else if effects && mood === 'love'}
+	{:else if mood === 'love'}
 		<g class="effects">
 			<path class="rise" d={heart(368, 72, 17)} fill="#FF3D6E" style:rotate="14deg" />
 			<path class="rise late" d={heart(28, 96, 13)} fill="#FF7A9C" style:rotate="-16deg" />
 			<path class="rise later" d={heart(338, 24, 9)} fill="#FF7A9C" style:rotate="8deg" />
 		</g>
-	{:else if effects && mood === 'sleep'}
+	{:else if mood === 'sleep'}
 		<g class="effects" fill="none" stroke="#8D86A8" stroke-linecap="round" stroke-linejoin="round">
 			<path class="rise" d="M340 84H364L340 112H364" stroke-width="9" />
 			<path class="rise late" d="M370 40H388L370 61H388" stroke-width="7" />
@@ -76,90 +68,90 @@
 		transform-origin: center;
 	}
 
-	.animated :global(.bob) {
+	.mascot :global(.bob) {
 		transform-origin: 200px 340px;
 		animation: breathe 3.4s ease-in-out infinite;
 	}
 
-	.animated :global(.eye) {
+	.mascot :global(.eye) {
 		animation: blink 4.8s infinite;
 	}
 
-	.animated :global(.pupil) {
+	.mascot :global(.pupil) {
 		transition: transform 160ms ease-out;
 	}
 
-	.animated :global(.sway) {
+	.mascot :global(.sway) {
 		animation: sway 3.6s ease-in-out infinite;
 	}
 
-	.animated :global(.sway-soft),
-	.animated :global(.flap-soft) {
+	.mascot :global(.sway-soft),
+	.mascot :global(.flap-soft) {
 		animation: sway-soft 3s ease-in-out infinite;
 	}
 
-	.animated :global(.wave) {
+	.mascot :global(.wave) {
 		animation: wave 1.1s ease-in-out infinite;
 	}
 
-	.animated :global(.wave-soft) {
+	.mascot :global(.wave-soft) {
 		animation: wave-soft 1.1s ease-in-out infinite;
 	}
 
-	.animated :global(.flap) {
+	.mascot :global(.flap) {
 		animation: flap 2.6s ease-in-out infinite;
 	}
 
-	.animated :global(.twitch) {
+	.mascot :global(.twitch) {
 		animation: sway-soft 2.4s ease-in-out infinite;
 	}
 
-	.animated :global(.flicker) {
+	.mascot :global(.flicker) {
 		animation: flicker 1.4s ease-in-out infinite;
 	}
 
-	.animated :global(.flicker-slow) {
+	.mascot :global(.flicker-slow) {
 		animation: flicker 3.2s ease-in-out infinite;
 	}
 
-	.animated.cheer .figure {
+	.mascot.cheer .figure {
 		transform-origin: 200px 376px;
 		animation: jump 0.86s cubic-bezier(0.36, 0, 0.4, 1) infinite;
 	}
 
-	.animated.cheer .shadow {
+	.mascot.cheer .shadow {
 		animation: jump-shadow 0.86s cubic-bezier(0.36, 0, 0.4, 1) infinite;
 	}
 
-	.animated.cheer :global(.flap) {
+	.mascot.cheer :global(.flap) {
 		animation-duration: 0.4s;
 	}
 
-	.animated.sleep :global(.bob) {
+	.mascot.sleep :global(.bob) {
 		animation-duration: 5s;
 	}
 
-	.animated .pop {
+	.mascot .pop {
 		animation: pop 1.3s ease-in-out infinite;
 	}
 
-	.animated .rise {
+	.mascot .rise {
 		animation: rise 2.8s ease-in-out infinite;
 	}
 
-	.animated .late {
+	.mascot .late {
 		animation-delay: -0.5s;
 	}
 
-	.animated .later {
+	.mascot .later {
 		animation-delay: -0.9s;
 	}
 
-	.animated .rise.late {
+	.mascot .rise.late {
 		animation-delay: -1s;
 	}
 
-	.animated .rise.later {
+	.mascot .rise.later {
 		animation-delay: -1.9s;
 	}
 

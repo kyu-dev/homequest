@@ -1,12 +1,11 @@
 <script lang="ts">
-	let { height = 32, class: className }: { height?: number; class?: string } = $props();
+	let { height = 32 }: { height?: number } = $props();
 </script>
 
 <svg
 	viewBox="2 -73 548 82"
 	{height}
 	width={(height * 548) / 82}
-	class={className}
 	role="img"
 	aria-label="HomeQuest"
 	fill="currentColor"

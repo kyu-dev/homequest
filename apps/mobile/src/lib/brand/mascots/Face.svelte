@@ -7,7 +7,6 @@
 	let {
 		mood,
 		gaze,
-		x = 200,
 		y,
 		gap,
 		eye = [58, 74],
@@ -22,12 +21,11 @@
 	}: {
 		mood: MascotMood;
 		gaze: Gaze;
-		x?: number;
 		y: number;
 		gap: number;
 		eye?: [number, number];
 		pupil?: [number, number];
-		mouth?: { x?: number; y: number; width: number; ink?: string };
+		mouth?: { y: number; width: number };
 		ink?: string;
 		lidInk?: string;
 		cheek?: string;
@@ -37,6 +35,7 @@
 	} = $props();
 
 	const uid = $props.id();
+	const x = 200;
 	const [w, h] = $derived(eye);
 	const [pw, ph] = $derived(pupil);
 	const left = $derived(x - gap / 2);
@@ -46,8 +45,6 @@
 	const travelY = $derived((h - ph) / 2 - 2);
 	const lookX = $derived(gaze.x * travelX);
 	const lookY = $derived(gaze.y * travelY);
-	const mx = $derived(mouth?.x ?? x);
-	const mouthInk = $derived(mouth?.ink ?? ink);
 </script>
 
 {#if cheek}
@@ -123,43 +120,43 @@
 	{#if mood === 'cheer' || mood === 'love'}
 		<clipPath id="{uid}-mouth">
 			<path
-				d="M{mx - mw * 0.62} {my - 6}Q{mx} {my + 4} {mx + mw * 0.62} {my - 6}C{mx + mw * 0.62} {my + mw * 0.72} {mx -
-				mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my - 6}Z"
+				d="M{x - mw * 0.62} {my - 6}Q{x} {my + 4} {x + mw * 0.62} {my - 6}C{x + mw * 0.62} {my + mw * 0.72} {x -
+				mw * 0.62} {my + mw * 0.72} {x - mw * 0.62} {my - 6}Z"
 			/>
 		</clipPath>
 		<path
-			d="M{mx - mw * 0.62} {my - 6}Q{mx} {my + 4} {mx + mw * 0.62} {my - 6}C{mx + mw * 0.62} {my + mw * 0.72} {mx -
-			mw * 0.62} {my + mw * 0.72} {mx - mw * 0.62} {my - 6}Z"
-			fill={mouthInk}
-			stroke={mouthInk}
+			d="M{x - mw * 0.62} {my - 6}Q{x} {my + 4} {x + mw * 0.62} {my - 6}C{x + mw * 0.62} {my + mw * 0.72} {x -
+			mw * 0.62} {my + mw * 0.72} {x - mw * 0.62} {my - 6}Z"
+			fill={ink}
+			stroke={ink}
 			stroke-width="7"
 			stroke-linejoin="round"
 		/>
 		<g clip-path="url(#{uid}-mouth)">
-			<ellipse cx={mx} cy={my + mw * 0.5} rx={mw * 0.4} ry={mw * 0.26} fill="#FF6B81" />
+			<ellipse cx={x} cy={my + mw * 0.5} rx={mw * 0.4} ry={mw * 0.26} fill="#FF6B81" />
 		</g>
 	{:else if mood === 'nudge'}
 		<path
-			d="M{mx - mw * 0.34} {my + 4}Q{mx + mw * 0.16} {my + 12} {mx + mw * 0.46} {my - 6}"
+			d="M{x - mw * 0.34} {my + 4}Q{x + mw * 0.16} {my + 12} {x + mw * 0.46} {my - 6}"
 			fill="none"
-			stroke={mouthInk}
+			stroke={ink}
 			stroke-width={stroke}
 			stroke-linecap="round"
 		/>
 	{:else if mood === 'sleep'}
 		<path
-			d="M{mx - mw * 0.2} {my + 2}Q{mx} {my + 12} {mx + mw * 0.2} {my + 2}"
+			d="M{x - mw * 0.2} {my + 2}Q{x} {my + 12} {x + mw * 0.2} {my + 2}"
 			fill="none"
-			stroke={mouthInk}
+			stroke={ink}
 			stroke-width={stroke - 1}
 			stroke-linecap="round"
 		/>
 	{:else}
 		<path
-			d="M{mx - mw * 0.6} {my - mw * 0.22}C{mx - mw * 0.5} {my + mw * 0.3} {mx + mw * 0.02} {my + mw * 0.4} {mx +
+			d="M{x - mw * 0.6} {my - mw * 0.22}C{x - mw * 0.5} {my + mw * 0.3} {x + mw * 0.02} {my + mw * 0.4} {x +
 			mw * 0.46} {my + mw * 0.1}"
 			fill="none"
-			stroke={mouthInk}
+			stroke={ink}
 			stroke-width={stroke}
 			stroke-linecap="round"
 		/>

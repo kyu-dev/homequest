@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { HTMLButtonAttributes, MouseEventHandler } from 'svelte/elements';
+	import type { MouseEventHandler } from 'svelte/elements';
 	import Glyph from '../brand/icons/Glyph.svelte';
 	import type { GlyphName } from '../brand/icons/glyphs.ts';
 
@@ -14,8 +14,7 @@
 		disabled = false,
 		loading = false,
 		onclick,
-		children,
-		...rest
+		children
 	}: {
 		variant?: 'primary' | 'secondary' | 'spark' | 'danger' | 'ghost';
 		size?: 's' | 'm' | 'l';
@@ -27,7 +26,7 @@
 		loading?: boolean;
 		onclick?: MouseEventHandler<HTMLElement> | undefined;
 		children: Snippet;
-	} & Pick<HTMLButtonAttributes, 'name' | 'value' | 'formaction' | 'formnovalidate' | 'form'> = $props();
+	} = $props();
 
 	const classes = $derived(['button', variant, size, block && 'block', loading && 'loading']);
 </script>
@@ -45,7 +44,7 @@
 {#if href}
 	<a {href} class={classes} {onclick}>{@render content()}</a>
 {:else}
-	<button {type} class={classes} disabled={disabled || loading} aria-busy={loading} {onclick} {...rest}>
+	<button {type} class={classes} disabled={disabled || loading} aria-busy={loading} {onclick}>
 		{@render content()}
 	</button>
 {/if}

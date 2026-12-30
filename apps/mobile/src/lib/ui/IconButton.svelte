@@ -6,7 +6,6 @@
 		glyph,
 		label,
 		tone = 'neutral',
-		type = 'button',
 		href,
 		pressed,
 		disabled = false,
@@ -15,7 +14,6 @@
 		glyph: GlyphName;
 		label: string;
 		tone?: 'neutral' | 'hero' | 'quiet';
-		type?: 'button' | 'submit';
 		href?: string;
 		pressed?: boolean;
 		disabled?: boolean;
@@ -27,7 +25,7 @@
 	<a {href} class={['icon-button', tone]} aria-label={label}><Glyph name={glyph} size={22} weight={3} /></a>
 {:else}
 	<button
-		{type}
+		type="button"
 		class={['icon-button', tone, pressed && 'pressed']}
 		aria-label={label}
 		aria-pressed={pressed}

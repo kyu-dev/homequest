@@ -15,8 +15,7 @@
 		detail,
 		href,
 		corner,
-		action,
-		onredeem
+		action
 	}: {
 		title: string;
 		object: ItemIconName;
@@ -27,7 +26,6 @@
 		href?: string;
 		corner?: Snippet;
 		action?: Snippet;
-		onredeem?: () => void;
 	} = $props();
 
 	const ready = $derived(balance >= cost);
@@ -50,7 +48,7 @@
 			{#if action}
 				{@render action()}
 			{:else}
-				<Button variant="spark" size="s" block onclick={onredeem}>Débloquer pour {cost}</Button>
+				<Button variant="spark" size="s" block>Débloquer pour {cost}</Button>
 			{/if}
 		{:else}
 			<Progress value={balance} max={cost} tone="spark" label="Progression vers {title}" />

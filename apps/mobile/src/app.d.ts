@@ -9,9 +9,6 @@ declare global {
 		interface PageData {
 			mascot: MascotName;
 		}
-		interface Error {
-			message: string;
-		}
 	}
 }
 
