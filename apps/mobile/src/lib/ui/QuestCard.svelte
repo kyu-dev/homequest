@@ -33,15 +33,17 @@
 			<h3>{title}</h3>
 			<p>{won ? 'Quête réussie, ensemble.' : goal}</p>
 		</div>
-		<Pill tone="spark" object="spark">+{bonus}</Pill>
 	</header>
-	<Progress
-		value={done}
-		max={target}
-		tone={won ? 'spark' : 'hero'}
-		label="Avancement de la quête « {title} »"
-		segmented
-	/>
+	<div class="track">
+		<Progress
+			value={done}
+			max={target}
+			tone={won ? 'spark' : 'hero'}
+			label="Avancement de la quête « {title} »"
+			segmented
+		/>
+		<Pill tone="spark" object="spark">+{bonus}</Pill>
+	</div>
 	{#if !won}
 		<footer>
 			<span class="count"><ObjectIcon name="trophy" size={18} />{done} sur {target}</span>
@@ -68,6 +70,13 @@
 		display: flex;
 		align-items: center;
 		gap: 13px;
+	}
+
+	.track {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 12px;
 	}
 
 	.body {
