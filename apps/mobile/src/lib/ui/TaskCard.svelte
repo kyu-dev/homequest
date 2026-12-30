@@ -14,6 +14,7 @@
 		boost = 1,
 		done = false,
 		control,
+		onopen,
 		onchange
 	}: {
 		title: string;
@@ -24,11 +25,12 @@
 		boost?: number;
 		done?: boolean;
 		control?: Snippet;
+		onopen?: () => void;
 		onchange?: (done: boolean) => void;
 	} = $props();
 </script>
 
-<article class={['task', done && 'done']}>
+<article class={['task', done && 'done', onopen && 'openable']}>
 	<Tile {object} size={54} tone={done ? 'plain' : late ? 'flame' : 'neutral'} />
 	<div class="body">
 		<h3>{title}</h3>
@@ -38,6 +40,16 @@
 			{#if late && !done}<span class="late">{late}</span>{:else}<span>{detail}</span>{/if}
 		</div>
 	</div>
+	{#if onopen}
+		<button
+			type="button"
+			class="open"
+			aria-haspopup="dialog"
+			aria-label="Actions pour « {title} »"
+			disabled={done}
+			onclick={onopen}
+		></button>
+	{/if}
 	{#if control}
 		{@render control()}
 	{:else}
@@ -57,6 +69,37 @@
 		transition:
 			background 220ms ease-out,
 			border-color 220ms ease-out;
+	}
+
+	.openable {
+		position: relative;
+		margin-bottom: var(--edge);
+		box-shadow: 0 var(--edge) 0 var(--line);
+		transition:
+			transform 90ms ease-out,
+			box-shadow 90ms ease-out,
+			background 220ms ease-out,
+			border-color 220ms ease-out;
+	}
+
+	.openable:has(.open:active) {
+		box-shadow: none;
+		transform: translateY(var(--edge));
+	}
+
+	.open {
+		position: absolute;
+		inset: 0;
+		border: 0;
+		border-radius: inherit;
+		background: none;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.open:focus-visible {
+		outline: 3px solid var(--hero-line);
+		outline-offset: 3px;
 	}
 
 	.body {
@@ -113,6 +156,7 @@
 
 	.done {
 		border-color: transparent;
+		box-shadow: none;
 		background: var(--hero-soft);
 	}
 

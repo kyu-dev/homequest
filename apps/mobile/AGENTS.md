@@ -39,9 +39,9 @@ Run them from the root.
 
 ## Home gestures
 
-- Task rows on the home screen are `ui/SwipeRow`: swipe right = skip the occurrence (calm `hero-soft` panel, moon glyph, toast with "Annuler" that restores it), swipe left = toggle "à deux" (sunny panel, toast with "Annuler"), tap = tick. A skip is never styled like a deletion. Rows that cannot be skipped (one-off or not yet due) have no right panel.
+- Task rows on the home screen are `ui/SwipeRow`: swipe right = skip the occurrence (calm `hero-soft` panel, moon glyph, toast with "Annuler" that restores it), swipe left = toggle "à deux" (sunny panel, toast with "Annuler"), tap on the check = tick, tap on the rest of the row = open the actions sheet. A skip is never styled like a deletion. Rows that cannot be skipped (one-off or not yet due) have no right panel.
 - Pointer events only, no dependency. `touch-action: pan-y` leaves vertical scrolling to the browser, and `ui/swipe.ts` (`decideAxis`, `pull`, `settle`) only locks a clearly horizontal move, so a scroll never swipes. `ui/swipe-gesture.svelte.ts` follows one press from start to end: swipe, long press, and the click to swallow right after either.
-- Non-touch and assistive tech: every row has a "Plus d'actions" button, and a long press or right click opens the same sheet (skip, share, open the task). Nothing is swipe-only.
+- Nothing is swipe-only: the sheet (skip, share, open the task) is the main path and the swipes are shortcuts. The row is a real button for keyboards and assistive tech, and a long press or right click opens the same sheet.
 
 ## Timed bonuses
 

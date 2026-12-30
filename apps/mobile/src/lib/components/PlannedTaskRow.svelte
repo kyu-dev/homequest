@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { canSkip, formatDueLabel } from '@homequest/domain';
 	import Check from '#lib/ui/Check.svelte';
-	import IconButton from '#lib/ui/IconButton.svelte';
 	import SwipeRow from '#lib/ui/SwipeRow.svelte';
 	import TaskCard from '#lib/ui/TaskCard.svelte';
 	import type { PlannedTask } from './today.ts';
@@ -46,31 +45,15 @@
 		points={task.boostedPoints}
 		boost={task.boostMultiplier}
 		done={pending}
+		onopen={() => onmenu(task)}
 	>
 		{#snippet control()}
-			<div class="controls">
-				<IconButton
-					glyph="more"
-					tone="quiet"
-					label="Plus d’actions pour « {task.title} »"
-					disabled={pending}
-					onclick={() => onmenu(task)}
-				/>
-				<Check
-					checked={pending}
-					disabled={pending}
-					label="Marquer « {task.title} » comme faite"
-					onchange={() => oncomplete(task)}
-				/>
-			</div>
+			<Check
+				checked={pending}
+				disabled={pending}
+				label="Marquer « {task.title} » comme faite"
+				onchange={() => oncomplete(task)}
+			/>
 		{/snippet}
 	</TaskCard>
 </SwipeRow>
-
-<style>
-	.controls {
-		display: flex;
-		align-items: center;
-		gap: 2px;
-	}
-</style>
