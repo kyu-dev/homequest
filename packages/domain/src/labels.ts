@@ -1,5 +1,5 @@
 import { daysBetween, parseDate } from './calendar.ts';
-import { todayIn } from './timezone.ts';
+import { dayIn } from './timezone.ts';
 
 export const WEEKDAY_SHORT_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
@@ -36,7 +36,7 @@ export function formatTime(date: Date, timezone: string): string {
 
 export function formatUntil(end: Date, today: string, timezone: string): string {
 	const time = formatTime(end, timezone);
-	const diff = daysBetween(today, todayIn(timezone, end));
+	const diff = daysBetween(today, dayIn(timezone, end));
 	if (diff <= 0) return time;
 	if (diff === 1) return `demain, ${time}`;
 	const day = new Intl.DateTimeFormat('fr-FR', {

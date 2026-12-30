@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte } from 'drizzle-orm';
-import { creditShares, startOfWeek, todayIn } from '@homequest/domain';
+import { creditShares, dayIn, startOfWeek, todayIn } from '@homequest/domain';
 import type { Db } from '../../lib/db/index.ts';
 import {
 	members,
@@ -106,7 +106,7 @@ function feedEvents(feed: Feed, timezone: string): HistoryEvent[] {
 		...feed.completions.map(({ shared, ...row }) => ({
 			...row,
 			kind: 'task' as const,
-			day: todayIn(timezone, row.at),
+			day: dayIn(timezone, row.at),
 			participantNames: shared ? participantNames : row.memberName ? [row.memberName] : []
 		})),
 		...feed.completedQuests.map((quest) => {
@@ -115,7 +115,7 @@ function feedEvents(feed: Feed, timezone: string): HistoryEvent[] {
 				id: quest.id,
 				kind: 'quest' as const,
 				at,
-				day: todayIn(timezone, at),
+				day: dayIn(timezone, at),
 				icon: quest.icon,
 				title: quest.title,
 				memberName: null,
@@ -127,7 +127,7 @@ function feedEvents(feed: Feed, timezone: string): HistoryEvent[] {
 		...feed.redemptions.map((row) => ({
 			...row,
 			kind: 'reward' as const,
-			day: todayIn(timezone, row.at),
+			day: dayIn(timezone, row.at),
 			participantNames: row.memberName ? [row.memberName] : [],
 			multiplier: 1,
 			points: -row.points
@@ -148,7 +148,7 @@ function groupByDay(events: HistoryEvent[]): { day: string; events: HistoryEvent
 
 function weeklyRecap(feed: Feed, weekStart: string, timezone: string) {
 	const questBonus = feed.completedQuests
-		.filter((quest) => quest.completedAt && todayIn(timezone, quest.completedAt) >= weekStart)
+		.filter((quest) => quest.completedAt && dayIn(timezone, quest.completedAt) >= weekStart)
 		.reduce((total, quest) => total + quest.bonusPoints, 0);
 
 	const memberIds = feed.people.map(({ id }) => id);

@@ -1,16 +1,20 @@
 import { formatDate } from './calendar.ts';
 
-export function todayIn(timezone: string, now = new Date()): string {
+export function dayIn(timezone: string, instant: Date): string {
 	try {
 		return new Intl.DateTimeFormat('en-CA', {
 			timeZone: timezone,
 			year: 'numeric',
 			month: '2-digit',
 			day: '2-digit'
-		}).format(now);
+		}).format(instant);
 	} catch {
-		return formatDate(now);
+		return formatDate(instant);
 	}
+}
+
+export function todayIn(timezone: string): string {
+	return dayIn(timezone, new Date());
 }
 
 export function isValidTimezone(timezone: string): boolean {

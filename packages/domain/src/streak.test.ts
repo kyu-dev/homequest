@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todayIn } from './timezone.ts';
+import { dayIn } from './timezone.ts';
 import { computeStreak, effectiveStreak } from './streak.ts';
 
 describe('computeStreak with skipped days', () => {
@@ -54,7 +54,7 @@ describe('computeStreak', () => {
 	});
 
 	it('goes beyond a year', () => {
-		const days = Array.from({ length: 500 }, (_, index) => todayIn('UTC', new Date(Date.UTC(2026, 0, 1 + index))));
+		const days = Array.from({ length: 500 }, (_, index) => dayIn('UTC', new Date(Date.UTC(2026, 0, 1 + index))));
 		expect(computeStreak(days).count).toBe(500);
 	});
 });
@@ -73,8 +73,8 @@ describe('effectiveStreak', () => {
 
 	it('breaks at midnight in the timezone of the household', () => {
 		const instant = new Date('2026-03-11T23:30:00Z');
-		expect(effectiveStreak(streak, todayIn('UTC', instant))).toBe(5);
-		expect(effectiveStreak(streak, todayIn('Europe/Paris', instant))).toBe(0);
+		expect(effectiveStreak(streak, dayIn('UTC', instant))).toBe(5);
+		expect(effectiveStreak(streak, dayIn('Europe/Paris', instant))).toBe(0);
 	});
 
 	it('is zero for a household that never started', () => {

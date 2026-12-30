@@ -11,5 +11,5 @@ export * from './recurrence.ts';
 export * from './schemas.ts';
 export * from './sharing.ts';
 export * from './streak.ts';
-export { isValidTimezone, todayIn, zonedTimeToMs } from './timezone.ts';
+export { dayIn, isValidTimezone, todayIn, zonedTimeToMs } from './timezone.ts';
 export * from './undo.ts';

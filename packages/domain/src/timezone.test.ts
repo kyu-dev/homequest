@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isValidTimezone, todayIn, zonedTimeToMs } from './timezone.ts';
+import { isValidTimezone, dayIn, todayIn, zonedTimeToMs } from './timezone.ts';
 
 afterEach(() => {
 	vi.useRealTimers();
@@ -9,26 +9,26 @@ describe('todayIn', () => {
 	it('gives two different days at the same instant in two timezones', () => {
 		const instant = new Date('2026-03-10T23:30:00Z');
 
-		expect(todayIn('UTC', instant)).toBe('2026-03-10');
-		expect(todayIn('Europe/Paris', instant)).toBe('2026-03-11');
-		expect(todayIn('America/Los_Angeles', instant)).toBe('2026-03-10');
+		expect(dayIn('UTC', instant)).toBe('2026-03-10');
+		expect(dayIn('Europe/Paris', instant)).toBe('2026-03-11');
+		expect(dayIn('America/Los_Angeles', instant)).toBe('2026-03-10');
 	});
 
 	it('changes day exactly at local midnight', () => {
-		expect(todayIn('Europe/Paris', new Date('2026-01-15T22:59:59.999Z'))).toBe('2026-01-15');
-		expect(todayIn('Europe/Paris', new Date('2026-01-15T23:00:00.000Z'))).toBe('2026-01-16');
+		expect(dayIn('Europe/Paris', new Date('2026-01-15T22:59:59.999Z'))).toBe('2026-01-15');
+		expect(dayIn('Europe/Paris', new Date('2026-01-15T23:00:00.000Z'))).toBe('2026-01-16');
 	});
 
 	it('follows daylight saving time', () => {
-		expect(todayIn('Europe/Paris', new Date('2026-07-15T21:59:59Z'))).toBe('2026-07-15');
-		expect(todayIn('Europe/Paris', new Date('2026-07-15T22:00:00Z'))).toBe('2026-07-16');
+		expect(dayIn('Europe/Paris', new Date('2026-07-15T21:59:59Z'))).toBe('2026-07-15');
+		expect(dayIn('Europe/Paris', new Date('2026-07-15T22:00:00Z'))).toBe('2026-07-16');
 	});
 
 	it('covers the two sides of the date line', () => {
 		const instant = new Date('2026-05-01T10:30:00Z');
 
-		expect(todayIn('Pacific/Kiritimati', instant)).toBe('2026-05-02');
-		expect(todayIn('Pacific/Pago_Pago', instant)).toBe('2026-04-30');
+		expect(dayIn('Pacific/Kiritimati', instant)).toBe('2026-05-02');
+		expect(dayIn('Pacific/Pago_Pago', instant)).toBe('2026-04-30');
 	});
 
 	it('reads the current day from the clock when no instant is given', () => {
@@ -39,7 +39,7 @@ describe('todayIn', () => {
 	});
 
 	it('falls back to UTC when the timezone is unknown', () => {
-		expect(todayIn('Mars/Olympus', new Date('2026-03-10T23:30:00Z'))).toBe('2026-03-10');
+		expect(dayIn('Mars/Olympus', new Date('2026-03-10T23:30:00Z'))).toBe('2026-03-10');
 		expect(isValidTimezone('Mars/Olympus')).toBe(false);
 	});
 });
