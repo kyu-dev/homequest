@@ -1,10 +1,10 @@
-import { and, desc, eq, exists, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gt, gte, isNull, ne, notExists, or, sql } from 'drizzle-orm';
 import { boostedPoints, canUndo, nextDueAfterCompletion, pickBoost, todayIn } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
 import { listActiveBoosts } from '../../lib/db/boosts.ts';
 import { addPoints } from '../../lib/db/pot.ts';
-import { taskCompletions, tasks, type Household, type Member } from '../../lib/db/schema.ts';
+import { households, taskCompletions, tasks, type Household, type Member } from '../../lib/db/schema.ts';
 import { refreshStreak } from './streak.ts';
 import { toRecurrence } from './task-card.ts';
 import { requireTask } from './tasks.ts';
@@ -103,18 +103,42 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 			.from(tasks)
 			.where(and(eq(tasks.id, completion.taskId), sql`${lastCompletionId} is ${completion.id}`))
 	);
-	const [, , undone] = await db.batch([
+	const potBalance = sql<number>`(select ${households.pointsBalance} from ${households} where ${households.id} = ${household.id})`;
+	const enoughPoints = gte(potBalance, completion.pointsAwarded);
+	const stillRecorded = db
+		.select({ id: taskCompletions.id })
+		.from(taskCompletions)
+		.where(eq(taskCompletions.id, completion.id));
+	const newerCompletion = db
+		.select({ id: taskCompletions.id })
+		.from(taskCompletions)
+		.where(and(eq(taskCompletions.taskId, completion.taskId), gt(taskCompletions.completedAt, completion.completedAt)));
+	const taskNotRestored = exists(
+		db
+			.select({ id: tasks.id })
+			.from(tasks)
+			.where(
+				and(eq(tasks.id, completion.taskId), or(ne(tasks.nextDueOn, completion.previousDueOn), eq(tasks.active, false)))
+			)
+	);
+	const removedByThisUndo = and(notExists(stillRecorded), notExists(newerCompletion), taskNotRestored);
+
+	const [undone] = await db.batch([
+		db
+			.delete(taskCompletions)
+			.where(and(eq(taskCompletions.id, completion.id), isLatest, enoughPoints))
+			.returning({ id: taskCompletions.id }),
+		addPoints(db, household.id, -completion.pointsAwarded, and(removedByThisUndo, enoughPoints)),
 		db
 			.update(tasks)
 			.set({ nextDueOn: completion.previousDueOn, active: true, skippedFromOn: null, skippedAt: null })
-			.where(and(eq(tasks.id, completion.taskId), isLatest)),
-		addPoints(db, household.id, -completion.pointsAwarded, isLatest),
-		db
-			.delete(taskCompletions)
-			.where(and(eq(taskCompletions.id, completion.id), isLatest))
-			.returning({ id: taskCompletions.id })
+			.where(and(eq(tasks.id, completion.taskId), removedByThisUndo))
 	]);
-	if (undone.length === 0)
+	if (undone.length === 0) {
+		const pot = await db.query.households.findFirst({ where: eq(households.id, household.id) });
+		if (pot && pot.pointsBalance < completion.pointsAwarded)
+			throw new HTTPException(409, { message: 'Ces points sont déjà dépensés.' });
 		throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
+	}
 	await refreshStreak(db, household.id);
 }

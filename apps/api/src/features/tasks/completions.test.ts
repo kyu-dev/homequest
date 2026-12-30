@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, openHousehold } from '../../../test/household.ts';
 import {
+	addReward,
 	addTask,
 	complete,
 	DAY_MS,
@@ -10,10 +11,11 @@ import {
 	readDay,
 	readStreak,
 	readTask,
+	redeem,
 	undo,
 	wait
 } from '../../../test/tasks.ts';
-import { taskCompletions } from '../../lib/db/schema.ts';
+import { rewardRedemptions, taskCompletions } from '../../lib/db/schema.ts';
 
 freezeClock();
 
@@ -176,18 +178,68 @@ describe('undoing a completion', () => {
 		expect((await readTask(alex.client, id)).nextDueOn).toBe(completions === 0 ? '2026-03-10' : '2026-03-11');
 	});
 
-	it('never leaves a negative pot when the points are already spent', async () => {
+	it('still undoes when the pot holds exactly the points the completion gave', async () => {
+		const { alex, readPot } = await openHousehold({ points: 5 });
+		const id = await addTask(alex.client);
+		const { completionId } = await (await complete(alex.client, id)).json();
+		const reward = await addReward(alex.client, 5);
+		await redeem(alex.client, reward);
+		expect(await readPot()).toBe(10);
+
+		expect((await undo(alex.client, completionId)).status).toBe(200);
+
+		expect(await readPot()).toBe(0);
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(0);
+	});
+});
+
+describe('undoing a completion whose points were spent', () => {
+	it('is refused and changes nothing', async () => {
 		const { alex, readPot } = await openHousehold();
 		const id = await addTask(alex.client);
 		const { completionId } = await (await complete(alex.client, id)).json();
-		const reward = await (
-			await alex.client.api.rewards.$post({ json: { title: 'Café', icon: 'coffee', costPoints: 8 } })
-		).json();
-		await alex.client.api.rewards[':id'].redeem.$post({ param: { id: reward.id }, json: { lastRedemptionId: null } });
+		const reward = await addReward(alex.client, 8);
+		await redeem(alex.client, reward);
 		expect(await readPot()).toBe(2);
 
-		await undo(alex.client, completionId);
+		const response = await undo(alex.client, completionId);
 
+		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({ error: 'Ces points sont déjà dépensés.' });
+		expect(await readPot()).toBe(2);
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(1);
+		expect((await readTask(alex.client, id)).nextDueOn).toBe('2026-03-11');
+		expect(await readStreak(alex.client)).toBe(1);
+		expect(await db.$count(rewardRedemptions, eq(rewardRedemptions.rewardId, reward))).toBe(1);
+	});
+
+	it('cannot be repeated to unlock a reward for free', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const { completionId } = await (await complete(alex.client, id)).json();
+		const reward = await addReward(alex.client, 10);
+		await redeem(alex.client, reward);
+
+		expect((await undo(alex.client, completionId)).status).toBe(409);
+		expect((await undo(alex.client, completionId)).status).toBe(409);
+
+		expect(await readPot()).toBe(0);
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(1);
+		expect(await db.$count(rewardRedemptions, eq(rewardRedemptions.rewardId, reward))).toBe(1);
+	});
+
+	it('never lets an undo and a redeem unlock a reward for free', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const { completionId } = await (await complete(alex.client, id)).json();
+		const reward = await addReward(alex.client, 10);
+
+		const [undone, redeemed] = await Promise.all([undo(alex.client, completionId), redeem(sam.client, reward)]);
+
+		expect([undone.status, redeemed.status].sort()).toEqual([200, 409]);
+		const completions = await db.$count(taskCompletions, eq(taskCompletions.taskId, id));
+		const redemptions = await db.$count(rewardRedemptions, eq(rewardRedemptions.rewardId, reward));
+		expect(completions).toBe(redemptions);
 		expect(await readPot()).toBe(0);
 	});
 });
