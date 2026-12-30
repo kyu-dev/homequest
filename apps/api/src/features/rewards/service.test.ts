@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connect, openHousehold, type Client } from '../../../test/household.ts';
+
+const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: TUESDAY_NOON });
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 const pizza = { title: 'Soirée pizza', description: 'Celle du coin', icon: 'pizza', costPoints: 100 };
 
@@ -98,6 +108,24 @@ describe('unlocking a reward', () => {
 			debited: true
 		});
 		expect(await readPot()).toBe(0);
+	});
+
+	it('spends once when a retry lands at the same millisecond as a newer unlock', async () => {
+		const { alex, readPot } = await openHousehold({ points: 200 });
+		const id = await addReward(alex.client);
+		await redeem(alex.client, id);
+		const [seen] = (await readRewards(alex.client)).rewards;
+		const seenId = seen?.lastRedemptionId ?? null;
+
+		const second = await (await redeem(alex.client, id, seenId)).json();
+		const [latest] = (await readRewards(alex.client)).rewards;
+		const stale = await (await redeem(alex.client, id, seenId)).json();
+
+		expect(second.debited).toBe(true);
+		expect(latest?.lastRedemptionId).not.toBe(seenId);
+		expect(stale).toEqual({ ...second, debited: false });
+		expect(await readPot()).toBe(0);
+		expect(await readFeed(alex.client)).toHaveLength(2);
 	});
 });
 

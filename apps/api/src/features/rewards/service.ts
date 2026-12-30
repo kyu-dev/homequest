@@ -23,7 +23,7 @@ const liveReward = (householdId: string) => and(eq(rewards.householdId, househol
 const lastRedemptionId = sql<string | null>`(
 	select latest.id from ${rewardRedemptions} as latest
 	where latest.household_id = ${rewards}.household_id and latest.reward_id = ${rewards}.id
-	order by latest.redeemed_at desc limit 1
+	order by latest.redeemed_at desc, latest.rowid desc limit 1
 )`;
 
 async function requireReward(db: Db, householdId: string, rewardId: string): Promise<Reward> {
