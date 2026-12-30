@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, gt, gte, isNull, ne, notExists, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gte, isNull, sql } from 'drizzle-orm';
 import { boostedPoints, canUndo, nextDueAfterCompletion, pickBoost, todayIn } from '@homequest/domain';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from '../../lib/db/index.ts';
@@ -12,7 +12,7 @@ import { requireTask } from './tasks.ts';
 export const lastCompletionId = sql<string | null>`(
 	select latest.id from ${taskCompletions} as latest
 	where latest.task_id = ${tasks}.id
-	order by latest.completed_at desc limit 1
+	order by latest.completed_at desc, latest.rowid desc limit 1
 )`;
 
 type CompletionRequest = {
@@ -21,48 +21,33 @@ type CompletionRequest = {
 	seenDueOn?: string | undefined;
 };
 
+type TaskCompletion = typeof taskCompletions.$inferSelect;
+
 export async function completeTask(db: Db, household: Household, member: Member, request: CompletionRequest) {
 	const { taskId, seenCompletionId, seenDueOn } = request;
 	const task = await requireTask(db, household.id, taskId);
 	const today = todayIn(household.timezone);
-	const nextDueOn = nextDueAfterCompletion(toRecurrence(task), today);
 	const now = Date.now();
 	const boost = pickBoost(await listActiveBoosts(db, household.id, now), task.room, now);
 	const points = boostedPoints(task.points, boost);
-	const id = crypto.randomUUID();
+	const nextDueOn = nextDueAfterCompletion(toRecurrence(task), today);
+	const completionId = crypto.randomUUID();
 	const recorded = exists(
-		db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, id))
+		db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, completionId))
 	);
 
 	const [inserted] = await db.batch([
-		db
-			.insert(taskCompletions)
-			.select(
-				db
-					.select({
-						id: sql<string>`${id}`.as('id'),
-						householdId: tasks.householdId,
-						taskId: sql<string>`${tasks.id}`.as('task_id'),
-						memberId: sql<string>`${member.id}`.as('member_id'),
-						pointsAwarded: sql<number>`${points}`.as('points_awarded'),
-						shared: sql<boolean>`${tasks.shared}`.as('shared'),
-						multiplier: sql<number>`${boost?.multiplier ?? 1}`.as('multiplier'),
-						completedOn: sql<string>`${today}`.as('completed_on'),
-						previousDueOn: sql<string>`${tasks.nextDueOn}`.as('previous_due_on'),
-						completedAt: sql<Date>`${Date.now()}`.as('completed_at')
-					})
-					.from(tasks)
-					.where(
-						and(
-							eq(tasks.id, task.id),
-							eq(tasks.active, true),
-							isNull(tasks.deletedAt),
-							seenDueOn ? eq(tasks.nextDueOn, seenDueOn) : undefined,
-							sql`${lastCompletionId} is ${seenCompletionId}`
-						)
-					)
-			)
-			.returning({ id: taskCompletions.id }),
+		insertCompletion(db, {
+			taskId: task.id,
+			memberId: member.id,
+			completionId,
+			points,
+			multiplier: boost?.multiplier ?? 1,
+			today,
+			now,
+			seenCompletionId,
+			seenDueOn
+		}),
 		db
 			.update(tasks)
 			.set({ ...(nextDueOn ? { nextDueOn } : { active: false }), skippedFromOn: null, skippedAt: null })
@@ -71,7 +56,7 @@ export async function completeTask(db: Db, household: Household, member: Member,
 	]);
 
 	await refreshStreak(db, household.id);
-	if (inserted.length > 0) return { completionId: id, title: task.title, points, credited: true };
+	if (inserted.length > 0) return { completionId, title: task.title, points, credited: true };
 
 	const latest = await findLatestCompletion(db, task.id);
 	if (!latest || latest.id === seenCompletionId)
@@ -79,10 +64,55 @@ export async function completeTask(db: Db, household: Household, member: Member,
 	return { completionId: latest.id, title: task.title, points: latest.pointsAwarded, credited: false };
 }
 
+function insertCompletion(
+	db: Db,
+	source: {
+		taskId: string;
+		memberId: string;
+		completionId: string;
+		points: number;
+		multiplier: number;
+		today: string;
+		now: number;
+		seenCompletionId: string | null;
+		seenDueOn?: string | undefined;
+	}
+) {
+	const { taskId, memberId, completionId, points, multiplier, today, now, seenCompletionId, seenDueOn } = source;
+	return db
+		.insert(taskCompletions)
+		.select(
+			db
+				.select({
+					id: sql<string>`${completionId}`.as('id'),
+					householdId: tasks.householdId,
+					taskId: sql<string>`${tasks.id}`.as('task_id'),
+					memberId: sql<string>`${memberId}`.as('member_id'),
+					pointsAwarded: sql<number>`${points}`.as('points_awarded'),
+					shared: sql<boolean>`${tasks.shared}`.as('shared'),
+					multiplier: sql<number>`${multiplier}`.as('multiplier'),
+					completedOn: sql<string>`${today}`.as('completed_on'),
+					previousDueOn: sql<string>`${tasks.nextDueOn}`.as('previous_due_on'),
+					completedAt: sql<Date>`${now}`.as('completed_at')
+				})
+				.from(tasks)
+				.where(
+					and(
+						eq(tasks.id, taskId),
+						eq(tasks.active, true),
+						isNull(tasks.deletedAt),
+						seenDueOn ? eq(tasks.nextDueOn, seenDueOn) : undefined,
+						sql`${lastCompletionId} is ${seenCompletionId}`
+					)
+				)
+		)
+		.returning({ id: taskCompletions.id });
+}
+
 function findLatestCompletion(db: Db, taskId: string) {
 	return db.query.taskCompletions.findFirst({
 		where: eq(taskCompletions.taskId, taskId),
-		orderBy: desc(taskCompletions.completedAt)
+		orderBy: [desc(taskCompletions.completedAt), sql`rowid desc`]
 	});
 }
 
@@ -97,6 +127,18 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 	if (!canUndo(completion.completedAt))
 		throw new HTTPException(409, { message: 'Trop tard pour annuler cette complétion.' });
 
+	const removed = await removeCompletion(db, household, completion);
+	if (!removed) {
+		const pot = await db.query.households.findFirst({ where: eq(households.id, household.id) });
+		if (pot && pot.pointsBalance < completion.pointsAwarded)
+			throw new HTTPException(409, { message: 'Ces points sont déjà dépensés.' });
+		throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
+	}
+	await refreshStreak(db, household.id);
+}
+
+async function removeCompletion(db: Db, household: Household, completion: TaskCompletion): Promise<boolean> {
+	const undoId = crypto.randomUUID();
 	const isLatest = exists(
 		db
 			.select({ id: tasks.id })
@@ -105,40 +147,29 @@ export async function undoCompletion(db: Db, household: Household, completionId:
 	);
 	const potBalance = sql<number>`(select ${households.pointsBalance} from ${households} where ${households.id} = ${household.id})`;
 	const enoughPoints = gte(potBalance, completion.pointsAwarded);
-	const stillRecorded = db
-		.select({ id: taskCompletions.id })
-		.from(taskCompletions)
-		.where(eq(taskCompletions.id, completion.id));
-	const newerCompletion = db
-		.select({ id: taskCompletions.id })
-		.from(taskCompletions)
-		.where(and(eq(taskCompletions.taskId, completion.taskId), gt(taskCompletions.completedAt, completion.completedAt)));
-	const taskNotRestored = exists(
-		db
-			.select({ id: tasks.id })
-			.from(tasks)
-			.where(
-				and(eq(tasks.id, completion.taskId), or(ne(tasks.nextDueOn, completion.previousDueOn), eq(tasks.active, false)))
-			)
+	const marked = exists(
+		db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.id, undoId))
 	);
-	const removedByThisUndo = and(notExists(stillRecorded), notExists(newerCompletion), taskNotRestored);
 
-	const [undone] = await db.batch([
+	const [renamed] = await db.batch([
 		db
-			.delete(taskCompletions)
-			.where(and(eq(taskCompletions.id, completion.id), isLatest, enoughPoints))
+			.update(taskCompletions)
+			.set({ id: undoId })
+			.where(
+				and(
+					eq(taskCompletions.id, completion.id),
+					eq(taskCompletions.householdId, household.id),
+					isLatest,
+					enoughPoints
+				)
+			)
 			.returning({ id: taskCompletions.id }),
-		addPoints(db, household.id, -completion.pointsAwarded, and(removedByThisUndo, enoughPoints)),
+		addPoints(db, household.id, -completion.pointsAwarded, marked),
 		db
 			.update(tasks)
 			.set({ nextDueOn: completion.previousDueOn, active: true, skippedFromOn: null, skippedAt: null })
-			.where(and(eq(tasks.id, completion.taskId), removedByThisUndo))
+			.where(and(eq(tasks.id, completion.taskId), marked)),
+		db.delete(taskCompletions).where(eq(taskCompletions.id, undoId))
 	]);
-	if (undone.length === 0) {
-		const pot = await db.query.households.findFirst({ where: eq(households.id, household.id) });
-		if (pot && pot.pointsBalance < completion.pointsAwarded)
-			throw new HTTPException(409, { message: 'Ces points sont déjà dépensés.' });
-		throw new HTTPException(409, { message: 'Seule la dernière complétion de cette tâche peut être annulée.' });
-	}
-	await refreshStreak(db, household.id);
+	return renamed.length > 0;
 }

@@ -12,6 +12,7 @@ import {
 	readStreak,
 	readTask,
 	redeem,
+	setActive,
 	undo,
 	wait
 } from '../../../test/tasks.ts';
@@ -190,6 +191,48 @@ describe('undoing a completion', () => {
 
 		expect(await readPot()).toBe(0);
 		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(0);
+	});
+	it('removes the points of a weekly task ticked before its day', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { recurrence: { type: 'weekly_days', days: [3] }, startOn: '2026-03-11' });
+		const { completionId } = await (await complete(alex.client, id)).json();
+
+		const undone = await undo(alex.client, completionId);
+
+		expect([undone.status, await readPot()]).toEqual([200, 0]);
+	});
+
+	it('removes the points of a one-off task reactivated before the undo', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { recurrence: { type: 'once' } });
+		const { completionId } = await (await complete(alex.client, id)).json();
+		await setActive(alex.client, id, true);
+
+		const undone = await undo(alex.client, completionId);
+
+		expect([undone.status, await readPot()]).toEqual([200, 0]);
+	});
+
+	it('removes the points once when a task ticked early is undone twice at the same moment', async () => {
+		const { alex, sam, readPot } = await openHousehold();
+		const id = await addTask(alex.client, { recurrence: { type: 'weekly_days', days: [3] }, startOn: '2026-03-11' });
+		const { completionId } = await (await complete(alex.client, id)).json();
+
+		await Promise.all([undo(alex.client, completionId), undo(sam.client, completionId)]);
+
+		expect(await readPot()).toBe(0);
+		expect(await db.$count(taskCompletions, eq(taskCompletions.taskId, id))).toBe(0);
+	});
+	it('takes the latest of two completions made in the same millisecond', async () => {
+		const { alex, readPot } = await openHousehold();
+		const id = await addTask(alex.client);
+		const first = await (await complete(alex.client, id)).json();
+		const second = await (await complete(alex.client, id, first.completionId)).json();
+
+		expect((await undo(alex.client, first.completionId)).status).toBe(409);
+		expect((await undo(alex.client, second.completionId)).status).toBe(200);
+
+		expect(await readPot()).toBe(10);
 	});
 });
 
