@@ -1,0 +1,25 @@
+{
+	// Local-only Worker for the end-to-end tests: the built app and API on a throwaway D1.
+	"name": "homequest-e2e",
+	"main": "../api/.cloudflare/output/v1/workers/default/bundle/index.js",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"directory": "../api/.cloudflare/output/v1/workers/default/assets",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*", "/join/*"]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "homequest-db",
+			"database_id": "00000000-0000-0000-0000-00000000e2e0",
+			"migrations_dir": "../api/migrations"
+		}
+	],
+	"vars": {
+		"BETTER_AUTH_URL": "http://localhost:8793",
+		"BETTER_AUTH_SECRET": "e2e-only-better-auth-secret"
+	}
+}
