@@ -58,7 +58,7 @@ async function readRewards(db: Db, householdId: string) {
 
 export async function readPotView(db: Db, household: Household) {
 	const [rewardList, week] = await Promise.all([readRewards(db, household.id), readWeek(db, household)]);
-	return { rewards: rewardList, week };
+	return { rewards: rewardList, week, completedQuests: [] };
 }
 
 export async function readPinnedReward(db: Db, householdId: string) {

@@ -27,9 +27,14 @@ describe('the pot view', () => {
 
 		const view = await readPotView(alex.client);
 
-		expect(Object.keys(view).sort()).toEqual(['rewards', 'week']);
 		expect(view.rewards).toEqual([{ id: rewardId, ...pizza, pinned: false }]);
 		expect(view.week).toEqual({ done: [false, false, false, false, false, false, false], today: 1 });
+	});
+
+	it('still sends the empty list that an app opened before the surprise quests reads', async () => {
+		const { alex } = await openHousehold();
+
+		expect(await readPotView(alex.client)).toHaveProperty('completedQuests', []);
 	});
 
 	it('lights the days done this week', async () => {

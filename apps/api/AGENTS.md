@@ -121,6 +121,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 - A reward debits the pot only when it holds enough points, so the pot never goes negative.
 - Unlocking a reward soft deletes it in the same batch: it leaves the lists and the pin, and stays in the journal.
 - At most one reward is pinned.
+- `GET /api/rewards` still sends an empty `completedQuests`: an app left open since before the surprise quests crashes without it. Remove it once everyone has reloaded.
 
 ### Deleting
 
