@@ -3,9 +3,11 @@ import { addReward, checkTask, openTab } from '../support/flows.ts';
 
 const SMALL_PHONE = { width: 360, height: 740 };
 
-test.use({ viewport: SMALL_PHONE, launchOptions: { args: ['--blink-settings=defaultFontSize=22'] } });
+const hiddenWidth = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
 
-test('no screen is wider than the phone when its text is set larger', async ({ page, household: _household }) => {
+test.use({ viewport: SMALL_PHONE, launchOptions: { args: ['--blink-settings=defaultFontSize=28'] } });
+
+test('no screen is wider than the phone when its text is set much larger', async ({ page, household: _household }) => {
 	for (const [title, room] of [
 		['Lessive', 'Linge'],
 		['Vaisselle', 'Cuisine']
@@ -34,6 +36,6 @@ test('no screen is wider than the phone when its text is set larger', async ({ p
 	]) {
 		await page.goto(path);
 		await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
-		await expect(page.locator('html'), path).toHaveJSProperty('scrollWidth', SMALL_PHONE.width);
+		await expect.poll(() => page.evaluate(hiddenWidth), path).toBe(0);
 	}
 });
