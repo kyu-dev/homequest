@@ -24,6 +24,6 @@
 		max-width: 480px;
 		min-height: 100dvh;
 		margin: 0 auto;
-		padding: 16px;
+		padding: calc(env(safe-area-inset-top) + 16px) 16px 16px;
 	}
 </style>
