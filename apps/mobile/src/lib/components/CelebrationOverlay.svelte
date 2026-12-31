@@ -18,15 +18,12 @@
 	} = $props();
 </script>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && onclose()} />
-
 {#if win}
 	{const earned = $derived(win)}
-	<div
-		class="celebration"
-		role="dialog"
-		aria-modal="true"
+	<dialog
 		aria-label={earned.title}
+		{onclose}
+		{@attach (dialog) => dialog.showModal()}
 		transition:fade={{ duration: 180 }}
 	>
 		<Celebration
@@ -42,15 +39,18 @@
 				{earned.kind === 'reward' ? 'On en profite' : 'Quête réussie'}
 			</Button>
 		</Celebration>
-	</div>
+	</dialog>
 {/if}
 
 <style>
-	.celebration {
-		position: fixed;
-		z-index: 50;
-		inset: 0;
+	dialog {
 		display: flex;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		padding: 0;
+		border: 0;
 		overflow-y: auto;
 	}
 </style>

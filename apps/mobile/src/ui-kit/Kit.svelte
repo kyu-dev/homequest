@@ -5,6 +5,7 @@
 	import { EFFORT_LEVELS, TASK_ICONS, type EffortLevel } from '@homequest/domain';
 	import MainNav from '#lib/ui/MainNav.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Check from '#lib/ui/Check.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
 	import DayPicker from '#lib/ui/DayPicker.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -43,7 +44,6 @@
 	let interval = $state(3);
 	let days = $state([1, 4]);
 	let reminders = $state(true);
-	let tab = $state('today');
 	let icon = $state<ItemIconName>('broom');
 	let avatar = $state<MascotName>('piou');
 	let sheetOpen = $state(false);
@@ -143,7 +143,11 @@
 
 {#snippet cards()}
 	{#each tasks as task (task.title)}
-		<TaskCard {...task} onchange={(done) => (task.done = done)} />
+		<TaskCard {...task}>
+			{#snippet control()}
+				<Check checked={task.done} label={task.title} onchange={(done) => (task.done = done)} />
+			{/snippet}
+		</TaskCard>
 	{/each}
 {/snippet}
 
@@ -166,9 +170,11 @@
 	<QuestCard title="À nous deux" object="heart" goal="" done={2} target={2} bonus={15} timeLeft="" won />
 {/snippet}
 
+{#snippet unlock()}<Button variant="spark" size="s" block>Débloquer pour 200</Button>{/snippet}
+
 {#snippet rewards()}
-	<RewardCard title="Soirée pizza" object="pizza" cost={200} balance={235} />
-	<RewardCard title="Week-end surprise" object="suitcase" cost={600} balance={235} pinned />
+	<RewardCard title="Soirée pizza" object="pizza" cost={200} balance={235} action={unlock} />
+	<RewardCard title="Week-end surprise" object="suitcase" cost={600} balance={235} pinned action={unlock} />
 {/snippet}
 
 {#snippet streak()}
@@ -190,8 +196,8 @@
 	<Notice tone="good">Profil mis à jour.</Notice>
 	<Notice>Foyer ou mot de passe incorrect.</Notice>
 	<div><Button variant="secondary" onclick={() => (sheetOpen = true)}>Ouvrir une confirmation</Button></div>
-	<Toast mascot={name} action="Annuler">Vaisselle, +10</Toast>
-	<div class="nav"><MainNav items={navigation} current={tab} onselect={(id) => (tab = id)} /></div>
+	<Toast mascot={name} onundo={() => {}}>Vaisselle, +10</Toast>
+	<div class="nav"><MainNav items={navigation} current="today" /></div>
 {/snippet}
 
 <div class="kit">

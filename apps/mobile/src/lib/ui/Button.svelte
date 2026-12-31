@@ -62,7 +62,7 @@
 		justify-content: center;
 		min-height: 50px;
 		margin: 0 0 var(--edge);
-		padding: 0 24px;
+		padding: 8px 24px;
 		border: 0;
 		border-radius: var(--radius-m);
 		background: var(--face);
@@ -70,10 +70,10 @@
 			inset 0 2px 0 var(--gloss),
 			0 var(--edge) 0 var(--side);
 		color: var(--label);
-		font: 800 1.0625rem/1 var(--type-display);
+		font: 800 1.0625rem/1.15 var(--type-display);
 		letter-spacing: 0.005em;
+		text-align: center;
 		text-decoration: none;
-		white-space: nowrap;
 		cursor: pointer;
 		user-select: none;
 		-webkit-tap-highlight-color: transparent;
@@ -91,14 +91,14 @@
 
 	.s {
 		min-height: 40px;
-		padding: 0 16px;
+		padding: 6px 16px;
 		border-radius: 14px;
 		font-size: 0.9375rem;
 	}
 
 	.l {
 		min-height: 58px;
-		padding: 0 30px;
+		padding: 8px 30px;
 		border-radius: 20px;
 		font-size: 1.1875rem;
 	}

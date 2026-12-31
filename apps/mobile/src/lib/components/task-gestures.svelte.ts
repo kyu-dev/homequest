@@ -1,12 +1,15 @@
 import { refreshAll } from '$app/navigation';
 import { formatDueLabel } from '@homequest/domain';
-import { createAction } from '#lib/api/action.svelte.ts';
+import { SvelteMap } from 'svelte/reactivity';
+import { attempt } from '#lib/api/action.svelte.ts';
 import { api, send } from '#lib/api/client.ts';
 import { tapFeedback } from '#lib/native/haptics.ts';
 import type { Celebration } from './celebration.svelte.ts';
-import type { Cheer } from './cheer.svelte.ts';
+import type { Timed } from './timed.svelte.ts';
 import type { PlannedTask } from './today.ts';
-import type { UndoToast } from './undo-toast.svelte.ts';
+
+export type Message = { text: string; undo?: () => void };
+export type Saving = 'tick' | 'skip';
 
 export function createTaskGestures({
 	today,
@@ -15,16 +18,26 @@ export function createTaskGestures({
 	celebration
 }: {
 	today: () => string;
-	toast: UndoToast;
-	cheer: Cheer;
+	toast: Timed<Message>;
+	cheer: Timed<true>;
 	celebration: Celebration;
 }) {
-	let pendingId = $state<string | null>(null);
+	const savingById = new SvelteMap<string, Saving>();
 
-	const complete = createAction(async (task: PlannedTask) => {
-		pendingId = task.id;
-		void tapFeedback();
-		try {
+	async function tryOrTell(job: () => Promise<void>) {
+		const failure = await attempt(job);
+		if (failure) toast.show({ text: failure });
+	}
+
+	async function save(id: string, saving: Saving, job: () => Promise<void>) {
+		savingById.set(id, saving);
+		await tryOrTell(job);
+		savingById.delete(id);
+	}
+
+	const complete = (task: PlannedTask) =>
+		save(task.id, 'tick', async () => {
+			void tapFeedback();
 			const { credited, completionId, title, points, wonQuest } = await send(
 				api.tasks[':id'].complete.$post({
 					param: { id: task.id },
@@ -33,30 +46,22 @@ export function createTaskGestures({
 			);
 			await refreshAll();
 			if (credited) {
-				cheer.start();
-				toast.show({ text: `${title}, +${points}`, undo: () => undo.run(completionId) });
+				cheer.show(true);
+				toast.show({ text: `${title}, +${points}`, undo: () => undo(completionId) });
 			}
 			if (wonQuest) celebration.start({ kind: 'quest', ...wonQuest });
-		} finally {
-			pendingId = null;
-		}
-	});
+		});
 
-	const undo = createAction(async (completionId: string) => {
-		pendingId = completionId;
-		toast.dismiss();
-		cheer.stop();
-		try {
+	const undo = (completionId: string) =>
+		save(completionId, 'tick', async () => {
+			toast.clear();
+			cheer.clear();
 			await send(api.tasks.completions[':id'].$delete({ param: { id: completionId } }));
 			await refreshAll();
-		} finally {
-			pendingId = null;
-		}
-	});
+		});
 
-	const skip = createAction(async (task: PlannedTask) => {
-		pendingId = task.id;
-		try {
+	const skip = (task: PlannedTask) =>
+		save(task.id, 'skip', async () => {
 			const { skipped, nextDueOn } = await send(
 				api.tasks[':id'].skip.$post({
 					param: { id: task.id },
@@ -67,42 +72,27 @@ export function createTaskGestures({
 			if (skipped)
 				toast.show({
 					text: `« ${task.title} » sautée, ${formatDueLabel(nextDueOn, today()).toLowerCase()}`,
-					undo: () => unskip.run(task.id)
+					undo: () => unskip(task.id)
 				});
-		} finally {
-			pendingId = null;
-		}
-	});
-
-	const unskip = createAction(async (id: string) => {
-		toast.dismiss();
-		await send(api.tasks[':id'].skip.$delete({ param: { id } }));
-		await refreshAll();
-	});
-
-	const toggleShared = createAction(async (task: PlannedTask) => {
-		const shared = !task.shared;
-		await send(api.tasks[':id'].shared.$put({ param: { id: task.id }, json: { shared } }));
-		await refreshAll();
-		toast.show({
-			text: shared ? `« ${task.title} » est maintenant à deux` : `« ${task.title} » n’est plus à deux`,
-			undo: () => toggleShared.run({ ...task, shared })
 		});
-	});
 
-	const failure = $derived(complete.error ?? undo.error ?? skip.error ?? unskip.error ?? toggleShared.error);
+	const unskip = (id: string) =>
+		tryOrTell(async () => {
+			toast.clear();
+			await send(api.tasks[':id'].skip.$delete({ param: { id } }));
+			await refreshAll();
+		});
 
-	return {
-		get pendingId() {
-			return pendingId;
-		},
-		get failure() {
-			return failure;
-		},
-		complete,
-		undo,
-		skip,
-		unskip,
-		toggleShared
-	};
+	const toggleShared = (task: PlannedTask) =>
+		tryOrTell(async () => {
+			const shared = !task.shared;
+			await send(api.tasks[':id'].shared.$put({ param: { id: task.id }, json: { shared } }));
+			await refreshAll();
+			toast.show({
+				text: shared ? `« ${task.title} » est maintenant à deux` : `« ${task.title} » n’est plus à deux`,
+				undo: () => toggleShared({ ...task, shared })
+			});
+		});
+
+	return { saving: (id: string) => savingById.get(id), complete, undo, skip, toggleShared };
 }

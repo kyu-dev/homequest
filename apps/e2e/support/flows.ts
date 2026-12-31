@@ -33,6 +33,14 @@ export async function addTask(page: Page, title: string): Promise<void> {
 	await expect(page.getByRole('heading', { name: 'Tâches', exact: true })).toBeVisible();
 }
 
+export async function addReward(page: Page, title: string, cost: number): Promise<void> {
+	await page.goto('/rewards/new');
+	await page.getByLabel('Quoi ?').fill(title);
+	await page.getByLabel('Combien de points ?').fill(String(cost));
+	await page.getByRole('button', { name: 'Ajouter la récompense' }).click();
+	await expect(page.getByRole('link', { name: title })).toBeVisible();
+}
+
 export async function checkTask(page: Page, title: string): Promise<void> {
 	await page.getByRole('checkbox', { name: `Marquer « ${title} » comme faite` }).click();
 }

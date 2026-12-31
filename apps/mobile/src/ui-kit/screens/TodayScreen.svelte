@@ -7,6 +7,7 @@
 	import MainNav from '#lib/ui/MainNav.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Progress from '#lib/ui/Progress.svelte';
+	import Check from '#lib/ui/Check.svelte';
 	import TaskCard from '#lib/ui/TaskCard.svelte';
 	import Toast from '#lib/ui/Toast.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
@@ -60,16 +61,18 @@
 <div class="list">
 	<h2>{remaining === 0 ? 'Tout est fait' : `Encore ${remaining} aujourd’hui`}</h2>
 	{#each tasks as task (task.title)}
-		<TaskCard {...task} onchange={(done) => toggle(task, done)} />
+		<TaskCard {...task}>
+			{#snippet control()}
+				<Check checked={task.done} label={task.title} onchange={(done) => toggle(task, done)} />
+			{/snippet}
+		</TaskCard>
 	{/each}
 </div>
 
 {#if last}
 	{const task = $derived(last)}
 	<div class="toast" transition:fly={{ y: 30, duration: 260 }}>
-		<Toast mascot={mascot.name} action="Annuler" onaction={() => toggle(task, false)}>
-			{task.title}, +{task.points}
-		</Toast>
+		<Toast mascot={mascot.name} onundo={() => toggle(task, false)}>{task.title}, +{task.points}</Toast>
 	</div>
 {/if}
 

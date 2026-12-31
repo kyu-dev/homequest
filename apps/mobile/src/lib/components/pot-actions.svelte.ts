@@ -1,32 +1,34 @@
 import { refreshAll } from '$app/navigation';
-import { createAction } from '#lib/api/action.svelte.ts';
+import { attempt } from '#lib/api/action.svelte.ts';
 import { api, send } from '#lib/api/client.ts';
 import type { Celebration } from './celebration.svelte.ts';
 
 export function createPotActions(celebration: Celebration) {
-	let pendingId = $state<string | null>(null);
+	let redeemingId = $state<string | null>(null);
+	let failure = $state<string | null>(null);
 
-	const redeem = createAction(async ({ id }: { id: string }) => {
-		pendingId = id;
-		try {
+	async function redeem({ id }: { id: string }) {
+		redeemingId = id;
+		failure = null;
+		failure = await attempt(async () => {
 			const { debited, ...reward } = await send(api.rewards[':id'].redeem.$post({ param: { id } }));
 			await refreshAll();
 			if (debited) celebration.start({ kind: 'reward', ...reward });
-		} finally {
-			pendingId = null;
-		}
-	});
+		});
+		redeemingId = null;
+	}
 
-	const togglePin = createAction(async (reward: { id: string; pinned: boolean }) => {
-		await send(api.rewards[':id'].pin.$put({ param: { id: reward.id }, json: { pinned: !reward.pinned } }));
-		await refreshAll();
-	});
-
-	const failure = $derived(redeem.error ?? togglePin.error);
+	async function togglePin({ id, pinned }: { id: string; pinned: boolean }) {
+		failure = null;
+		failure = await attempt(async () => {
+			await send(api.rewards[':id'].pin.$put({ param: { id }, json: { pinned: !pinned } }));
+			await refreshAll();
+		});
+	}
 
 	return {
-		get pendingId() {
-			return pendingId;
+		get redeemingId() {
+			return redeemingId;
 		},
 		get failure() {
 			return failure;

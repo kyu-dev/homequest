@@ -3,13 +3,14 @@
 	import Check from '#lib/ui/Check.svelte';
 	import SwipeRow from '#lib/ui/SwipeRow.svelte';
 	import TaskCard from '#lib/ui/TaskCard.svelte';
+	import type { Saving } from './task-gestures.svelte.ts';
 	import type { PlannedTask } from './today.ts';
 
 	let {
 		task,
 		detail,
 		today,
-		pending = false,
+		saving,
 		oncomplete,
 		onskip,
 		ontoggleshared,
@@ -18,7 +19,7 @@
 		task: PlannedTask;
 		detail: string;
 		today: string;
-		pending?: boolean;
+		saving: Saving | undefined;
 		oncomplete: (task: PlannedTask) => void;
 		onskip: (task: PlannedTask) => void;
 		ontoggleshared: (task: PlannedTask) => void;
@@ -30,7 +31,7 @@
 </script>
 
 <SwipeRow
-	disabled={pending}
+	disabled={saving !== undefined}
 	leading={skippable ? { label: 'Sauter', glyph: 'moon', tone: 'calm' } : undefined}
 	trailing={{ label: task.shared ? 'Plus à deux' : 'À deux', glyph: 'couple', tone: 'sunny' }}
 	onleading={() => onskip(task)}
@@ -44,13 +45,13 @@
 		object={task.icon}
 		points={task.points}
 		inQuest={task.inQuest}
-		done={pending}
+		done={saving === 'tick'}
 		onopen={() => onmenu(task)}
 	>
 		{#snippet control()}
 			<Check
-				checked={pending}
-				disabled={pending}
+				checked={saving === 'tick'}
+				disabled={saving !== undefined}
 				label="Marquer « {task.title} » comme faite"
 				onchange={() => oncomplete(task)}
 			/>

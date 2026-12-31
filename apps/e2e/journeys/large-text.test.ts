@@ -1,6 +1,9 @@
-import { expect, PHONE_VIEWPORT, test } from '../fixtures.ts';
+import { expect, test } from '../fixtures.ts';
+import { addReward, checkTask, openTab } from '../support/flows.ts';
 
-test.use({ launchOptions: { args: ['--blink-settings=defaultFontSize=20'] } });
+const SMALL_PHONE = { width: 360, height: 740 };
+
+test.use({ viewport: SMALL_PHONE, launchOptions: { args: ['--blink-settings=defaultFontSize=22'] } });
 
 test('no screen is wider than the phone when its text is set larger', async ({ page, household: _household }) => {
 	for (const [title, room] of [
@@ -14,6 +17,11 @@ test('no screen is wider than the phone when its text is set larger', async ({ p
 		await expect(page.getByRole('link', { name: title })).toBeVisible();
 	}
 
+	await openTab(page, 'Accueil');
+	await checkTask(page, 'Lessive');
+	await addReward(page, 'Soirée pizza', 10);
+	await addReward(page, 'Week-end surprise', 600);
+
 	for (const path of [
 		'/',
 		'/tasks',
@@ -26,6 +34,6 @@ test('no screen is wider than the phone when its text is set larger', async ({ p
 	]) {
 		await page.goto(path);
 		await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
-		await expect(page.locator('html'), path).toHaveJSProperty('scrollWidth', PHONE_VIEWPORT.width);
+		await expect(page.locator('html'), path).toHaveJSProperty('scrollWidth', SMALL_PHONE.width);
 	}
 });

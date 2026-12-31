@@ -3,18 +3,14 @@
 	import type { MascotName } from '../brand/mascots/types.ts';
 	import Avatar from './Avatar.svelte';
 
-	let {
-		mascot,
-		action,
-		onaction,
-		children
-	}: { mascot: MascotName; action?: string; onaction?: () => void; children: Snippet } = $props();
+	let { mascot, onundo, children }: { mascot: MascotName; onundo?: (() => void) | undefined; children: Snippet } =
+		$props();
 </script>
 
 <div class="toast" role="status">
 	<Avatar name={mascot} size={38} />
 	<p>{@render children()}</p>
-	{#if action}<button type="button" onclick={onaction}>{action}</button>{/if}
+	{#if onundo}<button type="button" onclick={onundo}>Annuler</button>{/if}
 </div>
 
 <style>

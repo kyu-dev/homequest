@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/ui/Button.svelte';
 	import MainNav from '#lib/ui/MainNav.svelte';
 	import RewardCard from '#lib/ui/RewardCard.svelte';
 	import StreakWeek from '#lib/ui/StreakWeek.svelte';
@@ -6,13 +7,15 @@
 	import { members, navigation } from './sample.ts';
 </script>
 
+{#snippet unlock()}<Button variant="spark" size="s" block>Débloquer pour 200</Button>{/snippet}
+
 <div class="page">
 	<TopBar {members} streak={12} points={235} />
 	<StreakWeek count={12} done={[true, true, true, true, false, false, false]} today={4} />
 	<section>
 		<h2>Récompenses</h2>
-		<RewardCard title="Soirée pizza" object="pizza" cost={200} balance={235} />
-		<RewardCard title="Week-end surprise" object="suitcase" cost={600} balance={235} pinned />
+		<RewardCard title="Soirée pizza" object="pizza" cost={200} balance={235} action={unlock} />
+		<RewardCard title="Week-end surprise" object="suitcase" cost={600} balance={235} pinned action={unlock} />
 	</section>
 </div>
 

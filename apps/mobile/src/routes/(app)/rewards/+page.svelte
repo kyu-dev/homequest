@@ -35,7 +35,7 @@
 			{#if pot.failure}<Notice>{pot.failure}</Notice>{/if}
 
 			<section class="stack">
-				<header class="flex items-center justify-between gap-3">
+				<header class="flex flex-wrap items-center justify-between gap-3">
 					<h2 class="section-title">Récompenses</h2>
 					{#if data.rewards.length > 0}
 						<Button href="/rewards/new" size="s" variant="secondary" glyph="plus">Récompense</Button>
@@ -45,10 +45,9 @@
 					<PotReward
 						{reward}
 						{balance}
-						redeeming={pot.pendingId === reward.id}
-						pinning={pot.togglePin.pending}
-						onredeem={pot.redeem.run}
-						onpin={pot.togglePin.run}
+						redeeming={pot.redeemingId === reward.id}
+						onredeem={pot.redeem}
+						onpin={pot.togglePin}
 					/>
 				{:else}
 					<EmptyState

@@ -9,29 +9,27 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import { createCelebration } from '#lib/components/celebration.svelte.ts';
 	import CelebrationOverlay from '#lib/components/CelebrationOverlay.svelte';
-	import { createCheer } from '#lib/components/cheer.svelte.ts';
 	import CompletedTaskRow from '#lib/components/CompletedTaskRow.svelte';
 	import PlannedTaskRow from '#lib/components/PlannedTaskRow.svelte';
 	import SurpriseQuest from '#lib/components/SurpriseQuest.svelte';
 	import TaskActionsSheet from '#lib/components/TaskActionsSheet.svelte';
-	import { createTaskGestures } from '#lib/components/task-gestures.svelte.ts';
+	import { createTaskGestures, type Message } from '#lib/components/task-gestures.svelte.ts';
+	import { createTimed } from '#lib/components/timed.svelte.ts';
 	import { mascotMood, todayHeadline, type PlannedTask } from '#lib/components/today.ts';
-	import { createUndoToast } from '#lib/components/undo-toast.svelte.ts';
 	import UndoToast from '#lib/components/UndoToast.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LinkCard from '#lib/ui/LinkCard.svelte';
-	import Notice from '#lib/ui/Notice.svelte';
 	import Progress from '#lib/ui/Progress.svelte';
 	import RewardCard from '#lib/ui/RewardCard.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const toast = createUndoToast();
-	const cheer = createCheer();
+	const toast = createTimed<Message>(6000);
+	const cheer = createTimed<true>(2600);
 	const celebration = createCelebration();
 	const gestures = createTaskGestures({ today: () => data.today, toast, cheer, celebration });
 
@@ -45,7 +43,12 @@
 	const plannedCount = $derived(doneCount + todo.length);
 	const nothingPlanned = $derived(plannedCount + data.soon.length === 0);
 	const mood = $derived(
-		mascotMood({ cheering: cheer.active, overdueCount: data.overdue.length, todoCount: todo.length, doneCount })
+		mascotMood({
+			cheering: cheer.current !== null,
+			overdueCount: data.overdue.length,
+			todoCount: todo.length,
+			doneCount
+		})
 	);
 	const headline = $derived(todayHeadline({ todoCount: todo.length, doneCount }));
 
@@ -81,8 +84,6 @@
 
 <div class="lists columns">
 	<div class="column">
-		{#if gestures.failure}<Notice>{gestures.failure}</Notice>{/if}
-
 		{#each missing as member (member.id)}
 			<LinkCard href="/members/{member.id}" title="Invite {member.name}" detail="Envoie-lui son lien">
 				{#snippet lead()}<Avatar name={member.mascot} size={50} />{/snippet}
@@ -109,10 +110,10 @@
 							{task}
 							detail={task.recurrenceLabel}
 							today={data.today}
-							pending={gestures.pendingId === task.id}
-							oncomplete={gestures.complete.run}
-							onskip={gestures.skip.run}
-							ontoggleshared={gestures.toggleShared.run}
+							saving={gestures.saving(task.id)}
+							oncomplete={gestures.complete}
+							onskip={gestures.skip}
+							ontoggleshared={gestures.toggleShared}
 							onmenu={openMenu}
 						/>
 					</div>
@@ -143,8 +144,8 @@
 						<CompletedTaskRow
 							{completion}
 							timezone={data.household.timezone}
-							pending={gestures.pendingId === completion.id}
-							onundo={gestures.undo.run}
+							pending={gestures.saving(completion.id) !== undefined}
+							onundo={gestures.undo}
 						/>
 					</div>
 				{/each}
@@ -160,10 +161,10 @@
 							{task}
 							detail={formatDueLabel(task.nextDueOn, data.today)}
 							today={data.today}
-							pending={gestures.pendingId === task.id}
-							oncomplete={gestures.complete.run}
-							onskip={gestures.skip.run}
-							ontoggleshared={gestures.toggleShared.run}
+							saving={gestures.saving(task.id)}
+							oncomplete={gestures.complete}
+							onskip={gestures.skip}
+							ontoggleshared={gestures.toggleShared}
 							onmenu={openMenu}
 						/>
 					</div>
@@ -188,8 +189,8 @@
 		today={data.today}
 		mascot={data.mascot}
 		bind:open={menuOpen}
-		onskip={gestures.skip.run}
-		ontoggleshared={gestures.toggleShared.run}
+		onskip={gestures.skip}
+		ontoggleshared={gestures.toggleShared}
 	/>
 {/if}
 

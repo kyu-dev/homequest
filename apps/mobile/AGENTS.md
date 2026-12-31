@@ -17,7 +17,7 @@ Run them from the root.
 
 - `brand/`: visual identity (tokens, mascots, icons). Imports only the domain.
 - `ui/`: UI kit, props in and events out. Imports `brand/` and pure types, never `api/`, `native/` or `components/`.
-- `components/`: app blocks built with `ui/`, and the state of a screen: `task-gestures.svelte.ts` (home) and `pot-actions.svelte.ts` (pot) hold the server actions, `undo-toast.svelte.ts` and `cheer.svelte.ts` the timed feedback, `today.ts` the wording of the day. A `+page.svelte` only assembles them.
+- `components/` holds screen state and app blocks built with `ui/`. `task-gestures.svelte.ts` (home) and `pot-actions.svelte.ts` (pot) handle server actions. The home page uses `createTimed` from `timed.svelte.ts` for the toast and mascot cheer, each with its own timer. `today.ts` provides the wording of the day. A `+page.svelte` only assembles them.
 - `api/`: typed client, session (cookie on the web, bearer on native), account flows (sign-up, sign-in, sign-out, household, invites), `createAction`. The only place that knows the Worker, and only through the `AppType` type.
 - `native/`: thin facade over Capacitor. The only place that imports Capacitor and its plugins; it knows nothing about the API or the screens. `storage.ts` is the secure-storage facade, native-only (the web authenticates with cookies, so it persists nothing).
 
@@ -51,11 +51,12 @@ Run them from the root.
 
 - Task rows on the home screen are `ui/SwipeRow`: swipe right = skip the occurrence (calm `hero-soft` panel, moon glyph, toast with "Annuler" that restores it), swipe left = toggle "à deux" (sunny panel, toast with "Annuler"), tap on the check = tick, tap on the rest of the row = open the actions sheet. A skip is never styled like a deletion. Rows that cannot be skipped (one-off or not yet due) have no right panel.
 - Pointer events only, no dependency. `touch-action: pan-y` leaves vertical scrolling to the browser, and `ui/swipe.ts` (`decideAxis`, `pull`, `settle`) only locks a clearly horizontal move, so a scroll never swipes. `ui/swipe-gesture.svelte.ts` follows one press from start to end: swipe, long press, and the click to swallow right after either.
+- A failed action tells it in the toast, always on screen, never in a notice at the top of the list. While a row is saved it is disabled, and only a tick shows as ticked.
 - Nothing is swipe-only: the sheet (skip, share, open the task) is the main path and the swipes are shortcuts. The row is a real button for keyboards and assistive tech, and a long press or right click opens the same sheet.
 
 ## Surprise quests
 
-- The home shows the open quest above the tasks (`SurpriseQuest`): goal, bonus, progress and time left, then "Quête réussie" until its end. Tasks that count carry a "Quête" pill.
+- The home shows the open quest above the tasks (`SurpriseQuest`): goal, bonus, progress and time left, then "Quête réussie" until its end. Tasks that count carry a trophy on their drawing.
 - Quests advance only by ticking tasks. Winning opens the `CelebrationOverlay`, also used for rewards.
 - "Quêtes surprises" in Foyer sets how many come each week. Planned quests are never sent to the app.
 

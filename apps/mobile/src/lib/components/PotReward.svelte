@@ -16,14 +16,12 @@
 		reward,
 		balance,
 		redeeming = false,
-		pinning = false,
 		onredeem,
 		onpin
 	}: {
 		reward: Reward;
 		balance: number;
 		redeeming?: boolean;
-		pinning?: boolean;
 		onredeem: (reward: { id: string }) => void;
 		onpin: (reward: { id: string; pinned: boolean }) => void;
 	} = $props();
@@ -42,7 +40,6 @@
 			tone="quiet"
 			glyph="pin"
 			pressed={reward.pinned}
-			disabled={pinning}
 			label="Épingler « {reward.title} » comme objectif"
 			onclick={() => onpin(reward)}
 		/>

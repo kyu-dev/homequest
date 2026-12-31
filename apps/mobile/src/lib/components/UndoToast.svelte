@@ -2,15 +2,15 @@
 	import { fly } from 'svelte/transition';
 	import type { MascotName } from '#lib/brand/mascots/types.ts';
 	import Toast from '#lib/ui/Toast.svelte';
-	import type { Undoable } from './undo-toast.svelte.ts';
+	import type { Message } from './task-gestures.svelte.ts';
 
-	let { toast, mascot }: { toast: Undoable | null; mascot: MascotName } = $props();
+	let { toast, mascot }: { toast: Message | null; mascot: MascotName } = $props();
 </script>
 
 {#if toast}
 	{const current = $derived(toast)}
 	<div class="toast" transition:fly={{ y: 30, duration: 260 }}>
-		<Toast {mascot} action="Annuler" onaction={current.undo}>{current.text}</Toast>
+		<Toast {mascot} onundo={current.undo}>{current.text}</Toast>
 	</div>
 {/if}
 

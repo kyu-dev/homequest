@@ -6,10 +6,10 @@ export const members: { name: string; avatar: MascotName }[] = [
 	{ name: 'Sam', avatar: 'bzou' }
 ];
 
-export const navigation: { id: string; label: string; glyph: GlyphName }[] = [
-	{ id: 'today', label: 'Accueil', glyph: 'home' },
-	{ id: 'tasks', label: 'Tâches', glyph: 'tasks' },
-	{ id: 'rewards', label: 'Cagnotte', glyph: 'gift' },
-	{ id: 'history', label: 'Journal', glyph: 'history' },
-	{ id: 'members', label: 'Foyer', glyph: 'couple' }
+export const navigation: { id: string; label: string; glyph: GlyphName; href: string }[] = [
+	{ id: 'today', label: 'Accueil', glyph: 'home', href: '#' },
+	{ id: 'tasks', label: 'Tâches', glyph: 'tasks', href: '#' },
+	{ id: 'rewards', label: 'Cagnotte', glyph: 'gift', href: '#' },
+	{ id: 'history', label: 'Journal', glyph: 'history', href: '#' },
+	{ id: 'members', label: 'Foyer', glyph: 'couple', href: '#' }
 ];
