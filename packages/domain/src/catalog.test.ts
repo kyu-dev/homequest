@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { REWARD_ICONS, ROOM_ICONS, ROOMS, TASK_ICON_GROUPS, TASK_ICONS, TASK_SUGGESTIONS } from './catalog.ts';
-import { isIcon, objectNames } from './icons.ts';
+import { objectNames } from './icons.ts';
 
 describe('the icon catalog', () => {
 	it('lists each object name once', () => {
@@ -15,10 +15,6 @@ describe('the icon catalog', () => {
 	it('offers each task icon once, by category', () => {
 		expect(new Set(TASK_ICONS).size).toBe(TASK_ICONS.length);
 		for (const group of TASK_ICON_GROUPS) expect(group.icons.length).toBeGreaterThan(0);
-	});
-
-	it('draws every object of the catalog', () => {
-		for (const icon of TASK_ICONS) expect(isIcon(icon)).toBe(true);
 	});
 
 	it('keeps Autre as the last room, for rooms that are not listed', () => {

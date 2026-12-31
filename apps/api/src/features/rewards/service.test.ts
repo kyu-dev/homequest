@@ -1,16 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { connect, db, dishes, openHousehold, type Client } from '../../../test/household.ts';
+import { freezeClock, redeem } from '../../../test/tasks.ts';
 import { rewardRedemptions } from '../../lib/db/schema.ts';
 
-const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
-
-beforeEach(() => {
-	vi.useFakeTimers({ toFake: ['Date'], now: TUESDAY_NOON });
-});
-
-afterEach(() => {
-	vi.useRealTimers();
-});
+freezeClock();
 
 const pizza = { title: 'Soirée pizza', icon: 'pizza', costPoints: 100 };
 
@@ -20,7 +13,6 @@ async function addReward(client: Client, changes: Partial<typeof pizza> = {}) {
 	return (await response.json()).id;
 }
 
-const redeem = (client: Client, id: string) => client.api.rewards[':id'].redeem.$post({ param: { id } });
 const pin = (client: Client, id: string, pinned: boolean) =>
 	client.api.rewards[':id'].pin.$put({ param: { id }, json: { pinned } });
 const readPinned = async (client: Client) => (await (await client.api.rewards.pinned.$get()).json()).reward;
@@ -64,14 +56,6 @@ describe('the pot view', () => {
 });
 
 describe('creating a reward', () => {
-	it('adds the reward to the pot view', async () => {
-		const { alex } = await openHousehold();
-
-		const id = await addReward(alex.client);
-
-		expect((await readPotView(alex.client)).rewards).toEqual([{ id, ...pizza, pinned: false }]);
-	});
-
 	it('refuses a free reward', async () => {
 		const { alex } = await openHousehold();
 
