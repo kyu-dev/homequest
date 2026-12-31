@@ -57,7 +57,7 @@ export async function expectStreak(page: Page, days: number): Promise<void> {
 	await expect(page.getByTitle('Série du foyer')).toHaveText(String(days));
 }
 
-export async function swipeTask(page: Page, title: string, direction: 'left' | 'right'): Promise<void> {
+export async function dragTask(page: Page, title: string, direction: 'left' | 'right'): Promise<void> {
 	const check = page.getByRole('checkbox', { name: `Marquer « ${title} » comme faite` });
 	const box = await check.boundingBox();
 	if (!box) throw new Error(`The task « ${title} » is not visible.`);
@@ -67,5 +67,9 @@ export async function swipeTask(page: Page, title: string, direction: 'left' | '
 	await page.mouse.move(startX, y);
 	await page.mouse.down();
 	await page.mouse.move(endX, y, { steps: 12 });
+}
+
+export async function swipeTask(page: Page, title: string, direction: 'left' | 'right'): Promise<void> {
+	await dragTask(page, title, direction);
 	await page.mouse.up();
 }

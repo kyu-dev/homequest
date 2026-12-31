@@ -81,8 +81,10 @@
 	}
 
 	.openable:has(.open:active) {
-		box-shadow: none;
-		transform: translateY(var(--edge));
+		--sink: var(--press-depth, var(--edge));
+
+		box-shadow: 0 calc(var(--edge) - var(--sink)) 0 var(--line);
+		transform: translateY(var(--sink));
 	}
 
 	.open {

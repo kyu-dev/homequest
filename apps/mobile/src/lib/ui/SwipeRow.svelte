@@ -76,13 +76,15 @@
 	}
 
 	.face.dragging {
+		--press-depth: 0px;
+
 		transition: none;
 		user-select: none;
 	}
 
 	.under {
 		position: absolute;
-		inset: 0;
+		inset: 0 0 calc(-1 * var(--edge));
 		display: flex;
 		align-items: center;
 		gap: 10px;
