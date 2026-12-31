@@ -3,7 +3,6 @@
 	import type { ItemIconName } from '../brand/icons/objects.ts';
 	import ItemIcon from '../brand/icons/ItemIcon.svelte';
 	import Glyph from '../brand/icons/Glyph.svelte';
-	import Button from './Button.svelte';
 	import Progress from './Progress.svelte';
 
 	let {
@@ -23,7 +22,7 @@
 		pinned?: boolean;
 		href?: string;
 		corner?: Snippet;
-		action?: Snippet;
+		action: Snippet;
 	} = $props();
 
 	const ready = $derived(balance >= cost);
@@ -42,13 +41,7 @@
 			<p class="pin"><Glyph name="pin" size={16} weight={2.8} tinted />Objectif commun</p>
 		{/if}
 		{#if ready}
-			<div class="raised">
-				{#if action}
-					{@render action()}
-				{:else}
-					<Button variant="spark" size="s" block>Débloquer pour {cost}</Button>
-				{/if}
-			</div>
+			<div class="raised">{@render action()}</div>
 		{:else}
 			<Progress value={balance} max={cost} tone="spark" label="Progression vers {title}" />
 			<p class="count"><b>{balance}</b> / {cost}<span>encore {cost - balance}</span></p>

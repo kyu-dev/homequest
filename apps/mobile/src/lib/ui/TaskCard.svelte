@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 	import type { ItemIconName } from '../brand/icons/objects.ts';
 	import ObjectIcon from '../brand/icons/ObjectIcon.svelte';
-	import Check from './Check.svelte';
 	import Pill from './Pill.svelte';
 	import Tile from './Tile.svelte';
 
@@ -15,8 +14,7 @@
 		inQuest = false,
 		done = false,
 		control,
-		onopen,
-		onchange
+		onopen
 	}: {
 		title: string;
 		detail: string;
@@ -25,9 +23,8 @@
 		late?: string | undefined;
 		inQuest?: boolean;
 		done?: boolean;
-		control?: Snippet;
+		control: Snippet;
 		onopen?: () => void;
-		onchange?: (done: boolean) => void;
 	} = $props();
 </script>
 
@@ -55,11 +52,7 @@
 			onclick={onopen}
 		></button>
 	{/if}
-	{#if control}
-		{@render control()}
-	{:else}
-		<Check checked={done} label="Marquer « {title} » comme faite" {onchange} />
-	{/if}
+	{@render control()}
 </article>
 
 <style>

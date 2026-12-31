@@ -5,38 +5,21 @@
 	let {
 		items,
 		current,
-		sidebar = false,
-		onselect
+		sidebar = false
 	}: {
-		items: { id: string; label: string; glyph: GlyphName; href?: string }[];
+		items: { id: string; label: string; glyph: GlyphName; href: string }[];
 		current: string;
 		sidebar?: boolean;
-		onselect?: (id: string) => void;
 	} = $props();
 </script>
-
-{#snippet content(item: { label: string; glyph: GlyphName }, active: boolean)}
-	<span><Glyph name={item.glyph} size={26} tinted={active} weight={active ? 2.8 : 2.4} /></span>
-	{item.label}
-{/snippet}
 
 <nav class={[sidebar && 'sidebar']} aria-label="Navigation principale">
 	{#each items as item (item.id)}
 		{const active = $derived(item.id === current)}
-		{#if item.href}
-			<a href={item.href} class={['item', active && 'active']} aria-current={active ? 'page' : undefined}>
-				{@render content(item, active)}
-			</a>
-		{:else}
-			<button
-				type="button"
-				class={['item', active && 'active']}
-				aria-current={active ? 'page' : undefined}
-				onclick={() => onselect?.(item.id)}
-			>
-				{@render content(item, active)}
-			</button>
-		{/if}
+		<a href={item.href} class={['item', active && 'active']} aria-current={active ? 'page' : undefined}>
+			<span><Glyph name={item.glyph} size={26} tinted={active} weight={active ? 2.8 : 2.4} /></span>
+			{item.label}
+		</a>
 	{/each}
 </nav>
 
@@ -54,13 +37,9 @@
 		justify-items: center;
 		gap: 3px;
 		min-width: 0;
-		padding: 0;
-		border: 0;
-		background: none;
 		color: var(--ink-soft);
 		font: 700 0.75rem/1.2 var(--type-display);
 		text-decoration: none;
-		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}
 
