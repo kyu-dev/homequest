@@ -15,7 +15,7 @@ export async function fetchApi(input: RequestInfo | URL, init?: RequestInit): Pr
 	return app.request(input, init, env);
 }
 
-export const TRUSTED_ORIGIN = 'https://homequest.kyufondation.workers.dev';
+export const TRUSTED_ORIGIN = 'http://localhost:8787';
 
 export const cookieOf = (response: Response) =>
 	response.headers

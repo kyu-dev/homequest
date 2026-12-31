@@ -18,7 +18,7 @@ Run them from the root.
 | `pnpm deploy:staging`               | Build and deploy staging                                                |
 | `pnpm run deploy`                   | Build and deploy production                                             |
 
-`pnpm preview` needs `.dev.vars` and trusts the production origin only, so signing up or in answers 403 there: use `pnpm dev` to try the app and `pnpm test:e2e` to check the build.
+`pnpm preview` needs `.dev.vars` and trusts the origin of `BETTER_AUTH_URL` only, so signing up or in answers 403 there: use `pnpm dev` to try the app and `pnpm test:e2e` to check the build.
 
 ## Structure
 
@@ -140,7 +140,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 - Invites are sent from Foyer for an unclaimed member: 7 days, single use, only the SHA-256 of the token stored. `GET /api/invites/:token` describes it, `POST /api/invites/:token/accept` links the signed-in account to the member (optional name + mascot). Accepting deletes the invite atomically, so concurrent requests spend it once. A member who already has an account cannot be invited.
 - Session: on the web an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS, plain HTTP-safe in dev) carried with `credentials: 'include'`; no token in `localStorage`. Sessions last one year.
 - The session token is never readable by web JavaScript: `hideSessionToken` removes every token from the JSON body of auth answers (`token`, `session.token`), keeping the `Set-Cookie` headers.
-- CSRF: Better Auth origin checks guard `/api/auth/*`, and `csrfGuard` rejects any cookie-authenticated state-changing `/api/*` request whose `Origin`/`Referer` is not a trusted origin. `trustedOrigins` lists the web origins and local dev; CORS uses `credentials: true` with explicit origins, never a wildcard.
+- CSRF: Better Auth origin checks guard `/api/auth/*`, and `csrfGuard` rejects any cookie-authenticated state-changing `/api/*` request whose `Origin`/`Referer` is not a trusted origin. `trustedOrigins` is the origin of `BETTER_AUTH_URL` plus the local dev origins, so an environment never trusts the other one. There is no CORS: the app and the API share one origin.
 - 401 means no session, 403 a signed-in account without a household.
 - Every query is scoped by `household_id`, resolved from the session's `user.id` through `members.user_id`, never from the request.
 

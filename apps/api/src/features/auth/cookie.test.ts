@@ -1,8 +1,11 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createAuth } from '../../lib/auth.ts';
+import { app } from '../../app.ts';
 import { cookieOf, fetchApi, openHousehold, ORIGIN, TRUSTED_ORIGIN } from '../../../test/household.ts';
 
+const PRODUCTION_ORIGIN = 'https://homequest.kyufondation.workers.dev';
+const STAGING_ORIGIN = 'https://homequest-staging.kyufondation.workers.dev';
 const password = 'mot-de-passe-test';
 const freshEmail = () => `web-${crypto.randomUUID()}@homequest.test`;
 
@@ -41,7 +44,7 @@ async function signUpWeb(name: string) {
 
 describe('session cookie attributes', () => {
 	it('is HttpOnly, SameSite=Lax and Secure on HTTPS', async () => {
-		const auth = createAuth({ ...env, BETTER_AUTH_URL: TRUSTED_ORIGIN });
+		const auth = createAuth({ ...env, BETTER_AUTH_URL: PRODUCTION_ORIGIN });
 		const response = await auth.api.signUpEmail({
 			body: { name: 'Alex', email: freshEmail(), password },
 			headers: new Headers(),
@@ -69,6 +72,7 @@ describe('session cookie attributes', () => {
 	});
 });
 
+// set-auth-token only comes from the bearer plugin, which is gone: these assertions guard against it coming back.
 describe('web responses never expose the session token', () => {
 	it('strips the token from sign-up headers and body, keeping the cookie', async () => {
 		const response = await call('/api/auth/sign-up/email', {
@@ -187,6 +191,26 @@ describe('CSRF on cookie-authenticated writes', () => {
 		expect(trusted.status).toBe(200);
 		const home = (await (await call('/api/household', { cookie })).json()) as { member: { name: string } };
 		expect(home.member.name).toBe('Alexis');
+	});
+
+	it.each([
+		[PRODUCTION_ORIGIN, STAGING_ORIGIN],
+		[STAGING_ORIGIN, PRODUCTION_ORIGIN]
+	])('refuses a cookie write on %s coming from %s', async (baseURL, otherOrigin) => {
+		const cookie = await webHousehold();
+		const write = (origin: string) =>
+			app.request(
+				`${baseURL}/api/household/me`,
+				{
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json', Cookie: cookie, Origin: origin },
+					body: JSON.stringify(profile)
+				},
+				{ ...env, BETTER_AUTH_URL: baseURL }
+			);
+
+		expect((await write(otherOrigin)).status).toBe(403);
+		expect((await write(baseURL)).status).not.toBe(403);
 	});
 
 	it('refuses a cookie write with neither Origin nor Referer', async () => {

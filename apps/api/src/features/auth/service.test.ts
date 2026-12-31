@@ -157,7 +157,7 @@ describe('auth failures beyond the known codes', () => {
 			'/api/auth/sign-in/email',
 			{ email: uniqueEmail('Alex'), password },
 			{
-				Origin: 'https://homequest.kyufondation.workers.dev',
+				Origin: TRUSTED_ORIGIN,
 				'Sec-Fetch-Site': 'cross-site',
 				'Sec-Fetch-Mode': 'navigate'
 			}

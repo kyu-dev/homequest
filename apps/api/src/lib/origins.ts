@@ -1,11 +1,5 @@
-const WEB_ORIGINS = [
-	'https://homequest.kyufondation.workers.dev',
-	'https://homequest-staging.kyufondation.workers.dev'
-];
 const DEV_ORIGINS = import.meta.env.DEV ? ['http://localhost:5173', 'http://localhost:8787'] : [];
 
-export const corsOrigins = [...WEB_ORIGINS, ...DEV_ORIGINS];
-
 export function trustedOrigins(baseURL: string): string[] {
-	return [...new Set([new URL(baseURL).origin, ...corsOrigins])];
+	return [...new Set([new URL(baseURL).origin, ...DEV_ORIGINS])];
 }

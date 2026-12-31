@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { authRoutes } from './features/auth/routes.ts';
 import { historyRoutes } from './features/history/routes.ts';
@@ -9,20 +8,10 @@ import { questRoutes } from './features/quests/routes.ts';
 import { rewardRoutes } from './features/rewards/routes.ts';
 import { taskRoutes } from './features/tasks/routes.ts';
 import { UNEXPECTED_ERROR } from './lib/messages.ts';
-import { corsOrigins } from './lib/origins.ts';
 import { csrfGuard, readAccess } from './middleware/access.ts';
 import type { AppEnv } from './middleware/context.ts';
 
 export const app = new Hono<AppEnv>()
-	.use(
-		'/api/*',
-		cors({
-			origin: corsOrigins,
-			credentials: true,
-			allowHeaders: ['Content-Type'],
-			maxAge: 86_400
-		})
-	)
 	.use('/api/*', csrfGuard)
 	.use('/api/*', readAccess)
 	.route('/api/auth', authRoutes)
