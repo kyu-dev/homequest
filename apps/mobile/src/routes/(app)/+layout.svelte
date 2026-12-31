@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import type { GlyphName } from '#lib/brand/icons/glyphs.ts';
 	import Wordmark from '#lib/brand/Wordmark.svelte';
 	import { matchAppIcon } from '#lib/native/app-icon.ts';
@@ -16,9 +15,7 @@
 		{ id: 'members', href: '/members', label: 'Foyer', glyph: 'couple' }
 	];
 
-	const current = $derived(
-		tabs.find((tab) => tab.href !== '/' && page.url.pathname.startsWith(tab.href))?.id ?? 'today'
-	);
+	const current = $derived(tabs.find((tab) => tab.href !== '/' && data.path.startsWith(tab.href))?.id ?? 'today');
 
 	$effect(() => void matchAppIcon(data.mascot));
 </script>
@@ -68,6 +65,7 @@
 			padding: calc(env(safe-area-inset-top) + 28px) 12px 28px calc(env(safe-area-inset-left) + 12px);
 			border-right: 2px solid var(--line);
 			background: var(--surface);
+			overflow-y: auto;
 		}
 	}
 
