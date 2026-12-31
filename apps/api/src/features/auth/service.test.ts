@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../../app.ts';
 import { connect, fetchApi, ORIGIN } from '../../../test/household.ts';
-import { hideWebSecrets, withFrenchErrors } from './service.ts';
+import { hideSessionToken, withFrenchErrors } from './service.ts';
 
 const password = 'mot-de-passe-test';
 const uniqueEmail = (name: string) => `${name.toLowerCase()}-${crypto.randomUUID()}@homequest.test`;
@@ -17,50 +17,41 @@ afterEach(() => {
 	vi.unstubAllEnvs();
 });
 
-const NATIVE_ORIGIN = 'capacitor://localhost';
+const TRUSTED = 'https://homequest.kyufondation.workers.dev';
 
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
 	fetchApi(`${ORIGIN}${path}`, {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': testIp, Origin: NATIVE_ORIGIN, ...headers },
+		headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': testIp, Origin: TRUSTED, ...headers },
 		body: JSON.stringify(body)
 	});
 
 const get = (path: string, headers: Record<string, string> = {}) =>
-	fetchApi(`${ORIGIN}${path}`, { headers: { 'cf-connecting-ip': testIp, Origin: NATIVE_ORIGIN, ...headers } });
+	fetchApi(`${ORIGIN}${path}`, { headers: { 'cf-connecting-ip': testIp, Origin: TRUSTED, ...headers } });
 
 const signUp = (name: string, email = uniqueEmail(name)) =>
 	post('/api/auth/sign-up/email', { name, email, password }).then((response) => ({ response, email }));
 
 const signIn = (email: string, secret = password) => post('/api/auth/sign-in/email', { email, password: secret });
 
-const bearerOf = (response: Response) => response.headers.get('set-auth-token');
+const cookieOf = (response: Response) =>
+	response.headers
+		.getSetCookie()
+		.map((cookie) => cookie.split(';')[0])
+		.join('; ');
 
-async function sessionOf(token: string | null) {
-	const response = await get('/api/auth/get-session', token ? { Authorization: `Bearer ${token}` } : {});
+async function sessionOf(cookie: string) {
+	const response = await get('/api/auth/get-session', cookie ? { Cookie: cookie } : {});
 	return (await response.json()) as { user: { id: string; email: string } } | null;
 }
 
 describe('signing up', () => {
-	it('creates an account and opens a session carried by the bearer token', async () => {
+	it('creates an account and opens a session carried by the cookie', async () => {
 		const { response, email } = await signUp('Alex');
 		expect(response.status).toBe(200);
 
-		const token = bearerOf(response);
-		expect(token).toBeTypeOf('string');
-
-		const session = await sessionOf(token);
+		const session = await sessionOf(cookieOf(response));
 		expect(session?.user.email).toBe(email);
-	});
-
-	it('also opens a session through the cookie, for the web', async () => {
-		const { response } = await signUp('Alex');
-		const cookie = response.headers.get('set-cookie');
-		expect(cookie).toContain('better-auth.session_token');
-
-		const reply = await fetchApi(`${ORIGIN}/api/auth/get-session`, { headers: { Cookie: cookie ?? '' } });
-		const session = (await reply.json()) as { user: { email: string } } | null;
-		expect(session?.user.email).toBeTypeOf('string');
 	});
 
 	it('refuses an email that already has an account', async () => {
@@ -88,7 +79,7 @@ describe('signing in', () => {
 		const response = await signIn(email);
 		expect(response.status).toBe(200);
 
-		const session = await sessionOf(bearerOf(response));
+		const session = await sessionOf(cookieOf(response));
 		expect(session?.user.email).toBe(email);
 	});
 
@@ -116,26 +107,26 @@ describe('signing in', () => {
 });
 
 describe('signing out', () => {
-	it('revokes the session so the bearer token stops working', async () => {
+	it('revokes the session so the cookie stops working', async () => {
 		const { response } = await signUp('Alex');
-		const token = bearerOf(response);
-		expect(await sessionOf(token)).not.toBeNull();
+		const cookie = cookieOf(response);
+		expect(await sessionOf(cookie)).not.toBeNull();
 
-		const out = await post('/api/auth/sign-out', {}, { Authorization: `Bearer ${token}` });
+		const out = await post('/api/auth/sign-out', {}, { Cookie: cookie });
 		expect(out.status).toBe(200);
-		expect(await sessionOf(token)).toBeNull();
+		expect(await sessionOf(cookie)).toBeNull();
 	});
 });
 
 describe('the session guard', () => {
 	it('answers 401 without a session and with a forged token', async () => {
 		expect((await connect().api.household.$get()).status).toBe(401);
-		expect((await connect('forged.token').api.household.$get()).status).toBe(401);
+		expect((await connect('better-auth.session_token=forged').api.household.$get()).status).toBe(401);
 	});
 
 	it('answers 403 for a signed-in account that has no household yet', async () => {
 		const { response } = await signUp('Alex');
-		const client = connect(bearerOf(response) ?? undefined);
+		const client = connect(cookieOf(response));
 		const reply = await client.api.household.$get();
 		expect([reply.status, await reply.json()]).toEqual([403, { error: 'Crée ou rejoins un foyer pour continuer.' }]);
 	});
@@ -157,17 +148,6 @@ describe('cross-origin protection', () => {
 			body: JSON.stringify({ email, password })
 		});
 		expect(reply.status).toBe(403);
-	});
-
-	it('accepts a bearer sign-in from the native origin', async () => {
-		const { email } = await signUp('Alex');
-		const reply = await fetchApi(`${ORIGIN}/api/auth/sign-in/email`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', Origin: 'capacitor://localhost', 'cf-connecting-ip': testIp },
-			body: JSON.stringify({ email, password })
-		});
-		expect(reply.status).toBe(200);
-		expect(reply.headers.get('set-auth-token')).toBeTypeOf('string');
 	});
 });
 
@@ -249,52 +229,22 @@ describe('withFrenchErrors', () => {
 	});
 });
 
-describe('hideWebSecrets', () => {
-	it('removes the token header and filters it from the exposed headers, keeping the rest', async () => {
-		const response = new Response(JSON.stringify({ user: { id: 'u' } }), {
-			status: 200,
-			headers: {
-				'Content-Type': 'application/json',
-				'set-auth-token': 'secret-token',
-				'access-control-expose-headers': 'set-auth-token, X-Other',
-				'set-cookie': 'better-auth.session_token=abc; HttpOnly'
-			}
-		});
-
-		const hidden = await hideWebSecrets(response);
-
-		expect(hidden.headers.get('set-auth-token')).toBeNull();
-		expect(hidden.headers.get('access-control-expose-headers')).toBe('X-Other');
-		expect(hidden.headers.get('set-cookie')).toContain('session_token');
-		expect(await hidden.json()).toEqual({ user: { id: 'u' } });
-	});
-
-	it('drops the exposed-headers list when it only named the token', async () => {
-		const response = new Response(JSON.stringify({}), {
-			status: 200,
-			headers: { 'Content-Type': 'application/json', 'access-control-expose-headers': 'set-auth-token' }
-		});
-		expect((await hideWebSecrets(response)).headers.get('access-control-expose-headers')).toBeNull();
-	});
-
-	it('removes the token from the body and the session, keeping the rest', async () => {
+describe('hideSessionToken', () => {
+	it('removes the token from the body and the session, keeping the rest and the cookie', async () => {
 		const response = new Response(
 			JSON.stringify({ token: 't', session: { token: 's', user: { id: 'u' } }, user: { id: 'u' } }),
-			{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			{
+				status: 200,
+				headers: { 'Content-Type': 'application/json', 'set-cookie': 'better-auth.session_token=abc; HttpOnly' }
+			}
 		);
-		expect(await (await hideWebSecrets(response)).json()).toEqual({
-			session: { user: { id: 'u' } },
-			user: { id: 'u' }
-		});
+		const hidden = await hideSessionToken(response);
+		expect(hidden.headers.get('set-cookie')).toContain('session_token');
+		expect(await hidden.json()).toEqual({ session: { user: { id: 'u' } }, user: { id: 'u' } });
 	});
 
-	it('leaves a non-JSON body untouched but still hides the token header', async () => {
-		const response = new Response('plain text', {
-			status: 200,
-			headers: { 'Content-Type': 'text/plain', 'set-auth-token': 'secret-token' }
-		});
-		const hidden = await hideWebSecrets(response);
-		expect(hidden.headers.get('set-auth-token')).toBeNull();
-		expect(await hidden.text()).toBe('plain text');
+	it('leaves a non-JSON body untouched', async () => {
+		const response = new Response('plain text', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+		expect(await (await hideSessionToken(response)).text()).toBe('plain text');
 	});
 });

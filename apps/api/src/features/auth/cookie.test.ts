@@ -235,10 +235,4 @@ describe('CSRF on cookie-authenticated writes', () => {
 		expect(response.status).toBe(403);
 		expect(await response.json()).toEqual({ error: 'Requête refusée. Réessaie depuis l’app.' });
 	});
-
-	it('lets a native bearer write through regardless of origin', async () => {
-		const { alex } = await openHousehold();
-		const response = await alex.client.api.household.me.$put({ json: { name: 'Alexis', color: '#58A57B' } });
-		expect(response.status).toBe(200);
-	});
 });

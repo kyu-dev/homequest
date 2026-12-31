@@ -295,7 +295,7 @@ describe('isolation between households', () => {
 
 	it('answers nothing without a session', async () => {
 		expect((await connect().api.tasks.$get()).status).toBe(401);
-		expect((await connect('forged.token').api.tasks.$get()).status).toBe(401);
+		expect((await connect('better-auth.session_token=forged').api.tasks.$get()).status).toBe(401);
 	});
 });
 

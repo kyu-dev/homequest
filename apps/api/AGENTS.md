@@ -134,13 +134,13 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 
 ## Auth
 
-- Email + password through Better Auth (`better-auth/minimal`, Drizzle adapter on D1, `bearer` plugin). One Better Auth `user` per person; `members.user_id` links that account to exactly one household profile (unique).
+- Email + password through Better Auth (`better-auth/minimal`, Drizzle adapter on D1). One Better Auth `user` per person; `members.user_id` links that account to exactly one household profile (unique).
 - `POST /api/auth/sign-up/email` (name, email, password) creates the account and signs in. `POST /api/auth/sign-in/email` signs in, `POST /api/auth/sign-out` revokes, `GET /api/auth/get-session` reads the session. These are the only Better Auth routes mounted; the standard `account` table is ready for Apple / Google OAuth later.
 - A signed-in account with no household creates one (`POST /api/household`) or joins through an invite. Creating a household makes the creator a member and adds the other names as unclaimed profiles.
 - Invites are sent from Foyer for an unclaimed member: 7 days, single use, only the SHA-256 of the token stored. `GET /api/invites/:token` describes it, `POST /api/invites/:token/accept` links the signed-in account to the member (optional name + mascot). Accepting deletes the invite atomically, so concurrent requests spend it once. A member who already has an account cannot be invited.
-- Session: on the web an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS, plain HTTP-safe in dev) carried with `credentials: 'include'`; no token in `localStorage`. On native `Authorization: Bearer <token>` (the `bearer` plugin turns it back into the session), the token kept in the Keychain / Keystore. Sessions last one year.
-- The session token is never readable by web JavaScript: for any non-native `Origin`, `hideWebSecrets` strips the bearer plugin's `set-auth-token` response header and removes every token from the JSON body (`token`, `session.token`), keeping the `Set-Cookie` headers. Only native origins receive the bearer token.
-- CSRF: Better Auth origin checks guard `/api/auth/*`, and `csrfGuard` rejects any cookie-authenticated state-changing `/api/*` request whose `Origin`/`Referer` is not a trusted origin (bearer requests are exempt). `trustedOrigins` lists the web origins, `capacitor://localhost`, `https://localhost` and local dev; CORS uses `credentials: true` with explicit origins, never a wildcard.
+- Session: on the web an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS, plain HTTP-safe in dev) carried with `credentials: 'include'`; no token in `localStorage`. Sessions last one year.
+- The session token is never readable by web JavaScript: `hideSessionToken` removes every token from the JSON body of auth answers (`token`, `session.token`), keeping the `Set-Cookie` headers.
+- CSRF: Better Auth origin checks guard `/api/auth/*`, and `csrfGuard` rejects any cookie-authenticated state-changing `/api/*` request whose `Origin`/`Referer` is not a trusted origin. `trustedOrigins` lists the web origins and local dev; CORS uses `credentials: true` with explicit origins, never a wildcard.
 - 401 means no session, 403 a signed-in account without a household.
 - Every query is scoped by `household_id`, resolved from the session's `user.id` through `members.user_id`, never from the request.
 

@@ -1,6 +1,5 @@
 import type { Context } from 'hono';
 import { REFUSED_REQUEST, UNEXPECTED_ERROR } from '../../lib/messages.ts';
-import { isNativeOrigin } from '../../lib/origins.ts';
 import type { AppEnv } from '../../middleware/context.ts';
 
 const TOO_MANY_REQUESTS = 'Trop de tentatives. Réessaie dans un instant.';
@@ -46,28 +45,12 @@ function scrubSecrets(body: unknown): unknown {
 	return { ...scrubbed, session: withoutToken(scrubbed.session) };
 }
 
-function withoutTokenHeaders(headers: Headers): Headers {
-	const kept = new Headers(headers);
-	kept.delete('set-auth-token');
-	const exposed = kept.get('access-control-expose-headers');
-	if (exposed) {
-		const remaining = exposed
-			.split(',')
-			.map((header) => header.trim())
-			.filter((header) => header && header.toLowerCase() !== 'set-auth-token');
-		if (remaining.length) kept.set('access-control-expose-headers', remaining.join(', '));
-		else kept.delete('access-control-expose-headers');
-	}
-	return kept;
-}
-
-export async function hideWebSecrets(response: Response): Promise<Response> {
-	const headers = withoutTokenHeaders(response.headers);
-	const type = headers.get('content-type') ?? '';
-	if (!type.includes('application/json'))
-		return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+export async function hideSessionToken(response: Response): Promise<Response> {
+	const type = response.headers.get('content-type') ?? '';
+	if (!type.includes('application/json')) return response;
 
 	const body: unknown = await response.json().catch(() => null);
+	const headers = new Headers(response.headers);
 	headers.delete('content-length');
 	return new Response(JSON.stringify(scrubSecrets(body)), {
 		status: response.status,
@@ -86,5 +69,5 @@ function authRequest(c: Context<AppEnv>, body?: unknown): Request {
 export async function answerAuth(c: Context<AppEnv>, body?: unknown): Promise<Response> {
 	const response = await c.get('auth').handler(authRequest(c, body));
 	const answered = await withFrenchErrors(response);
-	return isNativeOrigin(c.req.header('Origin')) ? answered : hideWebSecrets(answered);
+	return hideSessionToken(answered);
 }

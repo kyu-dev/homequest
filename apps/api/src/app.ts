@@ -19,8 +19,7 @@ export const app = new Hono<AppEnv>()
 		cors({
 			origin: corsOrigins,
 			credentials: true,
-			allowHeaders: ['Authorization', 'Content-Type'],
-			exposeHeaders: ['set-auth-token'],
+			allowHeaders: ['Content-Type'],
 			maxAge: 86_400
 		})
 	)

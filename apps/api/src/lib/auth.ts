@@ -1,6 +1,5 @@
 import { betterAuth } from 'better-auth/minimal';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { bearer } from 'better-auth/plugins';
 import type { Bindings } from './bindings.ts';
 import { openDb } from './db/index.ts';
 import { account, session, user, verification } from './db/schema.ts';
@@ -36,7 +35,6 @@ export function createAuth(env: Bindings) {
 		// shortcut: rate-limit counters live in per-isolate memory, which is enough for this load.
 		rateLimit: { enabled: true },
 		advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
-		plugins: [bearer()],
 		trustedOrigins: trustedOrigins(baseURL)
 	});
 }

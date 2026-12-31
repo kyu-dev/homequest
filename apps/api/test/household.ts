@@ -15,15 +15,20 @@ export async function fetchApi(input: RequestInfo | URL, init?: RequestInit): Pr
 	return app.request(input, init, env);
 }
 
-export function connect(token?: string) {
-	return hc<AppType>(ORIGIN, { headers: token ? { Authorization: `Bearer ${token}` } : {}, fetch: fetchApi });
+export const TRUSTED_ORIGIN = 'https://homequest.kyufondation.workers.dev';
+
+export function connect(cookie?: string) {
+	return hc<AppType>(ORIGIN, {
+		headers: cookie ? { Cookie: cookie, Origin: TRUSTED_ORIGIN } : {},
+		fetch: fetchApi
+	});
 }
 
 export type Client = ReturnType<typeof connect>;
 
 type Options = { points?: number; timezone?: string; names?: string[] };
 
-async function signUp(name: string): Promise<{ userId: string; token: string }> {
+async function signUp(name: string): Promise<{ userId: string; cookie: string }> {
 	const auth = createAuth(env);
 	const email = `user-${crypto.randomUUID()}@homequest.test`;
 	const response = await auth.api.signUpEmail({
@@ -32,15 +37,18 @@ async function signUp(name: string): Promise<{ userId: string; token: string }> 
 		asResponse: true
 	});
 	if (!response.ok) throw new Error(`sign-up failed: ${await response.text()}`);
-	const token = response.headers.get('set-auth-token');
-	if (!token) throw new Error('sign-up returned no bearer token');
+	const cookie = response.headers
+		.getSetCookie()
+		.map((value) => value.split(';')[0])
+		.join('; ');
+	if (!cookie) throw new Error('sign-up returned no session cookie');
 	const { user } = (await response.json()) as { user: { id: string } };
-	return { userId: user.id, token };
+	return { userId: user.id, cookie };
 }
 
 export async function signUpUser(name: string) {
-	const { userId, token } = await signUp(name);
-	return { userId, token, client: connect(token) };
+	const { userId, cookie } = await signUp(name);
+	return { userId, cookie, client: connect(cookie) };
 }
 
 export async function openHousehold({ points = 0, timezone = 'Europe/Paris', names = ['Alex', 'Sam'] }: Options = {}) {
@@ -55,12 +63,12 @@ export async function openHousehold({ points = 0, timezone = 'Europe/Paris', nam
 
 	const people: { id: string; name: string; client: Client }[] = [];
 	for (const [index, name] of names.entries()) {
-		const { userId, token } = await signUp(name);
+		const { userId, cookie } = await signUp(name);
 		const id = crypto.randomUUID();
 		await db
 			.insert(members)
 			.values({ id, householdId, name, color: '#58A57B', userId, createdAt: new Date(Date.now() + index) });
-		people.push({ id, name, client: connect(token) });
+		people.push({ id, name, client: connect(cookie) });
 	}
 
 	const [alex, sam] = people;

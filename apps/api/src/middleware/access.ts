@@ -21,7 +21,6 @@ function refererOrigin(referer: string | undefined): string | null {
 
 export const csrfGuard = createMiddleware<AppEnv>(async (c, next) => {
 	if (!UNSAFE_METHODS.has(c.req.method)) return next();
-	if (c.req.header('Authorization')?.startsWith('Bearer ')) return next();
 	if (!c.req.header('Cookie')) return next();
 
 	const origin = c.req.header('Origin') ?? refererOrigin(c.req.header('Referer'));
