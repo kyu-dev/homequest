@@ -8,7 +8,7 @@ type Layer =
 	| { d: string; fill: string; shade?: string; rim?: number; flat?: boolean }
 	| { line: string; color: string; width: number };
 
-export type ObjectDrawing = { layers: Layer[]; turn?: number };
+type ObjectDrawing = { layers: Layer[]; turn?: number };
 
 const circle = (cx: number, cy: number, r: number) => ellipse(cx, cy, r, r);
 

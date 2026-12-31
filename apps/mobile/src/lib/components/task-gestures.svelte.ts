@@ -37,7 +37,7 @@ export function createTaskGestures({
 
 	const complete = (task: PlannedTask) =>
 		save(task.id, 'tick', async () => {
-			void tapFeedback();
+			tapFeedback();
 			const { credited, completionId, title, points, wonQuest } = await send(
 				api.tasks[':id'].complete.$post({
 					param: { id: task.id },

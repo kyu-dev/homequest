@@ -1,9 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createAuth } from '../../lib/auth.ts';
-import { fetchApi, openHousehold, ORIGIN } from '../../../test/household.ts';
+import { cookieOf, fetchApi, openHousehold, ORIGIN, TRUSTED_ORIGIN } from '../../../test/household.ts';
 
-const TRUSTED = 'https://homequest.kyufondation.workers.dev';
 const password = 'mot-de-passe-test';
 const freshEmail = () => `web-${crypto.randomUUID()}@homequest.test`;
 
@@ -20,7 +19,7 @@ type CallOptions = {
 	origin?: string | null;
 	referer?: string;
 };
-function call(path: string, { method = 'GET', body, cookie, origin = TRUSTED, referer }: CallOptions = {}) {
+function call(path: string, { method = 'GET', body, cookie, origin = TRUSTED_ORIGIN, referer }: CallOptions = {}) {
 	const headers: Record<string, string> = { 'cf-connecting-ip': testIp };
 	if (origin) headers.Origin = origin;
 	if (referer) headers.Referer = referer;
@@ -33,12 +32,6 @@ function call(path: string, { method = 'GET', body, cookie, origin = TRUSTED, re
 	});
 }
 
-const cookieOf = (response: Response) =>
-	response.headers
-		.getSetCookie()
-		.map((cookie) => cookie.split(';')[0])
-		.join('; ');
-
 async function signUpWeb(name: string) {
 	const email = freshEmail();
 	const response = await call('/api/auth/sign-up/email', { method: 'POST', body: { name, email, password } });
@@ -48,7 +41,7 @@ async function signUpWeb(name: string) {
 
 describe('session cookie attributes', () => {
 	it('is HttpOnly, SameSite=Lax and Secure on HTTPS', async () => {
-		const auth = createAuth({ ...env, BETTER_AUTH_URL: TRUSTED });
+		const auth = createAuth({ ...env, BETTER_AUTH_URL: TRUSTED_ORIGIN });
 		const response = await auth.api.signUpEmail({
 			body: { name: 'Alex', email: freshEmail(), password },
 			headers: new Headers(),
@@ -212,7 +205,7 @@ describe('CSRF on cookie-authenticated writes', () => {
 			method: 'PUT',
 			cookie,
 			origin: null,
-			referer: `${TRUSTED}/tasks`,
+			referer: `${TRUSTED_ORIGIN}/tasks`,
 			body: profile
 		});
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createAction } from '#lib/api/action.svelte.ts';
-	import { api, send, webOrigin } from '#lib/api/client.ts';
+	import { api, send } from '#lib/api/client.ts';
 	import { FriendlyError } from '#lib/errors.ts';
 	import { canShare, share } from '#lib/device/share.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -15,7 +15,7 @@
 
 	const create = createAction(async () => {
 		const { token } = await send(api.invites.$post({ json: { memberId } }));
-		link = `${webOrigin()}/join/${token}`;
+		link = `${location.origin}/join/${token}`;
 		copied = false;
 		if (shareable) await shareLink(link);
 	});

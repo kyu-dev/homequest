@@ -1,5 +1,5 @@
 export type Axis = 'undecided' | 'horizontal' | 'vertical';
-export type SwipeAction = 'leading' | 'trailing';
+type SwipeAction = 'leading' | 'trailing';
 
 const LOCK_DISTANCE = 10;
 export const COMMIT_DISTANCE = 88;

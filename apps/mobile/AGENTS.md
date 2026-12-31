@@ -9,7 +9,7 @@ Run them from the root.
 - `pnpm dev`: app on http://localhost:5173, brand board at `/ui-kit` (left out of production builds)
 - `pnpm --filter @homequest/mobile test`: app tests
 
-`VITE_API_ORIGIN` is empty on the web, where the app and the API share the same origin.
+The app and the API share the same origin: the client uses relative URLs, and Vite proxies `/api` in dev.
 
 ## Boundaries inside `src/lib`
 
@@ -18,7 +18,7 @@ Run them from the root.
 - `components/` holds screen state and app blocks built with `ui/`. `task-gestures.svelte.ts` (home) and `pot-actions.svelte.ts` (pot) handle server actions. The home page uses `createTimed` from `timed.svelte.ts` for the toast and mascot cheer, each with its own timer. `today.ts` provides the wording of the day. A `+page.svelte` only assembles them.
 - `api/`: typed client, session (HttpOnly cookie), account flows (sign-up, sign-in, sign-out, household, invites), `createAction`. The only place that knows the Worker, and only through the `AppType` type.
 - `device/`: thin facade over browser APIs: `share.ts` (Web Share API, `canShare()` guards it) and `haptics.ts` (`navigator.vibrate`, a no-op where unavailable). It knows nothing about the API or the screens.
-- TODO: local reminders degrade to nothing for now. Web Push notifications come in a later batch.
+- TODO: Web Push notifications come in a later batch.
 
 ## Svelte
 

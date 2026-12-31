@@ -17,6 +17,12 @@ export async function fetchApi(input: RequestInfo | URL, init?: RequestInit): Pr
 
 export const TRUSTED_ORIGIN = 'https://homequest.kyufondation.workers.dev';
 
+export const cookieOf = (response: Response) =>
+	response.headers
+		.getSetCookie()
+		.map((cookie) => cookie.split(';')[0])
+		.join('; ');
+
 export function connect(cookie?: string) {
 	return hc<AppType>(ORIGIN, {
 		headers: cookie ? { Cookie: cookie, Origin: TRUSTED_ORIGIN } : {},
@@ -37,10 +43,7 @@ async function signUp(name: string): Promise<{ userId: string; cookie: string }>
 		asResponse: true
 	});
 	if (!response.ok) throw new Error(`sign-up failed: ${await response.text()}`);
-	const cookie = response.headers
-		.getSetCookie()
-		.map((value) => value.split(';')[0])
-		.join('; ');
+	const cookie = cookieOf(response);
 	if (!cookie) throw new Error('sign-up returned no session cookie');
 	const { user } = (await response.json()) as { user: { id: string } };
 	return { userId: user.id, cookie };

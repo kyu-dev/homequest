@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, vi } from 'vitest';
 import type { TaskInput } from '@homequest/domain';
 import { dishes, type Client } from './household.ts';
 
-export const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
+const TUESDAY_NOON = new Date('2026-03-10T11:00:00Z');
 export const HOUR_MS = 60 * 60 * 1000;
 export const DAY_MS = 24 * HOUR_MS;
 

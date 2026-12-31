@@ -16,7 +16,7 @@ Run them from the root.
 - `pnpm verify`: format check, lint, types, boundaries and every unit and API test, as in CI
 - `pnpm test:e2e`: build, then the end-to-end journeys in Chromium, also run in CI before a deployment
 - `pnpm build`: build the app, then the Worker that serves it
-- `pnpm quest:now`: start a surprise quest in every household of the running `pnpm dev`
+- `pnpm quest:now`: try to start a surprise quest in the households of the running `pnpm dev` that have quests on
 - `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm arch:check`, `pnpm test`: one step at a time
 - `pnpm --filter @homequest/<domain|api|mobile> test`: tests of one package
 

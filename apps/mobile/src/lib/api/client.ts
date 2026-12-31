@@ -3,8 +3,6 @@ import { error, redirect } from '@sveltejs/kit';
 import { hc, type ClientResponse } from 'hono/client';
 import { FriendlyError, OFFLINE_MESSAGE, SERVER_FAILURE_MESSAGE } from '#lib/errors.ts';
 
-const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? '';
-
 export class ApiError extends FriendlyError {
 	constructor(
 		readonly status: number,
@@ -14,9 +12,7 @@ export class ApiError extends FriendlyError {
 	}
 }
 
-export const webOrigin = () => API_ORIGIN || location.origin;
-
-export const { api } = hc<AppType>(API_ORIGIN, {
+export const { api } = hc<AppType>('', {
 	fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, credentials: 'include' })
 });
 

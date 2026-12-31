@@ -1,7 +1,7 @@
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SERVER_FAILURE_MESSAGE } from '#lib/errors.ts';
-import { api, hasSession, isServerUp, load, send, webOrigin } from './client.ts';
+import { api, hasSession, isServerUp, load, send } from './client.ts';
 
 const stored = new Map<string, string>();
 const server = vi.fn<typeof fetch>();
@@ -145,11 +145,5 @@ describe('isServerUp', () => {
 		server.mockRejectedValue(new TypeError('Failed to fetch'));
 
 		expect(await isServerUp()).toBe(false);
-	});
-});
-
-describe('webOrigin', () => {
-	it('is the page origin when no API origin is set', () => {
-		expect(webOrigin()).toBe('http://localhost:5173');
 	});
 });

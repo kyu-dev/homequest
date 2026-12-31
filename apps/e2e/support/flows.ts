@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 export type Account = { name: string; email: string; password: string };
-export type Tab = 'Accueil' | 'Tâches' | 'Cagnotte' | 'Journal' | 'Foyer';
+type Tab = 'Accueil' | 'Tâches' | 'Cagnotte' | 'Journal' | 'Foyer';
 
 export async function signUp(page: Page, account: Account): Promise<void> {
 	await page.goto('/welcome');

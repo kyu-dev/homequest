@@ -9,29 +9,29 @@ beforeEach(() => {
 });
 
 describe('tapFeedback on the web', () => {
-	it('gives a short vibration', async () => {
-		await tapFeedback();
+	it('gives a short vibration', () => {
+		tapFeedback();
 
 		expect(vibrate).toHaveBeenCalledWith(15);
 	});
 
-	it('does nothing when the browser cannot vibrate', async () => {
+	it('does nothing when the browser cannot vibrate', () => {
 		vi.stubGlobal('navigator', {});
 
-		await expect(tapFeedback()).resolves.toBeUndefined();
+		expect(() => tapFeedback()).not.toThrow();
 	});
 });
 
 describe('successFeedback on the web', () => {
-	it('gives a celebratory vibration pattern', async () => {
-		await successFeedback();
+	it('gives a celebratory vibration pattern', () => {
+		successFeedback();
 
 		expect(vibrate).toHaveBeenCalledWith([20, 40, 20]);
 	});
 
-	it('does nothing when the browser cannot vibrate', async () => {
+	it('does nothing when the browser cannot vibrate', () => {
 		vi.stubGlobal('navigator', {});
 
-		await expect(successFeedback()).resolves.toBeUndefined();
+		expect(() => successFeedback()).not.toThrow();
 	});
 });

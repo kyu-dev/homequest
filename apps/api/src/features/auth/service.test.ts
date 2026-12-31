@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../../app.ts';
-import { connect, fetchApi, ORIGIN } from '../../../test/household.ts';
+import { connect, cookieOf, fetchApi, ORIGIN, TRUSTED_ORIGIN } from '../../../test/household.ts';
 import { hideSessionToken, withFrenchErrors } from './service.ts';
 
 const password = 'mot-de-passe-test';
@@ -17,28 +17,20 @@ afterEach(() => {
 	vi.unstubAllEnvs();
 });
 
-const TRUSTED = 'https://homequest.kyufondation.workers.dev';
-
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
 	fetchApi(`${ORIGIN}${path}`, {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': testIp, Origin: TRUSTED, ...headers },
+		headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': testIp, Origin: TRUSTED_ORIGIN, ...headers },
 		body: JSON.stringify(body)
 	});
 
 const get = (path: string, headers: Record<string, string> = {}) =>
-	fetchApi(`${ORIGIN}${path}`, { headers: { 'cf-connecting-ip': testIp, Origin: TRUSTED, ...headers } });
+	fetchApi(`${ORIGIN}${path}`, { headers: { 'cf-connecting-ip': testIp, Origin: TRUSTED_ORIGIN, ...headers } });
 
 const signUp = (name: string, email = uniqueEmail(name)) =>
 	post('/api/auth/sign-up/email', { name, email, password }).then((response) => ({ response, email }));
 
 const signIn = (email: string, secret = password) => post('/api/auth/sign-in/email', { email, password: secret });
-
-const cookieOf = (response: Response) =>
-	response.headers
-		.getSetCookie()
-		.map((cookie) => cookie.split(';')[0])
-		.join('; ');
 
 async function sessionOf(cookie: string) {
 	const response = await get('/api/auth/get-session', cookie ? { Cookie: cookie } : {});
@@ -103,18 +95,6 @@ describe('signing in', () => {
 			429,
 			{ error: 'Trop de tentatives. Réessaie dans un instant.' }
 		]);
-	});
-});
-
-describe('signing out', () => {
-	it('revokes the session so the cookie stops working', async () => {
-		const { response } = await signUp('Alex');
-		const cookie = cookieOf(response);
-		expect(await sessionOf(cookie)).not.toBeNull();
-
-		const out = await post('/api/auth/sign-out', {}, { Cookie: cookie });
-		expect(out.status).toBe(200);
-		expect(await sessionOf(cookie)).toBeNull();
 	});
 });
 

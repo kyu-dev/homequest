@@ -12,7 +12,7 @@ export function createCelebration() {
 		},
 		start(earned: Win) {
 			win = earned;
-			void successFeedback();
+			successFeedback();
 		},
 		dismiss() {
 			win = null;
