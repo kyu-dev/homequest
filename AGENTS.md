@@ -1,11 +1,11 @@
 # HomeQuest
 
-HomeQuest is a gamified task manager that a couple shares to run their home: chores and surprise quests fill a common pot of points, keep a streak alive and unlock the rewards they create together. One Svelte app ships to the App Store and Google Play with Capacitor, and to the web from the same Cloudflare Worker as the API.
+HomeQuest is a gamified task manager that a couple shares to run their home: chores and surprise quests fill a common pot of points, keep a streak alive and unlock the rewards they create together. One Svelte app, distributed as a PWA (installable from the browser) and served by the same Cloudflare Worker as the API.
 
 pnpm workspace, TypeScript strict. Before working in a package, read its own file as well as this one:
 
 - [apps/api/AGENTS.md](apps/api/AGENTS.md): Worker, database, business rules, auth, deployment
-- [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md): Svelte app, UI kit, native apps
+- [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md): Svelte app, UI kit, PWA
 - [apps/e2e/AGENTS.md](apps/e2e/AGENTS.md): end-to-end journeys in a real browser
 
 ## Commands
@@ -22,7 +22,7 @@ Run them from the root.
 
 ## Monorepo boundaries
 
-- `packages/domain`: business rules (dates, recurrence, streak, undo), Zod schemas and catalogs shared by the API and the app. It imports nothing but Zod: no Svelte, Drizzle, Cloudflare, Hono or Capacitor, and no I/O.
+- `packages/domain`: business rules (dates, recurrence, streak, undo), Zod schemas and catalogs shared by the API and the app. It imports nothing but Zod: no Svelte, Drizzle, Cloudflare or Hono, and no I/O.
 - `apps/api`: the Worker. It imports the domain and never the app.
 - `apps/mobile`: the app. It imports the domain, and knows the Worker only through the `AppType` type, from `src/lib/api`.
 - `apps/e2e`: drives the built app over HTTP. It imports none of the other packages.

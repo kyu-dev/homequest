@@ -2,7 +2,7 @@
 	import { createAction } from '#lib/api/action.svelte.ts';
 	import { api, send, webOrigin } from '#lib/api/client.ts';
 	import { FriendlyError } from '#lib/errors.ts';
-	import { canShare, share } from '#lib/native/share.ts';
+	import { canShare, share } from '#lib/device/share.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 

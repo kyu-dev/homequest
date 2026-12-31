@@ -14,8 +14,8 @@
 					{
 						"patterns": [
 							{
-								"regex": "/(api|native|components)/|^@homequest/api|^@capacitor",
-								"message": "UI components only know lib/brand and pure types, not even types from api, native or components."
+								"regex": "/(api|device|components)/|^@homequest/api",
+								"message": "UI components only know lib/brand and pure types, not even types from api, device or components."
 							}
 						]
 					}

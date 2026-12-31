@@ -1,5 +1,5 @@
 import type { ItemIconName } from '#lib/brand/icons/objects.ts';
-import { successFeedback } from '#lib/native/haptics.ts';
+import { successFeedback } from '#lib/device/haptics.ts';
 
 export type Win = { kind: 'reward' | 'quest'; icon: ItemIconName; title: string; points: number };
 

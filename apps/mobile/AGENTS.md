@@ -1,6 +1,6 @@
 # HomeQuest app
 
-SvelteKit 3 and Svelte 5 as a static SPA, Tailwind CSS 4, Capacitor 9, typed client with `hono/client`. The same build ships to the web, iOS and Android. Commands, boundaries, git and security rules shared by the monorepo are in the [root AGENTS.md](../../AGENTS.md).
+SvelteKit 3 and Svelte 5 as a static SPA, Tailwind CSS 4, typed client with `hono/client`. It is distributed as a PWA, served by the Cloudflare Worker of the API. Commands, boundaries, git and security rules shared by the monorepo are in the [root AGENTS.md](../../AGENTS.md).
 
 ## Commands
 
@@ -8,18 +8,17 @@ Run them from the root.
 
 - `pnpm dev`: app on http://localhost:5173, brand board at `/ui-kit` (left out of production builds)
 - `pnpm --filter @homequest/mobile test`: app tests
-- `pnpm --filter @homequest/mobile native:sync`: build against the production API and copy into the native projects
-- `pnpm --filter @homequest/mobile native:sync:staging`: same against staging
 
 `VITE_API_ORIGIN` is empty on the web, where the app and the API share the same origin.
 
 ## Boundaries inside `src/lib`
 
 - `brand/`: visual identity (tokens, mascots, icons). Imports only the domain.
-- `ui/`: UI kit, props in and events out. Imports `brand/` and pure types, never `api/`, `native/` or `components/`.
+- `ui/`: UI kit, props in and events out. Imports `brand/` and pure types, never `api/`, `device/` or `components/`.
 - `components/` holds screen state and app blocks built with `ui/`. `task-gestures.svelte.ts` (home) and `pot-actions.svelte.ts` (pot) handle server actions. The home page uses `createTimed` from `timed.svelte.ts` for the toast and mascot cheer, each with its own timer. `today.ts` provides the wording of the day. A `+page.svelte` only assembles them.
-- `api/`: typed client, session (cookie on the web, bearer on native), account flows (sign-up, sign-in, sign-out, household, invites), `createAction`. The only place that knows the Worker, and only through the `AppType` type.
-- `native/`: thin facade over Capacitor. The only place that imports Capacitor and its plugins; it knows nothing about the API or the screens. `storage.ts` is the secure-storage facade, native-only (the web authenticates with cookies, so it persists nothing).
+- `api/`: typed client, session (HttpOnly cookie), account flows (sign-up, sign-in, sign-out, household, invites), `createAction`. The only place that knows the Worker, and only through the `AppType` type.
+- `device/`: thin facade over browser APIs: `share.ts` (Web Share API, `canShare()` guards it) and `haptics.ts` (`navigator.vibrate`, a no-op where unavailable). It knows nothing about the API or the screens.
+- TODO: local reminders degrade to nothing for now. Web Push notifications come in a later batch.
 
 ## Svelte
 
@@ -68,28 +67,19 @@ The weekly card has a segmented switch between "Tâches faites" and "Points gagn
 ## Mascot and app icon
 
 - Each member picks a mascot: it is their avatar, and it sets the app colours and the app icon.
-- Native: `lib/native/app-icon.ts` switches to the alternate icon named after the mascot.
-- Web: favicon, `apple-touch-icon` and `/manifests/<mascot>.webmanifest` follow the mascot. An icon already on a home screen keeps the mascot it was added with.
+- Favicon, `apple-touch-icon` and `/manifests/<mascot>.webmanifest` follow the mascot. An icon already on a home screen keeps the mascot it was added with.
 - The last mascot is kept in `localStorage` (`hq_mascot`) so the first paint has the right colours.
 
 ## Session and account
 
-- Email + password through Better Auth. On the web the session is an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS): every request uses `credentials: 'include'`, no token is stored in `localStorage` and no `Authorization` header is sent. On native (`Capacitor.isNativePlatform()`) the official `bearer` plugin token from the `set-auth-token` header is kept in the Keychain / Keystore and sent as `Authorization: Bearer`.
-- `lib/api/session.ts` is platform-aware: `readToken` / `saveToken` / `forgetToken` only touch secure storage on native; on the web they hold no token. `hasSession()` reads the cookie via `get-session` on the web and the stored token on native.
+- Email + password through Better Auth. On the web the session is an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS): every request uses `credentials: 'include'`, no token is stored in `localStorage` and no `Authorization` header is sent. The API sends no token the app could read.
+- `hasSession()` asks `get-session`, which reads the cookie.
 - 401 means no session: the app goes to `/welcome` (sign up / sign in). 403 means a signed-in account without a household: it goes to `/welcome/household` (create or join).
-- Sign-out revokes the session on the server. On the web a failed sign-out (network or server error) is surfaced and does not navigate away — only the server can clear the HttpOnly cookie, so the user must not be shown as logged out. On native the local token is always forgotten, even offline.
+- Sign-out revokes the session on the server. On the web a failed sign-out (network or server error) is surfaced and does not navigate away — only the server can clear the HttpOnly cookie, so the user must not be shown as logged out.
 - An invite link `/join/[token]` is preserved through sign-up / sign-in: the join page authenticates first, then accepts the invite.
 
 ## Tests
 
 - Unit tests cover the logic outside the markup: client, session, actions, form values, wording, gestures and the loads that decide a redirect. They sit next to the module, except those of `ui/`, which stay in `lib/` because `ui/` may only import `brand/`.
-- Tests run `lib/api` against a fake `fetch`. The web tests stub `localStorage` to prove no auth token is ever persisted and that requests use `credentials: 'include'` without a bearer header. The native test mocks the platform and the secure-storage facade to exercise the bearer flow.
+- Tests run `lib/api` against a fake `fetch`. The tests stub `localStorage` to prove no auth token is ever persisted and that requests use `credentials: 'include'` without a bearer header.
 - Screens are covered by the journeys of `apps/e2e` (`pnpm test:e2e`), in a real browser on the real API. A new user journey gets one.
-
-## Native apps
-
-The iOS and Android projects are not in the repo yet: run `pnpm exec cap add ios` and `pnpm exec cap add android` in `apps/mobile`, then commit them.
-
-Before the first store build:
-
-- [ ] Icons: add one alternate icon per mascot, named after it, to both native projects.

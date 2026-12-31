@@ -3,7 +3,7 @@ import { formatDueLabel } from '@homequest/domain';
 import { SvelteMap } from 'svelte/reactivity';
 import { attempt } from '#lib/api/action.svelte.ts';
 import { api, send } from '#lib/api/client.ts';
-import { tapFeedback } from '#lib/native/haptics.ts';
+import { tapFeedback } from '#lib/device/haptics.ts';
 import type { Celebration } from './celebration.svelte.ts';
 import type { Timed } from './timed.svelte.ts';
 import type { PlannedTask } from './today.ts';

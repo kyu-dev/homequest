@@ -1,4 +1,3 @@
-const NATIVE_PLUGINS = 'node_modules/(@capacitor|@capacitor-community|@capgo|@aparajita)/';
 const TYPE_ONLY = ['type-only', 'type-import'];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -6,7 +5,7 @@ export default {
 	forbidden: [
 		{
 			name: 'domain-is-pure',
-			comment: 'packages/domain is plain TypeScript and Zod: no Svelte, Drizzle, Cloudflare, Hono or Capacitor.',
+			comment: 'packages/domain is plain TypeScript and Zod: no Svelte, Drizzle, Cloudflare or Hono.',
 			severity: 'error',
 			from: { path: '^packages/domain/src/', pathNot: '\\.test\\.ts$' },
 			to: { pathNot: ['^packages/domain/src/', 'node_modules/zod/'] }
@@ -48,17 +47,17 @@ export default {
 		},
 		{
 			name: 'ui-only-knows-brand',
-			comment: 'UI components import brand/ and pure types, never api/, native/ or components/.',
+			comment: 'UI components import brand/ and pure types, never api/, device/ or components/.',
 			severity: 'error',
 			from: { path: '^apps/mobile/src/lib/ui/' },
 			to: { pathNot: ['^apps/mobile/src/lib/(ui|brand)/', 'node_modules/svelte/'], dependencyTypesNot: TYPE_ONLY }
 		},
 		{
-			name: 'ui-never-touches-api-or-native',
+			name: 'ui-never-touches-api-or-device',
 			comment: 'Not even for a type.',
 			severity: 'error',
 			from: { path: '^apps/mobile/src/lib/ui/' },
-			to: { path: ['^apps/api/', '^apps/mobile/src/lib/(api|native|components)/', NATIVE_PLUGINS] }
+			to: { path: ['^apps/api/', '^apps/mobile/src/lib/(api|device|components)/'] }
 		},
 		{
 			name: 'brand-is-self-contained',
@@ -68,17 +67,10 @@ export default {
 			to: { pathNot: ['^apps/mobile/src/lib/brand/', '^packages/domain/src/', 'node_modules/svelte/'] }
 		},
 		{
-			name: 'capacitor-stays-behind-native',
-			comment: 'Capacitor plugins are only imported by apps/mobile/src/lib/native.',
+			name: 'device-is-a-thin-facade',
+			comment: 'The device facade (browser APIs) knows nothing about the API or the screens.',
 			severity: 'error',
-			from: { path: '^apps/mobile/src/', pathNot: '^apps/mobile/src/lib/native/' },
-			to: { path: NATIVE_PLUGINS }
-		},
-		{
-			name: 'native-is-a-thin-facade',
-			comment: 'The native facade knows nothing about the API or the screens.',
-			severity: 'error',
-			from: { path: '^apps/mobile/src/lib/native/' },
+			from: { path: '^apps/mobile/src/lib/device/' },
 			to: { path: '^apps/mobile/src/(routes|lib/(api|ui|brand|components))/' }
 		},
 		{

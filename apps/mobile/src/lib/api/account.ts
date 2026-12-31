@@ -1,20 +1,16 @@
 import type { AcceptInviteInput, HouseholdInput, SignInInput, SignUpInput } from '@homequest/domain';
-import { isNative } from '#lib/native/platform.ts';
-import { api, rememberSession, send } from './client.ts';
-import { forgetToken } from './session.ts';
+import { api, checkSession, send } from './client.ts';
 
 export async function signUp(input: SignUpInput) {
-	await rememberSession(await api.auth['sign-up'].email.$post({ json: input }));
+	await checkSession(await api.auth['sign-up'].email.$post({ json: input }));
 }
 
 export async function signIn(input: SignInInput) {
-	await rememberSession(await api.auth['sign-in'].email.$post({ json: input }));
+	await checkSession(await api.auth['sign-in'].email.$post({ json: input }));
 }
 
 export async function signOut() {
-	const out = send(api.auth['sign-out'].$post());
-	await (isNative ? out.catch(() => undefined) : out);
-	await forgetToken();
+	await send(api.auth['sign-out'].$post());
 }
 
 export async function homeAfterAuth(): Promise<string> {

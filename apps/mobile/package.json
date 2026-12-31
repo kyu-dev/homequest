@@ -11,24 +11,13 @@
 		"build": "vite build",
 		"prepare": "svelte-kit sync",
 		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-		"test": "vitest run",
-		"native:sync": "VITE_API_ORIGIN=https://homequest.kyufondation.workers.dev pnpm native:build",
-		"native:sync:staging": "VITE_API_ORIGIN=https://homequest-staging.kyufondation.workers.dev pnpm native:build",
-		"native:build": "vite build && cap sync"
+		"test": "vitest run"
 	},
 	"dependencies": {
-		"@aparajita/capacitor-secure-storage": "^9.0.0",
-		"@capacitor-community/app-icon": "^8.0.0",
-		"@capacitor/android": "^9.2.1",
-		"@capacitor/core": "^9.2.1",
-		"@capacitor/haptics": "^9.0.0",
-		"@capacitor/ios": "^9.2.1",
-		"@capacitor/share": "^9.0.3",
 		"@homequest/domain": "workspace:*",
 		"hono": "^5.0.6"
 	},
 	"devDependencies": {
-		"@capacitor/cli": "^9.2.1",
 		"@fontsource-variable/figtree": "^6.0.0",
 		"@fontsource-variable/gabarito": "^6.0.0",
 		"@homequest/api": "workspace:*",

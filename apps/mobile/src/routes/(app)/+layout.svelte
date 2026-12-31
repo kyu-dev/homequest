@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { GlyphName } from '#lib/brand/icons/glyphs.ts';
 	import Wordmark from '#lib/brand/Wordmark.svelte';
-	import { matchAppIcon } from '#lib/native/app-icon.ts';
 	import MainNav from '#lib/ui/MainNav.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -16,8 +15,6 @@
 	];
 
 	const current = $derived(tabs.find((tab) => tab.href !== '/' && data.path.startsWith(tab.href))?.id ?? 'today');
-
-	$effect(() => void matchAppIcon(data.mascot));
 </script>
 
 <div class="page">

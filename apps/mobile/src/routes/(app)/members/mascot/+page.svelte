@@ -6,7 +6,6 @@
 	import Mascot from '#lib/brand/mascots/Mascot.svelte';
 	import { findMascot, roster } from '#lib/brand/roster.ts';
 	import IconChoice from '#lib/components/IconChoice.svelte';
-	import { isNative } from '#lib/native/platform.ts';
 	import Bubble from '#lib/ui/Bubble.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
@@ -58,15 +57,13 @@
 		{/each}
 	</div>
 
-	{#if !isNative}
-		<section class="stack">
-			<h2 class="section-title mx-0!">L’icône sur ton écran d’accueil</h2>
-			<p class="soft-text">
-				Ton téléphone garde l’icône du jour de l’installation. Pour la changer, retire HomeQuest de l’écran d’accueil
-				puis ajoute-la à nouveau depuis le navigateur.
-			</p>
-		</section>
-	{/if}
+	<section class="stack">
+		<h2 class="section-title mx-0!">L’icône sur ton écran d’accueil</h2>
+		<p class="soft-text">
+			Ton téléphone garde l’icône du jour de l’installation. Pour la changer, retire HomeQuest de l’écran d’accueil puis
+			ajoute-la à nouveau depuis le navigateur.
+		</p>
+	</section>
 </div>
 
 <style>

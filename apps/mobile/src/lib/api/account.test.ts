@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { acceptInvite, createHousehold, homeAfterAuth, signIn, signOut, signUp } from './account.ts';
 import { ApiError } from './client.ts';
-import { readToken } from './session.ts';
 
 const stored = new Map<string, string>();
 const server = vi.fn<typeof fetch>();
@@ -33,7 +32,6 @@ describe('signing up on the web', () => {
 
 		await signUp({ name: 'Alex', email: 'alex@exemple.fr', password: 'mot-de-passe' });
 
-		expect(await readToken()).toBeNull();
 		expect(stored.size).toBe(0);
 		expect(storage.setItem).not.toHaveBeenCalled();
 		expect(lastUrl()).toContain('/api/auth/sign-up/email');
@@ -50,7 +48,6 @@ describe('signing up on the web', () => {
 
 		expect(cause).toBeInstanceOf(ApiError);
 		expect(cause).toMatchObject({ status: 422, message: 'Un compte existe déjà avec cet e-mail.' });
-		expect(await readToken()).toBeNull();
 	});
 });
 
@@ -60,7 +57,6 @@ describe('signing in on the web', () => {
 
 		await signIn({ email: 'alex@exemple.fr', password: 'mot-de-passe' });
 
-		expect(await readToken()).toBeNull();
 		expect(stored.size).toBe(0);
 		expect(lastUrl()).toContain('/api/auth/sign-in/email');
 		expect(lastInit()?.credentials).toBe('include');
@@ -72,7 +68,6 @@ describe('signing in on the web', () => {
 		const cause = await signIn({ email: 'alex@exemple.fr', password: 'mauvais' }).catch((e: unknown) => e);
 
 		expect(cause).toMatchObject({ status: 401, message: 'E-mail ou mot de passe incorrect.' });
-		expect(await readToken()).toBeNull();
 	});
 });
 
@@ -84,7 +79,6 @@ describe('signing out on the web', () => {
 
 		expect(lastUrl()).toContain('/api/auth/sign-out');
 		expect(lastInit()?.credentials).toBe('include');
-		expect(await readToken()).toBeNull();
 	});
 
 	it('surfaces the error when the server is unreachable, without pretending to be logged out', async () => {
@@ -132,7 +126,6 @@ describe('creating a household and joining', () => {
 
 		expect(cause).toMatchObject({ status: 409 });
 		expect(stored.size).toBe(0);
-		expect(await readToken()).toBeNull();
 	});
 
 	it('posts the household form', async () => {
