@@ -10,7 +10,7 @@ beforeEach(() => {
 	vi.stubGlobal('navigator', { share: shareSheet });
 });
 
-describe('canShare on the web', () => {
+describe('canShare', () => {
 	it('can share when the browser offers a share sheet', () => {
 		expect(canShare()).toBe(true);
 	});
@@ -22,7 +22,7 @@ describe('canShare on the web', () => {
 	});
 });
 
-describe('share on the web', () => {
+describe('share', () => {
 	it('reports success when the share sheet completes', async () => {
 		shareSheet.mockResolvedValue(undefined);
 

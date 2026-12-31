@@ -26,7 +26,7 @@ beforeEach(() => {
 	storage.removeItem.mockClear();
 });
 
-describe('signing up on the web', () => {
+describe('signing up', () => {
 	it('relies on the cookie and persists no token in localStorage', async () => {
 		server.mockResolvedValue(reply({ token: null, user: { id: 'u1' } }, sessionCookie));
 
@@ -51,7 +51,7 @@ describe('signing up on the web', () => {
 	});
 });
 
-describe('signing in on the web', () => {
+describe('signing in', () => {
 	it('relies on the cookie and persists no token', async () => {
 		server.mockResolvedValue(reply({ redirect: false, token: null, user: { id: 'u1' } }, sessionCookie));
 
@@ -71,7 +71,7 @@ describe('signing in on the web', () => {
 	});
 });
 
-describe('signing out on the web', () => {
+describe('signing out', () => {
 	it('revokes the session cookie on the server', async () => {
 		server.mockResolvedValue(reply({ success: true }));
 

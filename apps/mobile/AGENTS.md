@@ -18,7 +18,6 @@ The app and the API share the same origin: the client uses relative URLs, and Vi
 - `components/` holds screen state and app blocks built with `ui/`. `task-gestures.svelte.ts` (home) and `pot-actions.svelte.ts` (pot) handle server actions. The home page uses `createTimed` from `timed.svelte.ts` for the toast and mascot cheer, each with its own timer. `today.ts` provides the wording of the day. A `+page.svelte` only assembles them.
 - `api/`: typed client, session (HttpOnly cookie), account flows (sign-up, sign-in, sign-out, household, invites), `createAction`. The only place that knows the Worker, and only through the `AppType` type.
 - `device/`: thin facade over browser APIs: `share.ts` (Web Share API, `canShare()` guards it) and `haptics.ts` (`navigator.vibrate`, a no-op where unavailable). It knows nothing about the API or the screens.
-- TODO: Web Push notifications come in a later batch.
 
 ## Svelte
 
@@ -72,14 +71,18 @@ The weekly card has a segmented switch between "Tâches faites" and "Points gagn
 
 ## Session and account
 
-- Email + password through Better Auth. On the web the session is an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS): every request uses `credentials: 'include'`, no token is stored in `localStorage` and no `Authorization` header is sent. The API sends no token the app could read.
+- Email + password through Better Auth. The session is an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS): every request uses `credentials: 'include'`, no token is stored in `localStorage` and no `Authorization` header is sent. The API sends no token the app could read.
 - `hasSession()` asks `get-session`, which reads the cookie.
 - 401 means no session: the app goes to `/welcome` (sign up / sign in). 403 means a signed-in account without a household: it goes to `/welcome/household` (create or join).
-- Sign-out revokes the session on the server. On the web a failed sign-out (network or server error) is surfaced and does not navigate away — only the server can clear the HttpOnly cookie, so the user must not be shown as logged out.
+- Sign-out revokes the session on the server. A failed sign-out (network or server error) is surfaced and does not navigate away — only the server can clear the HttpOnly cookie, so the user must not be shown as logged out.
 - An invite link `/join/[token]` is preserved through sign-up / sign-in: the join page authenticates first, then accepts the invite.
+
+## Notifications
+
+- TODO: Web Push notifications come in a later batch.
 
 ## Tests
 
 - Unit tests cover the logic outside the markup: client, session, actions, form values, wording, gestures and the loads that decide a redirect. They sit next to the module, except those of `ui/`, which stay in `lib/` because `ui/` may only import `brand/`.
-- Tests run `lib/api` against a fake `fetch`. The tests stub `localStorage` to prove no auth token is ever persisted and that requests use `credentials: 'include'` without a bearer header.
+- Tests run `lib/api` against a fake `fetch`. The tests stub `localStorage` to prove no auth token is ever persisted and that requests use `credentials: 'include'` without an `Authorization` header.
 - Screens are covered by the journeys of `apps/e2e` (`pnpm test:e2e`), in a real browser on the real API. A new user journey gets one.

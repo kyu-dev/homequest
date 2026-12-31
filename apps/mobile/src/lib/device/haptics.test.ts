@@ -8,7 +8,7 @@ beforeEach(() => {
 	vi.stubGlobal('navigator', { vibrate });
 });
 
-describe('tapFeedback on the web', () => {
+describe('tapFeedback', () => {
 	it('gives a short vibration', () => {
 		tapFeedback();
 
@@ -22,7 +22,7 @@ describe('tapFeedback on the web', () => {
 	});
 });
 
-describe('successFeedback on the web', () => {
+describe('successFeedback', () => {
 	it('gives a celebratory vibration pattern', () => {
 		successFeedback();
 

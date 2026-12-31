@@ -29,8 +29,8 @@ beforeEach(() => {
 	storage.removeItem.mockClear();
 });
 
-describe('load on the web', () => {
-	it('sends the session cookie with credentials include and no bearer token', async () => {
+describe('load', () => {
+	it('sends the session cookie with credentials include and no Authorization header', async () => {
 		server.mockResolvedValue(Response.json({ tasks: [] }));
 
 		expect(await loadTasks()).toEqual({ tasks: [] });
@@ -102,7 +102,7 @@ describe('send', () => {
 	});
 });
 
-describe('hasSession on the web', () => {
+describe('hasSession', () => {
 	it('is true when the server returns a session', async () => {
 		server.mockResolvedValue(Response.json({ user: { id: 'u1' } }));
 
