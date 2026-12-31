@@ -112,7 +112,9 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 - Each completion that counts stores `quest_id`: the task was due, existed when the quest started, and matches its room or lateness. Progress is counted from those rows, never stored. The same task, or the same member for `everyone`, counts once.
 - The completion that reaches the target credits the bonus (5 points, plus 5 per task) in its own batch, so it is given once. An unfinished quest costs nothing.
 - Undoing a completion takes the bonus back when the target is no longer reached, and reopens the quest until its end. It is refused when the pot no longer holds both.
-- Quests from before the surprises have no `kind`: they stay in the journal and never open again.
+- Skipping, pausing or deleting a task of a quest in progress does not lower its target: a room quest can then no longer be won, which costs nothing.
+- Quests from before the surprises have no `kind`: the completed ones stay in the journal, the others are no longer shown.
+- In the database `task_completions.quest_id` has no `ON DELETE` rule, whatever `schema.ts` says: never delete a quest that has completions.
 
 ### Rewards
 
@@ -136,7 +138,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 - A signed-in account with no household creates one (`POST /api/household`) or joins through an invite. Creating a household makes the creator a member and adds the other names as unclaimed profiles.
 - Invites are sent from Foyer for an unclaimed member: 7 days, single use, only the SHA-256 of the token stored. `GET /api/invites/:token` describes it, `POST /api/invites/:token/accept` links the signed-in account to the member (optional name + mascot). Accepting deletes the invite atomically, so concurrent requests spend it once. A member who already has an account cannot be invited.
 - Session: on the web an HttpOnly cookie (`SameSite=Lax`, `Secure` on HTTPS, plain HTTP-safe in dev) carried with `credentials: 'include'`; no token in `localStorage`. On native `Authorization: Bearer <token>` (the `bearer` plugin turns it back into the session), the token kept in the Keychain / Keystore. Sessions last one year.
-- The session token is never readable by web JavaScript: for any non-native `Origin`, `handleAuth` strips the bearer plugin's `set-auth-token` response header and removes every token from the JSON body (`token`, `session.token`), keeping the `Set-Cookie` headers. Only native origins receive the bearer token.
+- The session token is never readable by web JavaScript: for any non-native `Origin`, `hideWebSecrets` strips the bearer plugin's `set-auth-token` response header and removes every token from the JSON body (`token`, `session.token`), keeping the `Set-Cookie` headers. Only native origins receive the bearer token.
 - CSRF: Better Auth origin checks guard `/api/auth/*`, and `csrfGuard` rejects any cookie-authenticated state-changing `/api/*` request whose `Origin`/`Referer` is not a trusted origin (bearer requests are exempt). `trustedOrigins` lists the web origins, `capacitor://localhost`, `https://localhost` and local dev; CORS uses `credentials: true` with explicit origins, never a wildcard.
 - 401 means no session, 403 a signed-in account without a household.
 - Every query is scoped by `household_id`, resolved from the session's `user.id` through `members.user_id`, never from the request.
@@ -148,7 +150,7 @@ The `passkeys` table and `households.passphrase_hash` are kept in the schema but
 | `main`    | production  | `homequest`         | `homequest-db`         | https://homequest.kyufondation.workers.dev         |
 | `staging` | staging     | `homequest-staging` | `homequest-db-staging` | https://homequest-staging.kyufondation.workers.dev |
 
-- `.github/workflows/deploy.yml` runs on every push to `main` or `staging`: `pnpm verify`, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
+- `.github/workflows/deploy.yml` runs on every push to `main` or `staging`: `pnpm verify`, the end-to-end journeys, build, D1 migrations, `cf deploy --prebuilt --force`. `--force` is needed in CI because secrets are managed outside the pipeline.
 - `cloudflare.config.ts` picks the environment from the mode: `staging` → staging, anything else → production. Build with `pnpm build:staging`, then `cf deploy --prebuilt` deploys the recorded build: `cf deploy --mode` cannot pass the mode to `vite build`.
 - Migrating to Better Auth signs everyone out once: the old passkey / passphrase sessions are replaced by email + password accounts. Existing households, members, tasks, quests, rewards and points are preserved, but every `members.user_id` is null after the migration, so nobody can reach their old household until the profiles are re-linked (below).
 
