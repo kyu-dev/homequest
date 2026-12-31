@@ -1,4 +1,4 @@
-import { and, count, eq, isNotNull, isNull, lt, lte, ne, or } from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import {
 	dayIn,
 	drawQuest,
@@ -11,8 +11,6 @@ import {
 import type { Db } from '../../lib/db/index.ts';
 import { households, members, quests, questSlots, tasks, type Household } from '../../lib/db/schema.ts';
 import { drawWeek, toSlotRow } from './schedule.ts';
-
-const FIRST_TIMEZONE_TO_CHANGE_DAY = 'Pacific/Kiritimati';
 
 type SlotRow = typeof questSlots.$inferSelect;
 type Tick = { now: Date; random: Random };
@@ -27,18 +25,7 @@ async function forEachHousehold<T>(items: T[], run: (item: T) => Promise<unknown
 }
 
 async function drawNewWeeks(db: Db, { now, random }: Tick) {
-	const candidates = await db
-		.select()
-		.from(households)
-		.where(
-			and(
-				ne(households.questPace, 'off'),
-				or(
-					isNull(households.questsDrawnUntil),
-					lt(households.questsDrawnUntil, dayIn(FIRST_TIMEZONE_TO_CHANGE_DAY, now))
-				)
-			)
-		);
+	const candidates = await db.select().from(households).where(ne(households.questPace, 'off'));
 	await forEachHousehold(candidates, async (household) => {
 		const today = dayIn(household.timezone, now);
 		if (household.questsDrawnUntil && household.questsDrawnUntil >= today) return;
@@ -64,12 +51,11 @@ async function openSlot(db: Db, household: Household, slot: SlotRow, { now, rand
 	const draft = drawQuest({ tasksLeft, today, memberCount, random });
 	const endsAt =
 		draft && questEnd({ now: now.getTime(), endsBy: slot.endsBy.getTime(), targetCount: draft.targetCount });
-	if (!draft || !endsAt) return postpone(db, household, slot, today, random);
+	const claimed = await db.delete(questSlots).where(isSlot(slot)).returning({ day: questSlots.day });
+	if (claimed.length === 0) return;
 
-	return db.batch([
-		db.insert(quests).values(toQuestRow(household.id, draft, now, endsAt)),
-		db.delete(questSlots).where(isSlot(slot))
-	]);
+	if (draft && endsAt) await db.insert(quests).values(toQuestRow(household.id, draft, now, endsAt));
+	else await postpone(db, household, slot, today, random);
 }
 
 const isSlot = ({ householdId, day }: SlotRow) => and(eq(questSlots.householdId, householdId), eq(questSlots.day, day));
@@ -116,7 +102,5 @@ async function postpone(db: Db, household: Household, slot: SlotRow, today: stri
 		timezone: household.timezone,
 		random
 	});
-	const dropSlot = db.delete(questSlots).where(isSlot(slot));
-	if (!laterSlot) return dropSlot;
-	return db.batch([dropSlot, db.insert(questSlots).values(toSlotRow(household.id, laterSlot)).onConflictDoNothing()]);
+	if (laterSlot) await db.insert(questSlots).values(toSlotRow(household.id, laterSlot)).onConflictDoNothing();
 }

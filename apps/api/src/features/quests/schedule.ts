@@ -18,16 +18,19 @@ export const toSlotRow = (householdId: string, { day, startsAt, endsBy }: QuestS
 	endsBy: new Date(endsBy)
 });
 
-export async function drawWeek(db: Db, household: Household, from: string, random: Random) {
+function weekStatements(db: Db, household: Household, from: string, random: Random) {
 	const slots = drawQuestSlots({ pace: household.questPace, from, timezone: household.timezone, random });
-	const markDrawn = db
-		.update(households)
-		.set({ questsDrawnUntil: endOfWeek(from) })
-		.where(eq(households.id, household.id));
-	if (slots.length === 0) return markDrawn;
+	return [
+		db
+			.update(households)
+			.set({ questsDrawnUntil: endOfWeek(from) })
+			.where(eq(households.id, household.id)),
+		...slots.map((slot) => db.insert(questSlots).values(toSlotRow(household.id, slot)).onConflictDoNothing())
+	] as const;
+}
 
-	const rows = slots.map((slot) => toSlotRow(household.id, slot));
-	return db.batch([markDrawn, db.insert(questSlots).values(rows).onConflictDoNothing()]);
+export async function drawWeek(db: Db, household: Household, from: string, random: Random) {
+	await db.batch(weekStatements(db, household, from, random));
 }
 
 export async function changeQuestPace(db: Db, household: Household, pace: QuestPace, random: Random) {
@@ -37,7 +40,7 @@ export async function changeQuestPace(db: Db, household: Household, pace: QuestP
 	const firstClearedDay = pace === 'off' ? today : tomorrow;
 	await db.batch([
 		db.update(households).set({ questPace: pace }).where(eq(households.id, household.id)),
-		db.delete(questSlots).where(and(eq(questSlots.householdId, household.id), gte(questSlots.day, firstClearedDay)))
+		db.delete(questSlots).where(and(eq(questSlots.householdId, household.id), gte(questSlots.day, firstClearedDay))),
+		...weekStatements(db, { ...household, questPace: pace }, tomorrow, random)
 	]);
-	await drawWeek(db, { ...household, questPace: pace }, tomorrow, random);
 }

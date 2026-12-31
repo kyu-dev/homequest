@@ -6,7 +6,7 @@ import { db, openHousehold, type Client } from '../../../test/household.ts';
 import { planSlot, readQuest, readSlotDays, readSlots, setSchedule, wakeUp } from '../../../test/quests.ts';
 import { addTask, freezeClock, HOUR_MS, setActive, wait } from '../../../test/tasks.ts';
 import worker from '../../index.ts';
-import { members } from '../../lib/db/schema.ts';
+import { members, quests } from '../../lib/db/schema.ts';
 
 freezeClock();
 
@@ -102,6 +102,17 @@ describe('starting a quest', () => {
 		await worker.scheduled(createScheduledController(), env);
 
 		expect(await readQuest(alex.client)).not.toBeNull();
+	});
+
+	it('starts once when two runs overlap', async () => {
+		const { id, alex } = await openHousehold();
+		await setSchedule(id, { questsDrawnUntil: SUNDAY });
+		await addTwoTasks(alex.client);
+		await planSlot(id, { startsAt: new Date() });
+
+		await Promise.all([wakeUp(), wakeUp()]);
+
+		expect(await db.$count(quests, eq(quests.householdId, id))).toBe(1);
 	});
 
 	it('waits for another day when fewer than two tasks are left', async () => {

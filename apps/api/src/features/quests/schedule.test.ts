@@ -57,6 +57,16 @@ describe('the pace of the quests', () => {
 		expect(await readQuest(alex.client)).not.toBeNull();
 	});
 
+	it('plans the week of the last choice when two changes overlap', async () => {
+		const questsLeft = { off: 0, full: 5 };
+		const { id, alex, sam } = await openHousehold();
+
+		await Promise.all([setPace(alex.client, 'full'), setPace(sam.client, 'off')]);
+
+		const pace = (await readPace(alex.client)) as keyof typeof questsLeft;
+		expect(await readSlotDays(id)).toHaveLength(questsLeft[pace]);
+	});
+
 	it('does not redraw when the pace stays the same', async () => {
 		const { id, alex } = await openHousehold();
 		await planSlot(id, { day: TOMORROW });
